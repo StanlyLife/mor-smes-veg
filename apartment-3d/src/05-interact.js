@@ -563,7 +563,7 @@ function drawLabels() {
     const dims = view.mode === 'plan' ? ` · ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)} × ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}` : '';
     list.push({ cls: 'room', p: new THREE.Vector3(ip[0], 0.1, ip[1]), html: `<b>${esc(r.name)}</b><i>${fmtA(f.face.innerArea)}${dims}</i>` });
   }
-  for (const l of [...dimLabels, ...toolLabels]) list.push({ cls: 'dim' + (l.hot ? ' hot' : '') + (l.cls ? ' ' + l.cls : ''), p: l.p, html: esc(l.text) });
+  for (const l of [...dimLabels, ...toolLabels, ...(view.mode === 'plan' ? planLabels : [])]) list.push({ cls: 'dim' + (l.hot ? ' hot' : '') + (l.cls ? ' ' + l.cls : ''), p: l.p, html: esc(l.text) });
   while (labelPool.length < list.length) { const el = document.createElement('div'); labelsEl.appendChild(el); labelPool.push(el); }
   const v = new THREE.Vector3(), placed = [];
   labelPool.forEach((el, i) => {
@@ -638,7 +638,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === 'y') { e.preventDefault(); redo(); return; }
-  if (k === 'escape') { if (placing || wallStart || measureStart) cancelTools(); else if (view.tool !== 'select') setTool('select'); else select(null); return; }
+  if (k === 'escape') { if (typeof compareClose === 'function' && COMPARE?.on) { compareClose(); return; } if (placing || wallStart || measureStart) cancelTools(); else if (view.tool !== 'select') setTool('select'); else select(null); return; }
   const s = view.sel;
   if (s?.kind === 'item') {
     const it = findItem(s.id);
@@ -652,7 +652,7 @@ addEventListener('keydown', e => {
   if (k === 'delete' || k === 'backspace') { deleteSelection(); return; }
   if (mod) return;
   if (k === 'v') setTool('select'); else if (k === 'w') setTool('wall'); else if (k === 'm') setTool('measure');
-  else if (k === 'l') toggleLow(); else if (k === 'f') setFurniture(!view.furniture); else if (k === 'k') setLock(!view.lock); else if (k === 'g') setShadows(!state.settings.shadows); else if (k === '1') setView('3d'); else if (k === '2') setView('plan'); else if (k === '3') setView('walk');
+  else if (k === 'l') toggleLow(); else if (k === 'f') setFurniture(!view.furniture); else if (k === 'k') setLock(!view.lock); else if (k === 'g') setShadows(!state.settings.shadows); else if (k === 'b') { if (typeof compareKey === 'function') compareKey(e.shiftKey); } else if (k === '1') setView('3d'); else if (k === '2') setView('plan'); else if (k === '3') setView('walk');
 });
 addEventListener('keyup', e => { walk.keys.delete(e.code); if (e.key === 'Shift') { walk.keys.delete('ShiftLeft'); walk.keys.delete('ShiftRight'); } });
 addEventListener('blur', () => walk.keys.clear()); document.addEventListener('visibilitychange', () => walk.keys.clear());

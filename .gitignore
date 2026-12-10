@@ -2,6 +2,7 @@
 .claude/
 .vercel/
 node_modules/
+/outputs/
 apartment-3d/dist/
 apartment-3d/film/.chrome-profile/
 apartment-3d/film/frames/

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F3F2EC">
+  <meta name="description" content="Interaktivt oppussingsbudsjett for Mor Smes veg 11C, med gulv, vegger, tak, kjøkken, bad, spiletak, egeninnsats, tilbudssporing og anbudsgrunnlag.">
+  <title>Oppussingskostnader · Mor Smes veg 11C</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F2326'/%3E%3Cpath d='M7 15.5 16 7.5l9 8V25H7z' fill='none' stroke='%23E3B13A' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    try {
+      const t = localStorage.getItem('msv11c.theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+    } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="./src/costs.css">
+  <script type="module" src="./src/costs.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Hopp til innhold</a>
+  <header class="topbar">
+    <a class="brand" href="./">Mor Smes veg 11C</a>
+    <nav aria-label="Sidenavigasjon">
+      <a class="back-link" href="./"><span aria-hidden="true">←</span> <span data-i18n="backPlanner">Til planleggeren</span></a>
+      <div class="nav-actions">
+        <button class="button icon-btn" id="theme-toggle" type="button" title="Bytt lyst/mørkt tema" aria-label="Bytt lyst/mørkt tema">
+          <svg class="ic-sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="ic-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+        </button>
+        <button class="button lang-btn" id="lang-toggle" type="button" title="Switch Norwegian / English">NO</button>
+        <button class="button" id="tender-btn" type="button"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h7l4 4v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M12 3v4h4M7 11h6M7 14h4"/></svg><span data-i18n="tenderBtn">Anbudsgrunnlag</span></button>
+        <a class="button download" href="./budget/Oppussingsbudsjett.xlsx" download><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg><span data-i18n="downloadExcel">Last ned Excel</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="page-heading">
+      <h1 data-i18n="pageTitle">Oppussingskostnader</h1>
+      <p id="budget-meta">Budsjettanslag · Inkl. mva. · Før reserve</p>
+    </div>
+
+    <div id="loading" class="state" role="status">Henter budsjett…</div>
+    <div id="error" class="state error" role="alert" hidden>
+      <h2>Budsjettet kunne ikke lastes</h2>
+      <p>Prøv igjen, eller last ned Excel-filen øverst.</p>
+      <button class="button" id="retry" type="button">Prøv igjen</button>
+    </div>
+
+    <div id="budget" hidden>
+      <section class="config-bar" aria-label="Tilpass budsjettscenario">
+        <div class="config-head">
+          <div>
+            <h2 data-i18n="configTitle">Tilpass budsjettet</h2>
+            <p class="config-sub" id="config-status">Excel-grunnlag aktivt · Endringer lagres lokalt i nettleseren og synkes med 3D-planleggeren.</p>
+          </div>
+          <div class="config-head-actions">
+            <button class="button subtle" id="reset-scenario" type="button" hidden data-i18n="resetScenario">Tilbakestill til Excel</button>
+          </div>
+        </div>
+        <div class="config-controls">
+          <div class="control-group">
+            <span class="control-label" data-i18n="scopeLabel">Omfang</span>
+            <div class="pill-row">
+              <button class="pill-toggle" type="button" id="tog-kitchen" aria-pressed="true">Nytt kjøkken</button>
+              <button class="pill-toggle" type="button" id="tog-ceiling" aria-pressed="true">Spiletak (bad + gang)</button>
+              <button class="pill-toggle" type="button" id="tog-reserve" aria-pressed="false">+ 15 % reserve</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label" data-i18n="bathModeLabel">Bad</span>
+            <div class="seg-group" role="group" aria-label="Baderomsalternativ">
+              <button type="button" data-bath-mode="none">Beholde dagens</button>
+              <button type="button" data-bath-mode="tileOnTile" class="on">Flis på flis</button>
+              <button type="button" data-bath-mode="fullRehab">Full våtrom (TG3)</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label" data-i18n="diyLabel">Egeninnsats (trekker fra arbeid)</span>
+            <div class="pill-row">
+              <button class="pill-toggle" type="button" data-diy="floor" aria-pressed="false">Legge gulv selv</button>
+              <button class="pill-toggle" type="button" data-diy="wallsInstall" aria-pressed="false">Montere plater</button>
+              <button class="pill-toggle" type="button" data-diy="wallsFill" aria-pressed="false">Sparkle vegger</button>
+              <button class="pill-toggle" type="button" data-diy="ceiling" aria-pressed="false">Sparkle tak</button>
+              <button class="pill-toggle" type="button" data-diy="kitchenDemo" aria-pressed="false">Rive kjøkken</button>
+              <button class="pill-toggle" type="button" data-diy="paint" aria-pressed="false">Male selv</button>
+            </div>
+          </div>
+          <div class="control-group calibration-group">
+            <label class="control-label" for="cal-ceilh" data-i18n="calibLabel">Kontrollmål · Takhøyde (synkes med 3D)</label>
+            <div class="calib-row">
+              <input id="cal-ceilh" type="number" min="2.00" max="3.40" step="0.01" value="2.40">
+              <span class="calib-unit">m</span>
+              <span class="calib-badge" id="cal-badge">Antatt 2,40 m</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="summary" aria-label="Samlet budsjett">
+        <div class="summary-total">
+          <span class="summary-label" id="hero-label">Valgt prosjekttotal</span>
+          <p class="summary-amount" id="hero-range"></p>
+          <div class="hero-badges" id="hero-badges"></div>
+          <div class="composition" id="composition" aria-hidden="true"></div>
+          <span class="summary-foot" id="total-area"></span>
+        </div>
+        <div class="category-card floor">
+          <span class="category-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 5 12 7-12 7L4 12 16 5Zm-12 13 12 7 12-7M4 23l12 7 12-7M10 9l12 7m-12 6 6-3 6 3"/></svg></span>
+          <h2 data-i18n="catFloor">Gulv</h2>
+          <p class="category-range" id="floor-range"></p>
+          <span class="category-scope" id="floor-scope">Fiskeben klikkvinyl</span>
+        </div>
+        <div class="category-card walls">
+          <span class="category-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h22v21H5zM5 14h22M5 21h22M13 7v7m8 0v7m-8 0v7"/></svg></span>
+          <h2 data-i18n="catWalls">Vegger</h2>
+          <p class="category-range" id="walls-range"></p>
+          <span class="category-scope" id="walls-scope">Rehabplater + sparkling</span>
+        </div>
+        <div class="category-card ceiling">
+          <span class="category-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h24M5 12v13m22-13v13M8 11h11v5H8zM19 13h4v7H14v7"/></svg></span>
+          <h2 data-i18n="catCeiling">Tak</h2>
+          <p class="category-range" id="ceiling-range"></p>
+          <span class="category-scope" id="ceiling-scope">Kun sparkling</span>
+        </div>
+      </section>
+
+      <section class="room-section" aria-labelledby="rooms-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="rooms-heading" data-i18n="roomsHeading">Overflater per rom</h2>
+            <p class="section-meta" id="rooms-meta">Huk av rom som inngår. Klikk på et rom for detaljer eller for å åpne det i 3D.</p>
+          </div>
+          <span>Min–maks, kr</span>
+        </div>
+        <div class="table-shell">
+          <table class="room-table" role="table">
+            <caption class="sr-only">Anslåtte kostnader til gulv, vegger, tak og samlet kostnad per rom. Åpne et rom for å se materiell og arbeid.</caption>
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Rom</th><th scope="col" role="columnheader"><span class="category-dot floor-dot"></span>Gulv</th><th scope="col" role="columnheader"><span class="category-dot walls-dot"></span>Vegger</th><th scope="col" role="columnheader"><span class="category-dot ceiling-dot"></span>Tak</th><th scope="col" role="columnheader">Totalt</th></tr></thead>
+            <tbody id="rooms" role="rowgroup"></tbody>
+            <tfoot id="table-total" role="rowgroup"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="bathroom-section" id="bathroom-section" aria-labelledby="bathroom-heading" hidden>
+        <div class="section-heading">
+          <div><h2 id="bathroom-heading">Bad · alternativer og TG3-vurdering</h2><p class="section-meta" id="bathroom-area"></p></div>
+          <span>Min–maks, kr</span>
+        </div>
+        <p class="bathroom-notice" id="bathroom-notice"></p>
+        <div class="bathroom-options" id="bathroom-options"></div>
+        <p class="bathroom-note" id="bathroom-documentation-note"></p>
+        <details class="basis bathroom-basis">
+          <summary>Prisgrunnlag for bad <span class="chevron" aria-hidden="true"></span></summary>
+          <div class="basis-body">
+            <div><h3>Satser (flis på flis)</h3><dl class="rate-list" id="bathroom-rates"></dl><div id="bathroom-packs"></div></div>
+            <div><h3>Forutsetninger</h3><ul id="bathroom-notes"></ul><h3>Kilder</h3><ul id="bathroom-sources"></ul></div>
+          </div>
+        </details>
+      </section>
+
+      <section class="kitchen-section" id="kitchen-section" aria-labelledby="kitchen-heading" hidden>
+        <div class="section-heading">
+          <div><h2 id="kitchen-heading">Nytt kjøkken · IKEA METOD</h2><p class="section-meta" id="kitchen-meta">Dagens planløsning. Overflater er medregnet i rombudsjettet over.</p></div>
+          <label class="inline-switch"><input type="checkbox" id="kitchen-toggle" checked><span>Inkluder i total</span></label>
+        </div>
+        <div class="kitchen-summary" id="kitchen-summary"></div>
+        <details class="basis kitchen-lineitems">
+          <summary>Kostnader per post <span class="chevron" aria-hidden="true"></span></summary>
+          <div class="table-shell">
+            <table class="kitchen-table" role="table">
+              <caption class="sr-only">Nytt kjøkken med IKEA METOD, tilpassede fronter og nye hvitevarer. Fast materiellanslag og min–maks for arbeid og tjenester.</caption>
+              <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Post</th><th scope="col" role="columnheader">Materiell</th><th scope="col" role="columnheader">Arbeid og tjenester</th><th scope="col" role="columnheader">Totalt</th></tr></thead>
+              <tbody id="kitchen-items" role="rowgroup"></tbody>
+            </table>
+          </div>
+        </details>
+        <details class="basis">
+          <summary>Forutsetninger og hvitevarer <span class="chevron" aria-hidden="true"></span></summary>
+          <div class="basis-body">
+            <div><h3>Hvitevarer</h3><dl class="rate-list" id="kitchen-appliances"></dl><p class="basis-caption">Inngår i hvitevareposten over.</p></div>
+            <div><h3>Forutsetninger</h3><p id="kitchen-layout"></p><p id="kitchen-scope"></p><ul id="kitchen-notes"></ul><h3>Kilder</h3><ul id="kitchen-sources"></ul></div>
+          </div>
+        </details>
+      </section>
+
+      <section class="ceiling-section" id="ceiling-section" aria-labelledby="ceiling-heading" hidden>
+        <div class="section-heading">
+          <div><h2 id="ceiling-heading">Spiletak · bad og gang</h2><p class="section-meta" id="ceiling-area"></p></div>
+          <label class="inline-switch"><input type="checkbox" id="ceiling-toggle" checked><span>Inkluder i total</span></label>
+        </div>
+        <div class="table-shell">
+          <table class="kitchen-table ceiling-table" role="table">
+            <caption class="sr-only">Spiletak på badet og i gangen til badet. Materiell er et fast anslag. Arbeid og tjenester vises som min–maks.</caption>
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Rom</th><th scope="col" role="columnheader">Materiell</th><th scope="col" role="columnheader">Arbeid og tjenester</th><th scope="col" role="columnheader">Totalt</th></tr></thead>
+            <tbody id="ceiling-rooms" role="rowgroup"></tbody>
+          </table>
+        </div>
+        <div class="ceiling-adjustment">
+          <p id="ceiling-credit"></p>
+          <dl id="ceiling-deltas"></dl>
+        </div>
+        <details class="basis">
+          <summary>Produkt og montering <span class="chevron" aria-hidden="true"></span></summary>
+          <div class="basis-body">
+            <div><h3 id="ceiling-product"></h3><p id="ceiling-panel-size"></p><div id="ceiling-details"></div></div>
+            <div><h3>Forutsetninger</h3><ul id="ceiling-notes"></ul><h3>Kilder</h3><ul id="ceiling-sources"></ul></div>
+          </div>
+        </details>
+      </section>
+
+      <section class="extras-section" id="extras-section" aria-labelledby="extras-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="extras-heading" data-i18n="extrasHeading">Tillegg utenfor Excel-budsjettet</h2>
+            <p class="section-meta" data-i18n="extrasMeta">Poster som står oppført som «ikke inkludert» i rombudsjettet. Slå på og rediger anslag for et realistisk totalbilde.</p>
+          </div>
+          <span class="badge-tag">Redigerbare tillegg</span>
+        </div>
+        <div class="extras-list" id="extras-list"></div>
+      </section>
+
+      <section class="project-section" id="project-section" aria-labelledby="project-heading" hidden>
+        <div class="section-heading">
+          <div><h2 id="project-heading">Total for hele boligen</h2><p class="section-meta" id="project-scope">Valgt scenario · Inkl. mva.</p></div>
+        </div>
+        <div class="project-grid">
+          <div class="project-live">
+            <h3 data-i18n="configuredTotal">Ditt valgte scenario</h3>
+            <dl class="project-breakdown" id="project-breakdown"></dl>
+          </div>
+          <div class="project-baseline">
+            <h3 data-i18n="workbookScenarios">Excel-grunnlag (før reserve og tillegg)</h3>
+            <dl class="project-options" id="project-options"></dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="quotes-section" id="quotes-section" aria-labelledby="quotes-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="quotes-heading" data-i18n="quotesHeading">Tilbudssporing · Tilbud mot budsjett</h2>
+            <p class="section-meta" data-i18n="quotesMeta">Loggfør innhentede pristilbud fra håndverkere og sammenlign direkte mot ditt budsjett. Lagres lokalt i nettleseren.</p>
+          </div>
+          <div class="quotes-actions">
+            <button class="button" id="export-scenario-btn" type="button">Eksporter JSON</button>
+            <button class="button" id="import-scenario-btn" type="button">Importer JSON</button>
+            <input type="file" id="import-scenario-file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <div class="table-shell">
+          <table class="quotes-table" role="table">
+            <thead>
+              <tr>
+                <th scope="col">Fag / post</th>
+                <th scope="col">Budsjett (valgt)</th>
+                <th scope="col">Leverandør</th>
+                <th scope="col">Tilbud (kr)</th>
+                <th scope="col">Status</th>
+                <th scope="col">Avvik</th>
+              </tr>
+            </thead>
+            <tbody id="quotes-body"></tbody>
+            <tfoot id="quotes-foot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <details class="basis">
+        <summary>Prisgrunnlag for overflater <span class="chevron" aria-hidden="true"></span></summary>
+        <div class="basis-body">
+          <div><h3>Prisgrunnlag</h3><dl class="rate-list" id="rates"></dl></div>
+          <div class="basis-notes"><h3>Om anslaget</h3><p>Butikkpriser er referanser. Materialanslag og arbeidssatser er budsjettposter, ikke firmatilbud. Sparkelmateriell er ikke priset.</p><p>Beløp vises avrundet til nærmeste 100 kr. Summer beregnes før avrunding.</p><h3>Omfang og mål</h3><ul id="surface-scope"></ul><h3>Ikke inkludert i rombudsjettet</h3><p id="exclusions-scope"></p><p id="exclusions"></p><h3>Kilder</h3><ul id="sources"></ul><p class="as-of" id="as-of"></p></div>
+        </div>
+      </details>
+    </div>
+    <noscript><div class="state">Slå på JavaScript for å vise budsjettet, eller last ned Excel-filen øverst.</div></noscript>
+  </main>
+
+  <div class="modal-backdrop" id="tender-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="tender-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="tender-title">Anbudsgrunnlag / Tilbudsforespørsel</h2>
+          <p class="section-meta">Ferdig mål- og omfangsbeskrivelse for Mor Smes veg 11C, basert på ditt valgte scenario.</p>
+        </div>
+        <button class="button icon-btn" id="tender-close" type="button" aria-label="Lukk">✕</button>
+      </div>
+      <div class="modal-toolbar">
+        <div class="seg-group" id="tender-trade-seg" role="group" aria-label="Velg fag">
+          <button type="button" data-trade="all" class="on">Alle fag</button>
+          <button type="button" data-trade="surfaces">Tømrer &amp; maler</button>
+          <button type="button" data-trade="bathroom">Flislegger / bad</button>
+          <button type="button" data-trade="kitchen">Kjøkken</button>
+          <button type="button" data-trade="ceiling">Spiletak</button>
+          <button type="button" data-trade="technical">Elektro &amp; VVS</button>
+        </div>
+        <div class="modal-toolbar-actions">
+          <button class="button" id="tender-copy" type="button">Kopier tekst</button>
+          <button class="button download" id="tender-print" type="button">Skriv ut / PDF</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <pre class="tender-preview" id="tender-preview"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="costs-toast" role="status" hidden></div>
+  <footer class="footer">Mor Smes veg 11C <span>Oppussingsbudsjett</span></footer>
+</body>
+</html>

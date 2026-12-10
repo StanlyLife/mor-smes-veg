@@ -1,6 +1,6 @@
 // ---------- renderer, scene, lights ----------
 let state = null;
-const view = { mode: '3d', tool: 'select', low: false, sel: null, underlay: false, furniture: true, lock: false };
+const view = { mode: '3d', tool: 'select', low: false, sel: null, underlay: false, furniture: true, lock: false, clearances: true };
 const canvas = $('#c'), stage = $('#stage');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -12,7 +12,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#e6ebe9', 140, 1300);
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; pm.dispose(); }
 const groups = {};
-for (const k of ['walls', 'openings', 'trim', 'floors', 'ceil', 'struct', 'roof', 'context', 'items', 'helpers', 'lamps']) { groups[k] = new THREE.Group(); scene.add(groups[k]); }
+for (const k of ['walls', 'openings', 'trim', 'floors', 'ceil', 'struct', 'roof', 'context', 'items', 'planGuides', 'helpers', 'lamps']) { groups[k] = new THREE.Group(); scene.add(groups[k]); }
 const persp = new THREE.PerspectiveCamera(50, 1, 0.05, 4000);
 const ortho = new THREE.OrthographicCamera(-10, 10, 10, -10, -100, 300);
 ortho.up.set(0, 0, -1);
@@ -46,6 +46,7 @@ function setupComposer() {
   composer.addPass(new OutputPass());
 }
 function renderFrame(fast) {
+  if (typeof compareRender === 'function' && compareRender(camera)) return;
   if (!fast && QUALITY.high && view.mode !== 'plan' && !view.underlay) {
     if (!composer) setupComposer();
     renderPass.camera = camera; gtao.camera = camera; bloom.enabled = !!state.settings.shadows && warmth > 0.25; composer.render();
@@ -92,7 +93,9 @@ function updateSun() {
   const wantShadow = shadows && view.mode !== 'plan' && sun.intensity > 0.05;
   if (sun.castShadow !== wantShadow) sun.castShadow = wantShadow;
   const sb = $('#sunBtn'); if (sb) { sb.classList.toggle('on', shadows); sb.setAttribute('aria-pressed', shadows); }
-  updateSky(); buildLamps(); buildRays(); markDirty();
+  updateSky(); buildLamps(); buildRays();
+  if (typeof compareSyncLights === 'function') compareSyncLights();
+  markDirty();
 }
 function updateSky() {
   const g = skyCanvas.getContext('2d'), night = 1 - dayLevel;
@@ -163,7 +166,7 @@ function buildRays() {
 const FIXED_TYPES = new Set(['closet', 'radiator', 'box', 'column', 'backsplash']);
 const isFixture = it => FIXED_TYPES.has(it.type) || ['Kitchen', 'Bath', 'Structure'].includes(CAT[it.type]?.cat);
 const itemShown = it => view.furniture || isFixture(it);
-function applyFurniture() { for (const it of state.items) { const o = itemObjs.get(it.id); if (o) o.visible = itemShown(it); } buildLamps(); markDirty(); }
+function applyFurniture() { for (const it of state.items) { const o = itemObjs.get(it.id); if (o) o.visible = itemShown(it); } buildLamps(); if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
 
 // ---------- environment ----------
 function buildGround() {
@@ -467,9 +470,16 @@ function buildFloors() {
     const r = f.room;
     const fm = new THREE.Mesh(shapeGeo(f.face.poly, () => 0, true), floorMat(r.floor)); fm.receiveShadow = true; fm.userData = { kind: 'floor', roomId: r.id }; groups.floors.add(fm);
     const cm = getMat(r.ceil), cy = (x, z) => ceilAt(x, z) - (r.drop || 0), ps = pocketSplit(f);
-    const pieces = ps ? [...ps.main.map(p => [p, cy]), [ps.slot, (x, z) => ceilAt(x, z) - 0.002]] : [[f.face.poly, cy]];
-    for (const [poly, yf] of pieces) { const c = new THREE.Mesh(shapeGeo(poly, yf, false), ps && poly === ps.slot ? dimMat(cm, 0.78) : cm); c.castShadow = c.receiveShadow = true; c.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(c); }
-    if (ps) for (const o of ps.extras(cm)) { o.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(o); }
+    if (!ps && r.hallCeil && r.id === 'r_entry') {
+      const hallPoly = clipHalf(f.face.poly, [0, -1], -4.21);
+      const entryPoly = clipHalf(f.face.poly, [0, 1], 4.21);
+      if (hallPoly) { const hc = new THREE.Mesh(shapeGeo(hallPoly, cy, false), getMat(r.hallCeil)); hc.castShadow = hc.receiveShadow = true; hc.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(hc); }
+      if (entryPoly) { const ec = new THREE.Mesh(shapeGeo(entryPoly, cy, false), cm); ec.castShadow = ec.receiveShadow = true; ec.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(ec); }
+    } else {
+      const pieces = ps ? [...ps.main.map(p => [p, cy]), [ps.slot, (x, z) => ceilAt(x, z) - 0.002]] : [[f.face.poly, cy]];
+      for (const [poly, yf] of pieces) { const c = new THREE.Mesh(shapeGeo(poly, yf, false), ps && poly === ps.slot ? dimMat(cm, 0.78) : cm); c.castShadow = c.receiveShadow = true; c.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(c); }
+      if (ps) for (const o of ps.extras(cm)) { o.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(o); }
+    }
   }
   if (view.underlay) return;
   for (const o of OUTER) {
@@ -525,9 +535,84 @@ function makeItemObj(it) {
 function buildItems() { clear(groups.items); itemObjs.clear(); for (const it of state.items) { const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); } } }
 function rebuildItem(it) {
   const old = itemObjs.get(it.id); if (old) { groups.items.remove(old); old.traverse(m => m.geometry?.dispose()); }
-  const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); } markDirty();
+  const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); }
+  if (view.mode === 'plan') buildPlanGuides();
+  markDirty();
 }
-function moveItemObj(it) { const o = itemObjs.get(it.id); if (o) { o.position.set(it.x, itemY(it), it.z); o.rotation.y = (it.rot || 0) * DEG; } markDirty(); }
+function moveItemObj(it) { const o = itemObjs.get(it.id); if (o) { o.position.set(it.x, itemY(it), it.z); o.rotation.y = (it.rot || 0) * DEG; } if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
+
+// ---------- Plan-view architectural 2D door-swing arcs & furniture clearance checks ----------
+const planLabels = [];
+function pointHitsItem(px, pz, maxY) {
+  for (const it of state.items) {
+    const d = CAT[it.type];
+    if (!d || !itemShown(it) || d.hang || it.type.startsWith('rug') || it.h < 0.08 || (it.y || 0) >= maxY || it.type === 'backsplash') continue;
+    const a = (it.rot || 0) * DEG, dx = px - it.x, dz = pz - it.z;
+    const lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a);
+    if (Math.abs(lx) < it.w / 2 + 0.02 && Math.abs(lz) < it.d / 2 + 0.02) return it;
+    if (it.type === 'sofa_l') {
+      const cl = it.cl || 1.8, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + it.d / 2), cz = -it.d / 2 + cl / 2;
+      if (Math.abs(lx - cx) < it.d / 2 + 0.02 && Math.abs(lz - cz) < cl / 2 + 0.02) return it;
+    }
+  }
+  return null;
+}
+function buildPlanGuides() {
+  clear(groups.planGuides); planLabels.length = 0;
+  if (view.mode !== 'plan' || !view.clearances || !state?.walls) return;
+  const g = groups.planGuides, y = 0.045;
+  const okCol = cssVar('--blue'), warnCol = cssVar('--danger');
+  const okLine = new THREE.LineBasicMaterial({ color: okCol, depthTest: false, transparent: true, opacity: 0.8 });
+  const warnLine = new THREE.LineBasicMaterial({ color: warnCol, depthTest: false, transparent: true, opacity: 0.95 });
+  const okFill = new THREE.MeshBasicMaterial({ color: okCol, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+  const warnFill = new THREE.MeshBasicMaterial({ color: warnCol, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
+  for (const w of state.walls) {
+    if (w.open) continue;
+    const { d, n } = wallFrame(w), ht = w.t / 2;
+    for (const o of w.openings || []) {
+      if (!['door', 'balcony', 'front'].includes(o.type)) continue;
+      const dir = o.hinge === 'end' ? -1 : 1, sw = o.swing || 1, R = Math.max(0.4, o.w - 0.05);
+      const cx = w.a[0] + d[0] * o.pos, cz = w.a[1] + d[1] * o.pos;
+      const px = cx - dir * (o.w / 2 - 0.03) * d[0] + sw * (ht - 0.03) * n[0];
+      const pz = cz - dir * (o.w / 2 - 0.03) * d[1] + sw * (ht - 0.03) * n[1];
+      let clash = null;
+      const arcPts = [new THREE.Vector3(px, y, pz)], shapePts = [[px, pz]];
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * (Math.PI / 2);
+        const ax = px + d[0] * (dir * R * Math.cos(a)) + n[0] * (sw * R * Math.sin(a));
+        const az = pz + d[1] * (dir * R * Math.cos(a)) + n[1] * (sw * R * Math.sin(a));
+        arcPts.push(new THREE.Vector3(ax, y, az));
+        shapePts.push([ax, az]);
+        if (!clash && i > 1) {
+          for (const rf of [0.55, 0.82, 0.98]) {
+            const tx = px + d[0] * (dir * R * rf * Math.cos(a)) + n[0] * (sw * R * rf * Math.sin(a));
+            const tz = pz + d[1] * (dir * R * rf * Math.cos(a)) + n[1] * (sw * R * rf * Math.sin(a));
+            const hit = pointHitsItem(tx, tz, o.h);
+            if (hit) { clash = hit; break; }
+          }
+        }
+      }
+      arcPts.push(new THREE.Vector3(px, y, pz));
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts), clash ? warnLine : okLine);
+      ln.renderOrder = 992; ln.userData.noAO = true; g.add(ln);
+      // shaded quarter-circle sector
+      const pos = [];
+      for (let i = 1; i < shapePts.length - 1; i++) {
+        pos.push(px, y - 0.002, pz, shapePts[i][0], y - 0.002, shapePts[i][1], shapePts[i + 1][0], y - 0.002, shapePts[i + 1][1]);
+      }
+      const sGeo = new THREE.BufferGeometry(); sGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const sMesh = new THREE.Mesh(sGeo, clash ? warnFill : okFill);
+      sMesh.renderOrder = 991; sMesh.userData.noAO = true; g.add(sMesh);
+      if (clash) {
+        const midA = Math.PI / 4;
+        const lx = px + d[0] * (dir * R * 0.65 * Math.cos(midA)) + n[0] * (sw * R * 0.65 * Math.sin(midA));
+        const lz = pz + d[1] * (dir * R * 0.65 * Math.cos(midA)) + n[1] * (sw * R * 0.65 * Math.sin(midA));
+        planLabels.push({ p: new THREE.Vector3(lx, y + 0.05, lz), text: `Swing clash: ${CAT[clash.type]?.name || clash.type}`, cls: 'clash' });
+      }
+    }
+  }
+}
 
 function rebuild(o = { all: true }) {
   const t0 = performance.now(); refreshFaces();
@@ -539,6 +624,7 @@ function rebuild(o = { all: true }) {
   if (o.all || o.context) buildContext();
   if (o.all || o.items) { buildItems(); lap('items'); }
   if (o.all || o.lamps) buildLamps();
+  if (o.all || o.walls || o.items || o.guides) buildPlanGuides();
   if (typeof refreshSelection === 'function') refreshSelection();
   PERF.push(['rebuild', Math.round(performance.now() - t0)]); markDirty();
 }

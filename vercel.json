@@ -1,5 +1,5 @@
 {
   "framework": null,
-  "buildCommand": "node apartment-3d/build.js && node apartment-3d/dist.js",
+  "buildCommand": "node apartment-3d/build.js && node apartment-3d/dist.js && node apartment-3d/check.js",
   "outputDirectory": "apartment-3d/dist"
 }

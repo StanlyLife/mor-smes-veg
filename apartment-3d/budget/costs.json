@@ -1,0 +1,962 @@
+{
+  "currency": "NOK",
+  "vatIncluded": true,
+  "asOf": "2026-10-30",
+  "rooms": [
+    {
+      "id": "r_living",
+      "name": "Stue",
+      "floorArea": 21.4452,
+      "wallArea": 35.668,
+      "floor": {
+        "materials": 14814.715036,
+        "labourMin": 10722.6,
+        "labourMax": 17156.16,
+        "min": 25537.315036,
+        "max": 31970.875036,
+        "purchasedArea": 24.732412
+      },
+      "walls": {
+        "materials": 3566.8,
+        "labourMin": 12483.8,
+        "labourMax": 23184.2,
+        "min": 16050.6,
+        "max": 26751,
+        "installationMin": 7133.6,
+        "installationMax": 14267.2,
+        "fillingMin": 5350.2,
+        "fillingMax": 8917
+      },
+      "ceiling": {
+        "materials": 0,
+        "labourMin": 7505.82,
+        "labourMax": 10722.6,
+        "min": 7505.82,
+        "max": 10722.6
+      },
+      "total": {
+        "materials": 18381.515036,
+        "labourMin": 30712.22,
+        "labourMax": 51062.96,
+        "min": 49093.735036,
+        "max": 69444.475036
+      }
+    },
+    {
+      "id": "r_dining",
+      "name": "Spisestue",
+      "floorArea": 9.7812,
+      "wallArea": 21.2436,
+      "floor": {
+        "materials": 6757.022117,
+        "labourMin": 4890.6,
+        "labourMax": 7824.96,
+        "min": 11647.622117,
+        "max": 14581.982117,
+        "purchasedArea": 11.280504
+      },
+      "walls": {
+        "materials": 2124.36,
+        "labourMin": 7435.26,
+        "labourMax": 13808.34,
+        "min": 9559.62,
+        "max": 15932.7,
+        "installationMin": 4248.72,
+        "installationMax": 8497.44,
+        "fillingMin": 3186.54,
+        "fillingMax": 5310.9
+      },
+      "ceiling": {
+        "materials": 0,
+        "labourMin": 3423.42,
+        "labourMax": 4890.6,
+        "min": 3423.42,
+        "max": 4890.6
+      },
+      "total": {
+        "materials": 8881.382117,
+        "labourMin": 15749.28,
+        "labourMax": 26523.9,
+        "min": 24630.662117,
+        "max": 35405.282117
+      }
+    },
+    {
+      "id": "r_kitchen",
+      "name": "Kjøkken",
+      "floorArea": 7.881,
+      "wallArea": 24.5166,
+      "floor": {
+        "materials": 5444.331095,
+        "labourMin": 3940.5,
+        "labourMax": 6304.8,
+        "min": 9384.831095,
+        "max": 11749.131095,
+        "purchasedArea": 9.089034
+      },
+      "walls": {
+        "materials": 2451.66,
+        "labourMin": 8580.81,
+        "labourMax": 15935.79,
+        "min": 11032.47,
+        "max": 18387.45,
+        "installationMin": 4903.32,
+        "installationMax": 9806.64,
+        "fillingMin": 3677.49,
+        "fillingMax": 6129.15
+      },
+      "ceiling": {
+        "materials": 0,
+        "labourMin": 2758.35,
+        "labourMax": 3940.5,
+        "min": 2758.35,
+        "max": 3940.5
+      },
+      "total": {
+        "materials": 7895.991095,
+        "labourMin": 15279.66,
+        "labourMax": 26181.09,
+        "min": 23175.651095,
+        "max": 34077.081095
+      }
+    },
+    {
+      "id": "r_bed1",
+      "name": "Soverom 1",
+      "floorArea": 11.3696,
+      "wallArea": 30.304,
+      "floor": {
+        "materials": 7854.316307,
+        "labourMin": 5684.8,
+        "labourMax": 9095.68,
+        "min": 13539.116307,
+        "max": 16949.996307,
+        "purchasedArea": 13.112381
+      },
+      "walls": {
+        "materials": 3030.4,
+        "labourMin": 10606.4,
+        "labourMax": 19697.6,
+        "min": 13636.8,
+        "max": 22728,
+        "installationMin": 6060.8,
+        "installationMax": 12121.6,
+        "fillingMin": 4545.6,
+        "fillingMax": 7576
+      },
+      "ceiling": {
+        "materials": 0,
+        "labourMin": 3979.36,
+        "labourMax": 5684.8,
+        "min": 3979.36,
+        "max": 5684.8
+      },
+      "total": {
+        "materials": 10884.716307,
+        "labourMin": 20270.56,
+        "labourMax": 34478.08,
+        "min": 31155.276307,
+        "max": 45362.796307
+      }
+    },
+    {
+      "id": "r_bed2",
+      "name": "Soverom 2",
+      "floorArea": 6.7716,
+      "wallArea": 22.384,
+      "floor": {
+        "materials": 4677.938389,
+        "labourMin": 3385.8,
+        "labourMax": 5417.28,
+        "min": 8063.738389,
+        "max": 10095.218389,
+        "purchasedArea": 7.80958
+      },
+      "walls": {
+        "materials": 2238.4,
+        "labourMin": 7834.4,
+        "labourMax": 14549.6,
+        "min": 10072.8,
+        "max": 16788,
+        "installationMin": 4476.8,
+        "installationMax": 8953.6,
+        "fillingMin": 3357.6,
+        "fillingMax": 5596
+      },
+      "ceiling": {
+        "materials": 0,
+        "labourMin": 2370.06,
+        "labourMax": 3385.8,
+        "min": 2370.06,
+        "max": 3385.8
+      },
+      "total": {
+        "materials": 6916.338389,
+        "labourMin": 13590.26,
+        "labourMax": 23352.68,
+        "min": 20506.598389,
+        "max": 30269.018389
+      }
+    },
+    {
+      "id": "r_entry",
+      "name": "Entré og gang",
+      "floorArea": 5.1818,
+      "wallArea": 17.939,
+      "floor": {
+        "materials": 3579.677055,
+        "labourMin": 2590.9,
+        "labourMax": 4145.44,
+        "min": 6170.577055,
+        "max": 7725.117055,
+        "purchasedArea": 5.976089
+      },
+      "walls": {
+        "materials": 1793.9,
+        "labourMin": 6278.65,
+        "labourMax": 11660.35,
+        "min": 8072.55,
+        "max": 13454.25,
+        "installationMin": 3587.8,
+        "installationMax": 7175.6,
+        "fillingMin": 2690.85,
+        "fillingMax": 4484.75
+      },
+      "ceiling": {
+        "materials": 0,
+        "labourMin": 1813.63,
+        "labourMax": 2590.9,
+        "min": 1813.63,
+        "max": 2590.9
+      },
+      "total": {
+        "materials": 5373.577055,
+        "labourMin": 10683.18,
+        "labourMax": 18396.69,
+        "min": 16056.757055,
+        "max": 23770.267055
+      }
+    }
+  ],
+  "totals": {
+    "floor": {
+      "materials": 43128,
+      "labourMin": 31215.2,
+      "labourMax": 49944.32,
+      "min": 74343.2,
+      "max": 93072.32,
+      "purchasedArea": 72
+    },
+    "walls": {
+      "materials": 15205.52,
+      "labourMin": 53219.32,
+      "labourMax": 98835.88,
+      "min": 68424.84,
+      "max": 114041.4,
+      "installationMin": 30411.04,
+      "installationMax": 60822.08,
+      "fillingMin": 22808.28,
+      "fillingMax": 38013.8
+    },
+    "ceiling": {
+      "materials": 0,
+      "labourMin": 21850.64,
+      "labourMax": 31215.2,
+      "min": 21850.64,
+      "max": 31215.2
+    },
+    "total": {
+      "materials": 58333.52,
+      "labourMin": 106285.16,
+      "labourMax": 179995.4,
+      "min": 164618.68,
+      "max": 238328.92
+    }
+  },
+  "assumptions": {
+    "wallMaterialPerM2": 100,
+    "wallInstallation": {
+      "min": 200,
+      "max": 400
+    },
+    "wallFilling": {
+      "min": 150,
+      "max": 250
+    },
+    "ceilingFilling": {
+      "min": 350,
+      "max": 500
+    },
+    "floorMaterialPerM2": 599,
+    "floorWaste": 0.15,
+    "floorPackSize": 1.5,
+    "floorPackCount": 48,
+    "floorPurchasedArea": 72,
+    "floorRequiredArea": 71.79496,
+    "ceilingHeight": 2.4,
+    "floorInstallation": {
+      "min": 500,
+      "max": 800
+    },
+    "reserve": 0.15
+  },
+  "sources": [
+    {
+      "label": "Tilnærmet 3D-modell",
+      "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/03-state.js"
+    },
+    {
+      "label": "Rehabgips, materialpris",
+      "url": "https://www.obsbygg.no/bygningsplater/gipsplater/2264128"
+    },
+    {
+      "label": "Snekker fra 850 kr/t",
+      "url": "https://perfektbolig.no/priser/"
+    },
+    {
+      "label": "Sparkling, referanse",
+      "url": "https://flip.no/artikler/sparkling-av-vegg-og-tak"
+    },
+    {
+      "label": "Produktreferanse",
+      "url": "https://tlund.no/produkt/klikkvinylgulv-virtuo-55-rigid-acoustic-herringbone-1465-blomma-natural/"
+    },
+    {
+      "label": "Monteringsreferanse",
+      "url": "https://www.obsbygg.no/montering/tjenester/legge-gulv"
+    }
+  ],
+  "bathroom": {
+    "id": "r_bath",
+    "name": "Bad",
+    "floorArea": 3.708,
+    "wallArea": 15.584,
+    "ceilingPriced": false,
+    "scope": "Kun bad: flis på flis på gulv og vegger. Ordinær rengjøring, rubbing, grunning, legging, fuging og silikon inngår. TG3 ved sluk/avrenning og TG2 bomfliser må vurderes først. Utbedring av våtromsavvik er ikke inkludert.",
+    "assumptions": {
+      "width": 2.06,
+      "depth": 1.8,
+      "height": 2.2,
+      "doorWidth": 0.7,
+      "doorHeight": 2,
+      "tileWaste": 0.1,
+      "floorTilePerM2": 899,
+      "wallTilePerM2": 399,
+      "consumablesPerM2": 160,
+      "floorPackSize": 0.99,
+      "wallPackSize": 1.44,
+      "floorLabour": {
+        "min": 1640,
+        "max": 2640
+      },
+      "wallLabour": {
+        "min": 1440,
+        "max": 2040
+      },
+      "documentation": {
+        "min": 0,
+        "max": 0
+      }
+    },
+    "materialQuantities": {
+      "floor": {
+        "requiredArea": 4.0788,
+        "packCount": 5,
+        "purchasedArea": 4.95,
+        "tileCost": 4450.05
+      },
+      "walls": {
+        "requiredArea": 17.1424,
+        "packCount": 12,
+        "purchasedArea": 17.28,
+        "tileCost": 6894.72
+      }
+    },
+    "scenarios": [
+      {
+        "id": "withoutDocumentation",
+        "label": "Uten dokumentasjon",
+        "floor": {
+          "materials": 5043.33,
+          "labourMin": 6081.12,
+          "labourMax": 9789.12,
+          "min": 11124.45,
+          "max": 14832.45
+        },
+        "walls": {
+          "materials": 9388.16,
+          "labourMin": 22440.96,
+          "labourMax": 31791.36,
+          "min": 31829.12,
+          "max": 41179.52
+        },
+        "documentation": {
+          "min": 0,
+          "max": 0
+        },
+        "total": {
+          "materials": 14431.49,
+          "labourMin": 28522.08,
+          "labourMax": 41580.48,
+          "min": 42953.57,
+          "max": 56011.97
+        },
+        "projectTotal": {
+          "min": 207572.25,
+          "max": 294340.89
+        }
+      },
+      {
+        "id": "withDocumentation",
+        "label": "Med dokumentasjon",
+        "floor": {
+          "materials": 5043.33,
+          "labourMin": 6081.12,
+          "labourMax": 9789.12,
+          "min": 11124.45,
+          "max": 14832.45
+        },
+        "walls": {
+          "materials": 9388.16,
+          "labourMin": 22440.96,
+          "labourMax": 31791.36,
+          "min": 31829.12,
+          "max": 41179.52
+        },
+        "documentation": {
+          "min": 0,
+          "max": 0
+        },
+        "total": {
+          "materials": 14431.49,
+          "labourMin": 28522.08,
+          "labourMax": 41580.48,
+          "min": 42953.57,
+          "max": 56011.97
+        },
+        "projectTotal": {
+          "min": 207572.25,
+          "max": 294340.89
+        }
+      }
+    ],
+    "sources": [
+      {
+        "label": "Tilnærmet 3D-modell",
+        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/03-state.js"
+      },
+      {
+        "label": "Flislegger, prisreferanse",
+        "url": "https://proff-renovering.no/flislegger"
+      },
+      {
+        "label": "Veggflis, produktreferanse",
+        "url": "https://www.flisekompaniet.no/produkt/energieker-genesis-dove-60x60-flis"
+      },
+      {
+        "label": "FFV, sluttdokumentasjon",
+        "url": "https://ffv.no/sluttdokumentasjon/"
+      },
+      {
+        "label": "Flis på flis, egnethet",
+        "url": "https://www.flisekompaniet.no/magasin/inspirasjon/oppgraderte-drommebad-med-flis-pa-flis/"
+      },
+      {
+        "label": "Tilstandsopplysninger",
+        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/listing/listing-info.md"
+      },
+      {
+        "label": "Terra Chiaro mosaikk",
+        "url": "https://www.megaflis.no/fliser-stein--tilbehor/fliser/fliser-bad/terra-chiaro-mosaikk-5x5-95mm"
+      }
+    ],
+    "notes": [
+      "Areal er et konservativt mengdeanslag fra modellen. Gulv og vegger må kontrollmåles før tilbud.",
+      "Med dokumentasjon: bilder, produktoversikt, arbeidsbeskrivelse og FDV for nytt flisarbeid.",
+      "Dokumentasjon av overflaten dokumenterer ikke skjult eksisterende membran, og nullstiller ikke badets alder.",
+      "Begge alternativer gjelder fakturert fagarbeid inkl. mva. Det er ikke lagt inn en dokumentert prisbesparelse uten dokumentasjon.",
+      "Dokumentasjon er en del av faglig leveranse. Ingen kildestøttet standardmerpris er funnet, og pristillegget er satt til null.",
+      "Flisalternativene inkluderer ikke nytt sluk/membran/fall, utbedring av underlag, rør/elektro, demontering, sanitærutstyr eller badtak.",
+      "Prisreferanser kontrollert 30.10.2026. Fordeling materiell/arbeid og dokumentasjonstillegg er egne anslag."
+    ]
+  },
+  "kitchen": {
+    "id": "kitchenFitout",
+    "roomId": "r_kitchen",
+    "name": "Nytt kjøkken",
+    "scope": "IKEA METOD med spesialfronter og seks nye hvitevarer. Samme planløsning og plassering av rør, strøm og ventilasjon forutsettes.",
+    "assumptions": {
+      "cabinetModules": 15,
+      "worktopLength": 7,
+      "frontFinish": "Malte profilerte MDF-fronter"
+    },
+    "items": [
+      {
+        "id": "metod",
+        "label": "METOD-skrog og innredning",
+        "quantity": 1,
+        "unit": "sett",
+        "unitMaterial": 25000,
+        "materials": 25000,
+        "labourMin": 0,
+        "labourMax": 0,
+        "min": 25000,
+        "max": 25000
+      },
+      {
+        "id": "fronts",
+        "label": "Spesialfronter, dekksider og sokler",
+        "quantity": 1,
+        "unit": "sett",
+        "unitMaterial": 50000,
+        "materials": 50000,
+        "labourMin": 0,
+        "labourMax": 0,
+        "min": 50000,
+        "max": 50000
+      },
+      {
+        "id": "worktop",
+        "label": "Laminatbenkeplate og skjøtebeslag",
+        "quantity": 1,
+        "unit": "sett",
+        "unitMaterial": 4000,
+        "materials": 4000,
+        "labourMin": 0,
+        "labourMax": 0,
+        "min": 4000,
+        "max": 4000
+      },
+      {
+        "id": "sinkTap",
+        "label": "Kum og blandebatteri",
+        "quantity": 1,
+        "unit": "sett",
+        "unitMaterial": 4500,
+        "materials": 4500,
+        "labourMin": 0,
+        "labourMax": 0,
+        "min": 4500,
+        "max": 4500
+      },
+      {
+        "id": "handlesLighting",
+        "label": "Håndtak og benkebelysning",
+        "quantity": 1,
+        "unit": "sett",
+        "unitMaterial": 4000,
+        "materials": 4000,
+        "labourMin": 0,
+        "labourMax": 0,
+        "min": 4000,
+        "max": 4000
+      },
+      {
+        "id": "plumbingParts",
+        "label": "Rørdeler og lekkasjestopper",
+        "quantity": 1,
+        "unit": "sett",
+        "unitMaterial": 4500,
+        "materials": 4500,
+        "labourMin": 0,
+        "labourMax": 0,
+        "min": 4500,
+        "max": 4500
+      },
+      {
+        "id": "electricalParts",
+        "label": "Elektromateriell/komfyrvakt",
+        "quantity": 1,
+        "unit": "sett",
+        "unitMaterial": 5000,
+        "materials": 5000,
+        "labourMin": 0,
+        "labourMax": 0,
+        "min": 5000,
+        "max": 5000
+      },
+      {
+        "id": "appliances",
+        "label": "Nye hvitevarer, 6 stk",
+        "quantity": 1,
+        "unit": "sett",
+        "unitMaterial": 39025,
+        "materials": 39025,
+        "labourMin": 0,
+        "labourMax": 0,
+        "min": 39025,
+        "max": 39025
+      },
+      {
+        "id": "assembly",
+        "label": "Kjøkkenmontering",
+        "quantity": 1,
+        "unit": "tjeneste",
+        "unitMaterial": 0,
+        "materials": 0,
+        "labourMin": 28000,
+        "labourMax": 38000,
+        "min": 28000,
+        "max": 38000
+      },
+      {
+        "id": "plumber",
+        "label": "Rørleggertilkopling",
+        "quantity": 1,
+        "unit": "tjeneste",
+        "unitMaterial": 0,
+        "materials": 0,
+        "labourMin": 5000,
+        "labourMax": 9000,
+        "min": 5000,
+        "max": 9000
+      },
+      {
+        "id": "electrician",
+        "label": "Elektrikertilkopling",
+        "quantity": 1,
+        "unit": "tjeneste",
+        "unitMaterial": 0,
+        "materials": 0,
+        "labourMin": 4500,
+        "labourMax": 8500,
+        "min": 4500,
+        "max": 8500
+      },
+      {
+        "id": "demolition",
+        "label": "Riving og avfall",
+        "quantity": 1,
+        "unit": "tjeneste",
+        "unitMaterial": 0,
+        "materials": 0,
+        "labourMin": 6600,
+        "labourMax": 10000,
+        "min": 6600,
+        "max": 10000
+      },
+      {
+        "id": "deliveryMeasurement",
+        "label": "Frakt og kontrollmåling",
+        "quantity": 1,
+        "unit": "tjeneste",
+        "unitMaterial": 0,
+        "materials": 0,
+        "labourMin": 2000,
+        "labourMax": 4000,
+        "min": 2000,
+        "max": 4000
+      }
+    ],
+    "appliances": [
+      {
+        "id": "fridge",
+        "label": "FORSNÄS kjøleskap",
+        "quantity": 1,
+        "unitMaterial": 8495,
+        "materials": 8495
+      },
+      {
+        "id": "freezer",
+        "label": "FORSNÄS fryseskap",
+        "quantity": 1,
+        "unitMaterial": 9995,
+        "materials": 9995
+      },
+      {
+        "id": "dishwasher",
+        "label": "RÅGLANDA oppvaskmaskin",
+        "quantity": 1,
+        "unitMaterial": 6595,
+        "materials": 6595
+      },
+      {
+        "id": "oven",
+        "label": "FRILLESBO IKEA 500 dampovn",
+        "quantity": 1,
+        "unitMaterial": 5450,
+        "materials": 5450
+      },
+      {
+        "id": "hob",
+        "label": "MATMÄSSIG induksjonstopp",
+        "quantity": 1,
+        "unitMaterial": 3995,
+        "materials": 3995
+      },
+      {
+        "id": "hood",
+        "label": "UNDERVERK 60 cm ventilator",
+        "quantity": 1,
+        "unitMaterial": 4495,
+        "materials": 4495
+      }
+    ],
+    "total": {
+      "materials": 136025,
+      "labourMin": 46100,
+      "labourMax": 69500,
+      "min": 182125,
+      "max": 205525
+    },
+    "projectTotal": {
+      "min": 346743.68,
+      "max": 443853.92
+    },
+    "projectWithBathroom": [
+      {
+        "bathroomScenarioId": "withoutDocumentation",
+        "label": "Uten dokumentasjon",
+        "min": 389697.25,
+        "max": 499865.89
+      },
+      {
+        "bathroomScenarioId": "withDocumentation",
+        "label": "Med dokumentasjon",
+        "min": 389697.25,
+        "max": 499865.89
+      }
+    ],
+    "sources": [
+      {
+        "label": "Tilnærmet 3D-modell",
+        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/03-state.js"
+      },
+      {
+        "label": "Noremax, U-kjøkken",
+        "url": "https://www.noremax.com/u-form/"
+      },
+      {
+        "label": "Noremax, METOD Classic",
+        "url": "https://www.noremax.com/butikk/metod-kjokken/metod-classic/"
+      },
+      {
+        "label": "IKEA, METOD-skrog",
+        "url": "https://www.ikea.com/no/no/p/metod-benkeskap-hvit-50205626/"
+      },
+      {
+        "label": "IKEA, SÄLJAN 246 cm",
+        "url": "https://www.ikea.com/no/no/p/saeljan-benkeplate-eikemonstret-laminat-80439209/"
+      },
+      {
+        "label": "IKEA, montering",
+        "url": "https://www.ikea.com/no/no/customer-service/services/installation/kjokkenmontering-og-installering-pub38eaf540/"
+      },
+      {
+        "label": "IKEA, kjøl og frys",
+        "url": "https://www.ikea.com/no/no/cat/kjoleskap-og-frysere-20822/"
+      },
+      {
+        "label": "IKEA, oppvaskmaskiner",
+        "url": "https://www.ikea.com/no/no/p/raglanda-integrert-oppvaskmaskin-ikea-500-00568035/"
+      },
+      {
+        "label": "IKEA, FRILLESBO",
+        "url": "https://www.ikea.com/no/no/p/frillesbo-varmluftsovn-tilsatt-dampfunksjon-bakefunksjon-svart-ikea-500-50621709/"
+      },
+      {
+        "label": "IKEA, MATMÄSSIG",
+        "url": "https://www.ikea.com/no/no/p/matmaessig-induksjonstopp-ikea-300-svart-10467093/"
+      },
+      {
+        "label": "IKEA, ventilatorer",
+        "url": "https://www.ikea.com/no/no/p/underverk-integrert-ventilator-rustfritt-stal-70389139/"
+      },
+      {
+        "label": "Komfyrvakt, referanse",
+        "url": "https://www.elektroimportoren.no/komfyrvakt-evo-graa-90cm/1478594/Product.html"
+      },
+      {
+        "label": "Lekkasjestopper, referanse",
+        "url": "https://www.vvskomplett.no/bereder-varmesystem-varmtvannstank/lekkasjestopper"
+      },
+      {
+        "label": "IKEA, monteringsvilkår",
+        "url": "https://www.ikea.com/no/no/customer-service/services/assembly/vilkar-for-monteringstjenester-pub0d7c1ec0/"
+      },
+      {
+        "label": "Noremax, vilkår",
+        "url": "https://www.noremax.com/vilkar-og-betingelser/"
+      }
+    ],
+    "notes": [
+      "Mengder bygger på tilnærmet modell. Cirka 15 moduler og 6–7 m benk er omfangsanslag, ikke kontrollert IKEA-deleliste.",
+      "Noremax U-Classic 47 753 kr pluss 5 % silkematt er bare en størrelsesreferanse. 50 000 kr er eget frontanslag uten kontrollert deleliste.",
+      "Benkeplater: 3 × 246 cm SÄLJAN = 7,38 m råplatelengde. U-kutt, hjørneskjøter og ferdig benkelengde må planlegges.",
+      "IKEA 11–16 skap: 24 999 kr pluss 1 200 kr oppmøte. Spesialfronter har egne avtalte priser. 28 000–38 000 kr er eget monteringsanslag [29].",
+      "Rørlegger og elektriker er separate arbeidsposter. Materialpostene dekker deler. Hvitevarer inngår kun i den samlede hvitevareposten.",
+      "Ikke med: steinplate, mikroovn, vaskemaskin, større rør-/kursutskifting, ny ventilasjonskanal eller endret planløsning.",
+      "METOD 25 000 kr og fronter 50 000 kr er egne materialanslag. Prisreferanser er inkl. mva.; frakt og montering av spesialfronter må avtales.",
+      "Gulv, vegger og tak på kjøkkenet er allerede priset i romtabellen. Ny kjøkkeninnredning legges til én gang.",
+      "Prisreferanser kontrollert 30.10.2026. Materialpriser er faste budsjettanslag. Arbeidsintervallene er egne anslag."
+    ]
+  },
+  "ceilingPanels": {
+    "name": "Spiletak – bad og gang til bad",
+    "product": {
+      "label": "Deco HDPS spilepanel lys eik 1,2 × 12,1 × 270 cm",
+      "url": "https://www.decosystems.no/produkter/dekor/spilepanel-lys-eik-12x121x270cm/",
+      "unitPrice": 331,
+      "panelLength": 2.7,
+      "panelWidth": 0.121
+    },
+    "adhesive": {
+      "label": "Deco Pluss 290 ml",
+      "url": "https://www.decosystems.no/produkter/tilleggsprodukter/lim/lim-deco-pluss-290-ml/",
+      "unitPrice": 329,
+      "fullPanelsPerCartridge": 2.3
+    },
+    "rooms": [
+      {
+        "id": "bathroom",
+        "name": "Bad",
+        "area": 3.708,
+        "length": 2.06,
+        "width": 1.8,
+        "panelCount": 15,
+        "panelMaterials": 4965,
+        "accessories": 2145,
+        "adhesive": {
+          "cartridges": 5,
+          "materials": 1645
+        },
+        "trims": 500,
+        "installation": {
+          "min": 2224.8,
+          "max": 3708
+        },
+        "electrical": {
+          "min": 1500,
+          "max": 3000
+        },
+        "cost": {
+          "materials": 7110,
+          "labourMin": 3724.8,
+          "labourMax": 6708,
+          "min": 10834.8,
+          "max": 13818
+        }
+      },
+      {
+        "id": "hallway",
+        "name": "Gang til bad",
+        "area": 2.6966,
+        "length": 1.94,
+        "width": 1.39,
+        "panelCount": 12,
+        "panelMaterials": 3972,
+        "accessories": 1816,
+        "adhesive": {
+          "cartridges": 4,
+          "materials": 1316
+        },
+        "trims": 500,
+        "installation": {
+          "min": 1348.3,
+          "max": 2157.28
+        },
+        "electrical": {
+          "min": 0,
+          "max": 0
+        },
+        "cost": {
+          "materials": 5788,
+          "labourMin": 1348.3,
+          "labourMax": 2157.28,
+          "min": 7136.3,
+          "max": 7945.28
+        }
+      }
+    ],
+    "total": {
+      "materials": 12898,
+      "labourMin": 5073.1,
+      "labourMax": 8865.28,
+      "min": 17971.1,
+      "max": 21763.28
+    },
+    "replacementCredit": {
+      "area": 2.6966,
+      "min": 943.81,
+      "max": 1348.3
+    },
+    "netAddition": {
+      "lowCase": 17027.29,
+      "highCase": 20414.98
+    },
+    "projectTotals": [
+      {
+        "id": "withoutBathroom",
+        "label": "Uten flislegging på bad",
+        "min": 363770.97,
+        "max": 464268.9
+      },
+      {
+        "id": "withoutDocumentation",
+        "label": "Med flis på flis på bad – uten dokumentasjon",
+        "min": 406724.54,
+        "max": 520280.87
+      },
+      {
+        "id": "withDocumentation",
+        "label": "Med flis på flis på bad – med dokumentasjon",
+        "min": 406724.54,
+        "max": 520280.87
+      }
+    ],
+    "sources": [
+      {
+        "label": "Tilnærmet 3D-modell",
+        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/03-state.js"
+      },
+      {
+        "label": "Deco, HDPS lys eik",
+        "url": "https://www.decosystems.no/produkter/dekor/spilepanel-lys-eik-12x121x270cm/"
+      },
+      {
+        "label": "Deco, montering",
+        "url": "https://www.decosystems.no/2024/08/spilevegg-slik-monterer-du-spilepanelene/"
+      },
+      {
+        "label": "Timepris, referanse",
+        "url": "https://perfektbolig.no/priser/"
+      },
+      {
+        "label": "Deco Pluss lim",
+        "url": "https://www.decosystems.no/produkter/tilleggsprodukter/lim/lim-deco-pluss-290-ml/"
+      }
+    ],
+    "notes": [
+      "Spilene legges langs 2,06 m på bad og 1,94 m i gang. Hele paneler: bredde delt på 0,121 m, rundet opp. Ingen ekstra svinnprosent.",
+      "Mengder er konservative rektangler. Avkapp er ikke delt mellom rommene. Tilpassing og kontrollmål må avklares før bestilling.",
+      "Monteringssatsene per m² og elektrotillegget er egne budsjettanslag. Timeprisreferanse fra håndverker brukes bare som kontroll [24].",
+      "Elektriker må vurdere downlights, klaringer og eksisterende installasjon. Nye armaturer er ikke inkludert. Ventilasjon skal beholdes.",
+      "Fratrekk for taksparkling gjelder bare gangdelen på 2,6966 m². Resten av entréens tak står fortsatt i overflatebudsjettet.",
+      "Ikke med: nye gipstak, ny membran, større ombygging av himling eller utbedring av eksisterende våtromsavvik.",
+      "Badets TG3 ved sluk/avrenning og TG2 bomfliser påvirkes ikke av spiletaket. HDPS-valget gjelder himling, ikke ny membran.",
+      "Nettotillegg vises for prosjektets lave og høye beregning. Samme side av intervallet brukes for spiletak og fratrekk.",
+      "Panel 331 kr/stk er bekreftet i leverandørens søkeindeks, men direkte produktside ga 404 ved kontroll. Bekreft tilgjengelighet og pris før bestilling.",
+      "Leverandørtabellen angir 2,3 hele paneler per patron, mens beskrivelsen angir 3,4. Konservativt brukes 2,3, skalert for kappet lengde.",
+      "Limforbruk er et konservativt mengdeanslag, ikke en ferdig monteringsliste. Underlag og faktisk leggemønster må kontrolleres."
+    ]
+  },
+  "excludedScope": "Avgrensninger for romtabellens gulv, vegger og tak. Kjøkken og spiletak har egne inkluderte tjenester.",
+  "excluded": [
+    "Utbedring av våtromsavvik",
+    "Maling og grunning",
+    "Elektro",
+    "Sparkelmateriell",
+    "Nye gipstak og senking",
+    "Riving og demontering",
+    "Avretting og oppretting",
+    "Listverk, profiler og smyg",
+    "Gesimser og gardinlomme",
+    "Frakt og oppmøte",
+    "Reserve"
+  ],
+  "scope": {
+    "floor": "Fiskeben klikkvinyl med integrert underlag. Hele pakker kjøpes i ett samlet innkjøp og materialmengden fordeles etter gulvareal.",
+    "walls": "6,5 mm rehabgips og sparkling av skjøter, skruer og hjørner, med sliping.",
+    "ceiling": "Sparkling av eksisterende tak, kun arbeid. Sparkelmateriell er ikke priset."
+  }
+}

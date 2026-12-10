@@ -141,6 +141,8 @@ const wire = {
     bindSw(insp, 'rf', (v) => { r.floor = v; buildFloors(); commit(); renderInspector(); renderLeft(); });
     bindSw(insp, 'rw', (v, isLive) => { r.wall = v; buildWalls(); if (!isLive) { commit(); renderInspector(); } });
     bindSw(insp, 'rc', (v, isLive) => { r.ceil = v; buildFloors(); if (!isLive) { commit(); renderInspector(); } });
+    if (r.id === 'r_entry') bindSw(insp, 'rhc', (v, isLive) => { if (v) r.hallCeil = v; else delete r.hallCeil; buildFloors(); if (!isLive) { commit(); renderInspector(); } });
+    $('#rm-cost-link', insp)?.addEventListener('click', e => { if (typeof handleCostsNav === 'function') handleCostsNav(e, r.id); });
     const dr = $('#rm-drop', insp), f = e => { r.drop = clamp(parseFloat(dr.value) || 0, 0, 80) / 100; rebuild({ walls: true, items: true }); if (e.type === 'change') commit(); };
     dr.addEventListener('input', f); dr.addEventListener('change', f);
     $('#rm-pocket', insp)?.addEventListener('change', e => { if (e.target.value) { r.pocket = e.target.value; if ((r.drop || 0) < 0.05) r.drop = 0.07; } else delete r.pocket; rebuild({ walls: true, items: true }); commit(); renderInspector(); });
@@ -197,12 +199,13 @@ function roomPanel(r, s) {
   if (!r) return ''; const f = FACES.find(x => x.room.id === r.id);
   let h = `<div class="ihead"><h3 style="display:flex;flex-direction:column;gap:2px"><input type="text" id="rm-name" value="${esc(r.name)}" aria-label="Room name" style="font:700 15px var(--font-display)"><small>${f ? fmtA(f.face.innerArea) + ' inside walls' : ''}</small></h3><button class="btn icon-only" id="inspClose" aria-label="Close">✕</button></div><div class="pbody">`;
   if (f) h += dimsSection(f.face.inner, r.ref, r.refNote, r);
+  if (typeof roomCostHtml === 'function') h += roomCostHtml(r);
   h += `<div class="sec"><h4>Floor</h4>${swGrid('rf', matKeys('f'), r.floor)}</div>`;
   h += `<div class="sec"><h4>Walls</h4>${swGrid('rw', wallKeys(), r.wall, { custom: true })}</div>`;
   const pw = f ? [...new Set(f.face.ws)].filter(w => w && !w.open && (w.openings || []).some(o => o.type === 'window' || o.type === 'balcony')) : [], ip = f ? interiorPoint(f.face.poly) : [0, 0];
   const compass = w => { const m = [(w.a[0] + w.b[0]) / 2 - ip[0], (w.a[1] + w.b[1]) / 2 - ip[1]]; return Math.abs(m[0]) > Math.abs(m[1]) ? (m[0] > 0 ? 'south' : 'north') : (m[1] > 0 ? 'west' : 'east'); };
   const pocketSel = pw.length || r.pocket ? `<label class="field"><span>Curtain pocket</span><select id="rm-pocket">${[['', 'None'], ...pw.map(w => [w.id, 'Along the ' + compass(w) + ' windows'])].map(([k, v]) => `<option value="${k}"${(r.pocket || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : '';
-  h += `<div class="sec"><h4>Ceiling</h4>${swGrid('rc', matKeys('c'), r.ceil, { custom: true })}<label class="field"><span>Lowered ceiling (cm below main ceiling)</span><input type="number" id="rm-drop" min="0" max="80" step="1" value="${cm(r.drop || 0)}"></label>${pocketSel}</div>`;
+  h += `<div class="sec"><h4>Ceiling</h4>${swGrid('rc', matKeys('c'), r.ceil, { custom: true })}${r.id === 'r_entry' ? `<div class="sec"><h4>Hallway ceiling (Gang til bad)</h4>${swGrid('rhc', matKeys('c'), r.hallCeil || null, { def: true, custom: true })}</div>` : ''}<label class="field"><span>Lowered ceiling (cm below main ceiling)</span><input type="number" id="rm-drop" min="0" max="80" step="1" value="${cm(r.drop || 0)}"></label>${pocketSel}</div>`;
   h += `<label class="check"><input type="checkbox" id="rm-skirt"${r.skirt !== false ? ' checked' : ''}> Skirting boards</label>`;
   h += `<label class="field"><span>Wall panelling (mouldings in the wall colour)</span><select id="rm-panels">${[['', 'None'], ['tall', 'Tall frame panels'], ['dado', 'Dado rail with panels above and below']].map(([k, v]) => `<option value="${k}"${(r.panels || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
   h += `<div class="row"><button class="btn primary" id="rm-plan">Measure in plan</button><button class="btn" id="rm-walk">Walk here</button><button class="btn" id="rm-allfloor">Use floor everywhere</button><button class="btn" id="rm-clear">Reset wall faces</button></div>`;
@@ -243,9 +246,13 @@ function renderHint() {
   else if (view.tool === 'wall') { txt = 'Drawing walls'; extra = '<button class="btn" id="hintDone">Done</button>'; }
   else if (view.tool === 'measure') { txt = 'Measuring'; if (measures.length) extra = '<button class="btn" id="hintClear">Clear</button>'; }
   else if (view.mode === 'walk') { extra = `<select id="hintRoom" aria-label="Go to room"><option value="">Go to room…</option>${FACES.filter(f => f.room.id).map(f => `<option value="${f.room.id}">${esc(f.room.name)}</option>`).join('')}</select>`; }
-  else if (view.mode === 'plan') { if (UNDER.ok) extra = `<label class="check" style="font-size:12px"><input type="checkbox" id="hintUnder"${view.underlay ? ' checked' : ''}> Original plan</label>`; }
+  else if (view.mode === 'plan') {
+    extra = `<label class="check" style="font-size:12px"><input type="checkbox" id="hintClearances"${view.clearances ? ' checked' : ''}> Door swings &amp; clashes</label>`;
+    if (UNDER.ok) extra += `<label class="check" style="font-size:12px"><input type="checkbox" id="hintUnder"${view.underlay ? ' checked' : ''}> Original plan</label>`;
+  }
   h.innerHTML = txt || extra ? `${txt ? `<span class="txt">${txt}</span>` : ''}${extra}` : '';
   $('#hintDone')?.addEventListener('click', () => setTool('select'));
+  $('#hintClearances')?.addEventListener('change', e => { view.clearances = e.target.checked; buildPlanGuides(); markDirty(); });
   $('#hintClear')?.addEventListener('click', () => { measures.length = 0; drawToolPreview(); renderHint(); });
   $('#hintRoom')?.addEventListener('change', e => { if (e.target.value) goToRoom(e.target.value); e.target.value = ''; e.target.blur(); canvas.focus({ preventScroll: true }); });
   $('#hintUnder')?.addEventListener('change', e => { view.underlay = e.target.checked; FLOORT.clear(); updateSky(); rebuild({ all: true }); updateUnderlay(); });
@@ -299,7 +306,8 @@ function buildTab() {
   const S = state.settings, hh = Math.floor(S.hour), mm = Math.round((S.hour - hh) * 60);
   return `<div class="sec"><h4>Ceiling and roof</h4>
     <div class="seg" role="group"><button id="b-flat" class="${S.ceilMode === 'flat' ? 'on' : ''}">Flat ceiling</button><button id="b-vault" class="${S.ceilMode === 'vaulted' ? 'on' : ''}">Open to roof</button></div>
-    <label class="field"><span>${S.ceilMode === 'vaulted' ? 'Height at low side' : 'Ceiling height'}: <b id="b-chv">${S.ceilH.toFixed(2)} m</b></span><input type="range" id="b-ch" min="2.2" max="3.2" step="0.01" value="${S.ceilH}"></label>
+    <label class="field"><span>${S.ceilMode === 'vaulted' ? 'Height at low side' : 'Ceiling height'}: <b id="b-chv">${S.ceilH.toFixed(2)} m</b></span><input type="range" id="b-ch" min="2.0" max="3.4" step="0.01" value="${S.ceilH}"></label>
+    <div class="cal-note"><span>Synced with Kostnader budget</span><span class="cal-pill">${Math.abs(S.ceilH - 2.4) > 0.005 ? 'Calibrated' : 'Assumed 2.40 m'}</span></div>
     ${S.ceilMode === 'vaulted' ? `<label class="field"><span>Height at high side: <b id="b-hhv">${S.ceilHigh.toFixed(2)} m</b></span><input type="range" id="b-hh" min="2.5" max="4.5" step="0.01" value="${S.ceilHigh}"></label>` : ''}
     <label class="field"><span>Roof slopes down toward</span><select id="b-low"><option value="east"${S.lowSide === 'east' ? ' selected' : ''}>East (balcony side)</option><option value="west"${S.lowSide === 'west' ? ' selected' : ''}>West (living room side)</option></select></label>
     <label class="check"><input type="checkbox" id="b-roof"${S.showRoof ? ' checked' : ''}> Show the roof from outside</label>
@@ -323,7 +331,7 @@ function wireBuild(el) {
   const S = state.settings, all = () => { rebuild({ all: true }); };
   $('#b-flat', el).onclick = () => { S.ceilMode = 'flat'; all(); commit(); renderLeft(); };
   $('#b-vault', el).onclick = () => { S.ceilMode = 'vaulted'; all(); commit(); renderLeft(); };
-  const rng2 = (id, key, lab) => { const r = $(id, el); if (!r) return; r.addEventListener('input', () => { S[key] = +r.value; $(lab, el).textContent = S[key].toFixed(2) + ' m'; all(); }); r.addEventListener('change', commit); };
+  const rng2 = (id, key, lab) => { const r = $(id, el); if (!r) return; r.addEventListener('input', () => { S[key] = +r.value; $(lab, el).textContent = S[key].toFixed(2) + ' m'; all(); }); r.addEventListener('change', () => { if (key === 'ceilH' && typeof syncCalibCeilH === 'function') syncCalibCeilH(S.ceilH); commit(); renderLeft(); if (view.sel?.kind === 'room') renderInspector(); }); };
   rng2('#b-ch', 'ceilH', '#b-chv'); rng2('#b-hh', 'ceilHigh', '#b-hhv');
   $('#b-low', el).onchange = e => { S.lowSide = e.target.value; all(); commit(); };
   $('#b-roof', el).onchange = e => { S.showRoof = e.target.checked; buildRoof(); commit(); };
@@ -410,7 +418,7 @@ function normalize(s) {
   const en = s.rooms.find(r => r.id === 'r_entry'); if (en?.refNote) en.refNote = en.refNote.replace('to the living-room doorway', 'to the open passage into the living room');
   return s;
 }
-const SEEDS = [[RENOVATED_ID, 'Renovated', renovatedState], [REHAB_ID, 'Oppussing', rehabState]];
+const SEEDS = [[RENOVATED_ID, 'Renovated', renovatedState], [REHAB_ID, 'Oppussing', rehabState], [BUDGET_ID, 'Planlagt oppussing (budsjett)', budgetState]];
 function loadInitial() {
   store.designs = readIndex(); store.active = LS.get(PFX + 'active');
   let s = null;
@@ -469,7 +477,7 @@ function switchDesign(id, quiet) {
   let s = null; try { s = normalize(JSON.parse(LS.get(PFX + 'd.' + id))); } catch { }
   if (!s) { toast('That design could not be opened'); return; }
   store.active = id; writeIndex(); state = s; history = []; future = []; lastSnap = JSON.stringify(state); view.sel = null;
-  LAMPS_ON.v = !!state.settings.lamps; afterReplace(); if (!quiet) toast('Opened “' + activeDesign().name + '”');
+  LAMPS_ON.v = !!state.settings.lamps; afterReplace(); if (typeof compareOnSwitch === 'function') compareOnSwitch(); if (!quiet) toast('Opened “' + activeDesign().name + '”');
 }
 function newDesign(name, s) {
   saveNow(); const d = { id: uid('d'), name, updatedAt: Date.now() }; store.designs.push(d);
@@ -488,8 +496,8 @@ function renderDesigns() {
   menu.innerHTML = `<div class="row" style="justify-content:space-between"><h4>Designs</h4><button class="btn icon-only" id="dClose" aria-label="Close">✕</button></div>
     <div class="list">${ds.map(d => `<div class="design-row${d.id === store.active ? ' on' : ''}"><button class="nm" data-open="${d.id}"><b>${esc(d.name)}</b><br><small>${new Date(d.updatedAt || Date.now()).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</small></button>${d.id === store.active ? '' : `<button class="btn icon-only danger" data-del="${d.id}" aria-label="Delete ${esc(d.name)}">✕</button>`}</div>`).join('')}</div>
     <label class="field"><span>Name of the open design</span><input type="text" id="dName" value="${esc(activeDesign()?.name || '')}"></label>
-    <div class="row"><button class="btn" id="dDup">Duplicate</button><button class="btn" id="dNew">New from listing</button><button class="btn" id="dReno">New from Renovated</button><button class="btn" id="dRehab">New from Oppussing</button></div>
-    <div class="row"><button class="btn" id="dExport">Export file</button><button class="btn" id="dImport">Import file</button><button class="btn" id="dShot">Snapshot</button></div>
+    <div class="row"><button class="btn" id="dDup">Duplicate</button><button class="btn" id="dNew">New from listing</button><button class="btn" id="dBudget">New from Budsjett</button><button class="btn" id="dReno">New from Renovated</button><button class="btn" id="dRehab">New from Oppussing</button></div>
+    <div class="row"><button class="btn primary" id="dShare">Copy share link</button><button class="btn" id="dExport">Export file</button><button class="btn" id="dImport">Import file</button><button class="btn" id="dShot">Snapshot</button></div>
     <p class="status" id="dStatus">${esc(store.status)}</p>`;
   $('#dClose').onclick = () => { menu.hidden = true; };
   $$('[data-open]', menu).forEach(b => b.onclick = () => { if (b.dataset.open !== store.active) { saveNow(); switchDesign(b.dataset.open); } renderDesigns(); });
@@ -497,8 +505,10 @@ function renderDesigns() {
   $('#dName').onchange = e => { const d = activeDesign(); if (d) { d.name = e.target.value.trim() || d.name; saveNow(); renderDesigns(); } };
   $('#dDup').onclick = () => newDesign((activeDesign()?.name || 'Design') + ' copy', JSON.parse(JSON.stringify(state)));
   $('#dNew').onclick = () => { const s = defaultState(); newDesign('Idea ' + (store.designs.length + 1), s); };
+  $('#dBudget').onclick = () => newDesign('Budsjett ' + (store.designs.length + 1), budgetState());
   $('#dReno').onclick = () => newDesign('Renovated ' + (store.designs.length + 1), renovatedState());
   $('#dRehab').onclick = () => newDesign('Oppussing ' + (store.designs.length + 1), rehabState());
+  $('#dShare').onclick = () => { if (typeof copyShareLink === 'function') copyShareLink(); };
   $('#dExport').onclick = () => offerFile(`mor-smes-veg-11c-${(activeDesign()?.name || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify({ app: 'msv11c-planner', v: 1, name: activeDesign()?.name, state }, null, 1));
   $('#dImport').onclick = () => $('#importFile').click();
   $('#dShot').onclick = snapshot;

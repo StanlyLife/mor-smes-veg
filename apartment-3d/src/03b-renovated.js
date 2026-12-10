@@ -5,7 +5,63 @@
 //   fluted walnut sideboard with a ceramic lamp under a landscape, petal pendant, jute rug. The radiator moves under the window.
 // Kitchen: U-shape in walnut with handleless fronts, two full-height columns, lit glass-front wall cabinets, white quartz, white vertical tiles,
 //   dark herringbone floor. Bedrooms, bathroom, entrance wardrobe and balcony stay as listed. Classic tall skirting and crown moulding throughout.
-const RENOVATED_ID = 'renovated', REHAB_ID = 'oppussing';
+const RENOVATED_ID = 'renovated', REHAB_ID = 'oppussing', BUDGET_ID = 'budsjett';
+// "Planlagt oppussing (budsjett)": matches the exact budgeted scope in budget/costs.json:
+// - 6 dry rooms: Gerflor Virtuo 55 Blomma Natural herringbone click vinyl, smooth painted rehab boards, filled flat ceilings (no dropped plasterboard / crown mouldings).
+// - Bathroom: Genesis Dove 60x60 walls, Terra Chiaro 5x5 mosaic floor, Deco HDPS light-oak slatted ceiling (spiletak).
+// - Hallway to bathroom (Gang til bad): Deco HDPS light-oak slatted ceiling (entrance ceiling stays painted white).
+// - Kitchen: IKEA METOD U-shape (~15 modules) with Noremax profiled silk-matte fronts, SÄLJAN oak laminate worktop, integrated tall fridge+freezer, steam oven + induction hob, integrated dishwasher & hood.
+function budgetState() {
+  const s = defaultState(), room = id => s.rooms.find(r => r.id === id);
+  Object.assign(s.settings, { trim: 'simple', skirting: '#F3F1EC', cornice: false, lamps: true });
+  for (const r of s.rooms) {
+    if (r.id === 'r_bath') {
+      Object.assign(r, { floor: 'mosaic_terra', wall: 'tile_dove_60', ceil: 'slats_oak', drop: 0.2, skirt: false });
+    } else {
+      Object.assign(r, { floor: 'gerflor_herring', wall: 'paint_warm', ceil: 'paint_white', drop: 0 });
+      delete r.panels; delete r.pocket;
+    }
+  }
+  const entry = room('r_entry');
+  if (entry) entry.hallCeil = 'slats_oak_z';
+  // update bathroom shaft/installation boxes and shower mosaic to match tile-on-tile spec
+  for (const it of s.items) {
+    if (it.type === 'box' && it.c1 === 'tile_greige') it.c1 = 'tile_dove_60';
+    if (it.type === 'shower') it.c1 = 'mosaic_terra';
+  }
+  // replace kitchen cabinets/appliances with budgeted IKEA METOD + Noremax profiled fronts + SÄLJAN oak laminate (same U-shape & hookups)
+  const inKitchen = it => it.x > -0.1 && it.x < 3.6 && it.z > -0.1 && it.z < 2.27;
+  s.items = s.items.filter(it => !inKitchen(it));
+  const items = [], I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; items.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
+  const K = { c1: '#D8D1C5', c2: 'oak_saeljan', front: 'shaker', knob: 'bar' };
+  I('base', 0.3, 1.11, 90, { ...K, w: 2.22 });
+  I('base', 0.75, 0.3, 0, { ...K, w: 0.3, style: 'drawers', n: 3 });
+  I('oven', 1.2, 0.3, 0, K);
+  I('base', 1.8, 0.3, 0, { ...K, w: 0.6, style: 'drawers', n: 3 });
+  I('base', 2.4, 0.3, 0, { ...K, w: 0.6, style: 'drawers', n: 3 });
+  I('base', 3.125, 0.3, 0, { ...K, w: 0.85, style: 'drawers', n: 3 });
+  I('sink', 1.05, 1.92, 180, { ...K, w: 0.9 });
+  I('dishwasher', 1.8, 1.92, 180, { ...K, front: 'shaker' });
+  I('base', 2.225, 1.92, 180, { ...K, w: 0.25 });
+  I('tall_cab', 2.65, 1.92, 180, { c1: K.c1, front: 'shaker', knob: 'bar' });
+  I('tall_cab', 3.25, 1.92, 180, { c1: K.c1, front: 'shaker', knob: 'bar' });
+  const U = { c1: K.c1, front: 'shaker', knob: 'bar', cornice: false, h: 0.8 };
+  I('upper', 0.175, 0.53, 90, { ...U, w: 0.36 });
+  I('upper', 0.175, 1.11, 90, { ...U, w: 0.8, glass: false });
+  I('upper', 0.175, 1.69, 90, { ...U, w: 0.36 });
+  I('upper', 0.625, 0.175, 0, { ...U, w: 0.55 });
+  I('hood', 1.2, 0.175, 0, { c1: K.c1, h: 0.8 });
+  I('upper', 1.675, 0.175, 0, { ...U, w: 0.35 });
+  I('upper', 1.125, 2.045, 180, { ...U, w: 1.55 });
+  I('upper', 2.1, 2.045, 180, { ...U, w: 0.4 });
+  I('backsplash', 0.006, 1.11, 90, { w: 2.22, c1: 'tile_white_vert' });
+  I('backsplash', 1.175, 2.214, 180, { w: 2.35, c1: 'tile_white_vert' });
+  I('backsplash', 0.9, 0.006, 0, { w: 1.8, c1: 'tile_white_vert' });
+  I('spots', 1.8, 1.1, 0);
+  s.items = [...items, ...s.items];
+  s.budgetPreset = 1;
+  return s;
+}
 // "Oppussing": dark herringbone click vinyl in every dry room, rehab boards over the old structured wallpaper painted beige,
 // new classic skirting and crown moulding, wall mouldings in the living room, dining room and hall. Furniture as listed.
 // The ceilings come down 7 cm on levelled battens and plasterboard, hiding the surface cables and the uneven concrete; the living room

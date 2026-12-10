@@ -4,6 +4,24 @@ M('herring_dark', 'Herringbone oak, dark brown', 'f', { gen: 'herring', o: { bas
 M('paint_taupe', 'Taupe', 'wc', { color: '#806E5D', rough: 0.9 });
 M('paint_beige', 'Beige', 'wc', { color: '#CBBDA6', rough: 0.9 });
 M('vinyl_herring_dark', 'Click vinyl, dark herringbone', 'f', { gen: 'herring', o: { base: '#523829', vary: 0.16, w: 0.12, L: 0.6, contrast: 0.26, seed: 41 }, rough: 0.75, bump: 1, rot: -45 });
+M('gerflor_herring', 'Gerflor Blomma Natural herringbone (budget)', 'f', { gen: 'herring', o: { base: '#C6A378', vary: 0.15, w: 0.12, L: 0.6, contrast: 0.24, seed: 42 }, rough: 0.68, bump: 1, rot: -45 });
+M('tile_dove_60', 'Genesis Dove 60×60 (budget bath wall)', 'fw', { gen: 'tiles', o: { base: '#CFCBC2', grout: '#BDB8AF', tw: 0.6, th: 0.6, cols: 2, rows: 2, vary: 0.04, gw: 0.002, stone: { ang: -0.35 } }, rough: 0.42, bump: 1.2 });
+M('mosaic_terra', 'Terra Chiaro 5×5 mosaic (budget bath floor)', 'fw', { gen: 'tiles', o: { base: '#CBBFA9', grout: '#B3A690', tw: 0.05, th: 0.05, cols: 20, rows: 20, vary: 0.11, gw: 0.003 }, rough: 0.55, bump: 1.4 });
+M('oak_saeljan', 'SÄLJAN oak laminate (budget counter)', 'k', wood('#C49B6C', { pw: 0.045, rows: 16, pl: 0.9, vary: 0.14, bevel: 0.0005, contrast: 0.25, seed: 43, res: 512 }, 0.35));
+GEN.slats = o => { // Deco HDPS slatted panel: repeating light-oak slats with dark recessed shadow grooves
+  const S = o.res || 512, n = o.n || 12, size = o.size || 0.484, ppm = S / size, R = rng(o.seed || 44);
+  const out = woodCanvases(S, (D, B, Rg) => {
+    for (let q = 0; q < D.length; q += 4) { D[q] = 28; D[q + 1] = 24; D[q + 2] = 20; D[q + 3] = 255; B[q] = B[q + 1] = B[q + 2] = 0; B[q + 3] = 255; Rg[q] = Rg[q + 1] = Rg[q + 2] = 235; Rg[q + 3] = 255; }
+    const pitch = S / n, gap = Math.max(4, Math.round(pitch * 0.34));
+    for (let i = 0; i < n; i++) {
+      const y0 = Math.round(i * pitch + gap / 2), h = Math.max(4, Math.round(pitch - gap));
+      woodRect(D, B, Rg, S, 0, y0, S, h, true, ppm, tone(o.base, (R() - 0.5) * 0.09), R() * 4e9, { bevel: 0.0015, contrast: 0.22, rings: 26 });
+    }
+  }, o.vertical);
+  return { ...out, size: [size, size] };
+};
+M('slats_oak', 'Deco HDPS light-oak slats (spiletak)', 'wc', { gen: 'slats', o: { base: '#CFAF85', n: 12, size: 0.484, seed: 44 }, rough: 0.6, bump: 2.2 });
+M('slats_oak_z', 'Deco HDPS light-oak slats, rotated', 'c', { gen: 'slats', o: { base: '#CFAF85', n: 12, size: 0.484, vertical: true, seed: 45 }, rough: 0.6, bump: 2.2 });
 M('wallpaper_struct', 'White structured wallpaper (current)', 'w', { gen: 'struct', o: { base: '#ECEAE4', size: 0.5 }, rough: 0.88, bump: 1.4 });
 GEN.struct = o => { // embossed vinyl wallpaper: irregular raised blobs a few millimetres across; tiles every o.size metres
   const S = 512, mk = () => { const c = mkCanvas(S, S); return [c, c.getContext('2d')]; }, [c, g] = mk(), [b, gb] = mk(), D = g.createImageData(S, S), B = gb.createImageData(S, S), base = hexRgb(o.base); ntab();
@@ -175,12 +193,13 @@ function lampCeramic(p) { // table lamp: speckled ceramic body, linen drum shade
   return g;
 }
 // ---------- kitchen ----------
-function tallCab(p) { // full-height column (pantry or integrated fridge) with two flat doors
+function tallCab(p) { // full-height column (pantry or integrated fridge) with two doors
   const g = G(), { w, h, d } = p, body = mat(p.c1, 0.5), z = d / 2 - 0.011, lo = (h - 0.1) * 0.62;
+  const fk = p.front === 'shaker' ? 'drawer' : (p.front || 'flat');
   bx(g, w - 0.02, 0.1, d - 0.08, 0, 0, -0.03, DARK);
   bx(g, w, h - 0.1, d - 0.02, 0, 0.1, -0.01, body, { vgrain: true });
-  front(g, w - 0.004, lo - 0.004, 0.019, 0, 0.102, z, p.c1, 'flat');
-  front(g, w - 0.004, h - 0.1 - lo - 0.006, 0.019, 0, 0.1 + lo + 0.002, z, p.c1, 'flat');
+  front(g, w - 0.004, lo - 0.004, 0.019, 0, 0.102, z, p.c1, fk);
+  front(g, w - 0.004, h - 0.1 - lo - 0.006, 0.019, 0, 0.1 + lo + 0.002, z, p.c1, fk);
   if (p.knob && p.knob !== 'none') { handle(g, p.knob, -w / 2 + 0.045, 0.1 + lo - 0.25, z + 0.0095, w, false, STEEL, 0.4); handle(g, p.knob, -w / 2 + 0.045, 0.1 + lo + 0.12, z + 0.0095, w, false); }
   return g;
 }
