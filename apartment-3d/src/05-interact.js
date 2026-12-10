@@ -207,7 +207,9 @@ function startPlacing(type) {
   groups.helpers.add(ghost);
   const c = floorHit({ clientX: canvas.getBoundingClientRect().left + canvas.clientWidth / 2, clientY: canvas.getBoundingClientRect().top + canvas.clientHeight / 2 }, 0);
   if (c) { it.x = c[0]; it.z = c[1]; ghost.position.set(it.x, itemY(it), it.z); }
-  syncGhostLabel(); renderHint(); markDirty(); if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
+  syncGhostLabel(); renderHint(); markDirty();
+  if (typeof setFurnWide === 'function') setFurnWide(false);
+  if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
   toast(`Click floor to place ${d.name} · R to rotate`);
 }
 function newItem(type, x, z) {

@@ -52,6 +52,214 @@ function sofaAllese(p) {
   return g;
 }
 
+// ---- Retro tapered mid-century sofa (JYSK EGEDAL 170 x 81 x 82 cm) ----
+function sofaRetro(p) {
+  const g = G(), f = fab(p.c1, 'woven'), fb = fab(tone(p.c1, -0.26), 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.48);
+  const { w, d, h } = p, leg = 0.20, sy = leg + 0.14;
+  // slim floating deck + continuous bench seat
+  bx(g, w - 0.12, 0.14, d - 0.08, 0, leg, 0, f, { r: 0.025 });
+  cushion(g, w - 0.24, 0.12, d - 0.18, 0, sy - 0.01, 0.05, f, 0.05);
+  // signature flared outward mid-century wing armrests
+  for (const s of [-1, 1]) {
+    const arm = cushion(g, 0.11, 0.34, d - 0.08, s * (w / 2 - 0.08), leg + 0.10, 0.01, f, 0.045);
+    arm.rotation.z = -s * 0.18;
+  }
+  // sleek reclined buttoned single backrest
+  const bk = new THREE.Group(); bk.position.set(0, sy + 0.08, -d / 2 + 0.16); bk.rotation.x = -0.17; g.add(bk);
+  cushion(bk, w - 0.18, h - sy - 0.06, 0.14, 0, 0, 0, f, 0.055);
+  tuft(g, fb, -(w / 2 - 0.22), w / 2 - 0.22, 0.12, h - sy - 0.18, 0.072, 4, 2, bk);
+  // splayed Nordic oak dowel legs
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.019, 0.012, leg + 0.02, sx * (w / 2 - 0.14), 0, sz * (d / 2 - 0.10), l, 14);
+    lg.rotation.z = -sx * 0.14; lg.rotation.x = sz * 0.08;
+  }
+  if (p.c3) for (const s of [-1, 1]) pillow(g, 0.38, 0.38, 0.13, s * (w / 2 - 0.28), sy + 0.10, -d / 2 + 0.28, fab(p.c3, 'linen'), -0.25, s * 0.15);
+  return g;
+}
+
+// ---- Structured high-arm Scandinavian sofa (JYSK GEDVED 210 x 84 x 85 cm) ----
+function sofaShelter(p) {
+  const g = G(), f = fab(p.c1, 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.45);
+  const { w, d, h } = p, leg = 0.16, arm = 0.12, bk = 0.14, sy = leg + 0.17;
+  // exposed wooden under-frame trim rail
+  bx(g, w - 0.04, 0.04, d - 0.04, 0, leg, 0, l, { r: 0.004 });
+  cushion(g, w, 0.14, d, 0, leg + 0.035, 0, f, 0.015);
+  // crisp tall shelter arms + flush straight back
+  cushion(g, w, h - leg - 0.06, bk, 0, leg + 0.04, -d / 2 + bk / 2, f, 0.03);
+  for (const s of [-1, 1]) cushion(g, arm, h - leg - 0.18, d - 0.02, s * (w / 2 - arm / 2), leg + 0.04, 0.01, f, 0.03);
+  // 3 crisp box-piped seats + 3 tall loose cushions
+  const inner = w - 2 * arm, cw = inner / 3;
+  for (let i = 0; i < 3; i++) {
+    const cx = -inner / 2 + (i + 0.5) * cw;
+    cushion(g, cw - 0.01, 0.14, d - bk + 0.01, cx, sy, bk / 2, f, 0.035);
+    cushion(g, cw - 0.016, h - sy - 0.14, 0.16, cx, sy + 0.12, -d / 2 + bk + 0.08, f, 0.05);
+  }
+  woodLegs(g, w - 0.04, d - 0.04, leg, l, 0.08);
+  if (p.c3) for (const s of [-1, 1]) pillow(g, 0.40, 0.36, 0.13, s * (w / 2 - arm - 0.22), sy + 0.13, -d / 2 + bk + 0.22, fab(p.c3, 'linen'), -0.24, s * 0.14);
+  return g;
+}
+
+// ---- Compact curved tub loveseat (JYSK GISTRUP 137 x 76 x 78 cm) ----
+function sofaTub(p) {
+  const g = G(), f = fab(p.c1, 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.48);
+  const { w, d, h } = p, leg = 0.20, sy = leg + 0.15;
+  // curved pill-shaped seat deck + plush single bench cushion
+  slab(g, w - 0.06, d - 0.06, 0.15, 0, leg, 0.02, f, (d - 0.06) * 0.35, 0.02);
+  slab(g, w - 0.18, d - 0.16, 0.12, 0, sy - 0.01, 0.04, f, (d - 0.16) * 0.32, 0.035);
+  // continuous horseshoe barrel back wrapping seamlessly into curved arms
+  const segs = 11, rx = w / 2 - 0.07, rz = d / 2 - 0.07;
+  for (let i = 0; i < segs; i++) {
+    const a = -Math.PI * 0.12 + (i / (segs - 1)) * (Math.PI * 1.24);
+    const x = Math.cos(a) * rx, z = -Math.sin(a) * rz + 0.03;
+    const taper = Math.sin((i / (segs - 1)) * Math.PI);
+    const segH = (h - leg) * (0.64 + 0.36 * taper);
+    const piece = cushion(g, 0.24, segH, 0.13, x, leg + 0.04, z, f, 0.055);
+    piece.rotation.y = a - Math.PI / 2;
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.018, 0.012, leg + 0.02, sx * (w / 2 - 0.18), 0, sz * (d / 2 - 0.14), l, 12);
+    lg.rotation.z = -sx * 0.12; lg.rotation.x = sz * 0.08;
+  }
+  return g;
+}
+
+// ---- Signature tufted leather/fabric sofa (IKEA LANDSKRONA 204 x 89 x 78 cm) ----
+function sofaLandskrona(p) {
+  const g = G(), f = fab(p.c1, 'woven'), fb = fab(tone(p.c1, -0.32), 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.45);
+  const { w, d, h } = p, leg = 0.16, arm = 0.10, bk = 0.13, sy = leg + 0.12;
+  // ultra-clean slim mid-century frame box
+  bx(g, w, 0.12, d, 0, leg, 0, f, { r: 0.012 });
+  bx(g, w, h - leg - 0.02, bk, 0, leg, -d / 2 + bk / 2, f, { r: 0.016 });
+  for (const s of [-1, 1]) bx(g, arm, 0.44, d, s * (w / 2 - arm / 2), leg, 0, f, { r: 0.016 });
+  // 2 wide crisp tufted seat cushions + 2 wide tufted back cushions (classic LANDSKRONA proportions!)
+  const inner = w - 2 * arm, cw = inner / 2;
+  for (let i = 0; i < 2; i++) {
+    const cx = -inner / 2 + (i + 0.5) * cw;
+    cushion(g, cw - 0.014, 0.15, d - bk + 0.01, cx, sy, bk / 2, f, 0.028);
+    // seat top button tufts
+    const st = new THREE.Group(); st.position.set(cx, sy + 0.152, bk / 2); st.rotation.x = -Math.PI / 2; g.add(st);
+    tuft(g, fb, -cw * 0.34, cw * 0.34, -0.18, 0.18, 0, 3, 2, st);
+    // crisp straight tufted back cushion
+    const bc = new THREE.Group(); bc.position.set(cx, sy + 0.14, -d / 2 + bk + 0.08); bc.rotation.x = -0.10; g.add(bc);
+    cushion(bc, cw - 0.016, h - sy - 0.14, 0.15, 0, 0, 0, f, 0.032);
+    tuft(g, fb, -cw * 0.34, cw * 0.34, 0.08, h - sy - 0.24, 0.077, 3, 2, bc);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cy(g, 0.014, 0.010, leg, sx * (w / 2 - 0.07), 0, sz * (d / 2 - 0.07), l, 12);
+  if (p.c3) for (const s of [-1, 1]) pillow(g, 0.42, 0.38, 0.14, s * (w / 2 - arm - 0.24), sy + 0.14, -d / 2 + bk + 0.24, fab(p.c3, 'linen'), -0.25, s * 0.1);
+  return g;
+}
+
+// ---- Distinct dining tables: A-frame oak (KALBY), Black steel sled (AABENRAA), Chunky butcher-block (MÖRBYLÅNGA) ----
+function tableAFrame(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.45), { w, d, h } = p;
+  slab(g, w, d, 0.036, 0, h - 0.036, 0, m, 0.04, 0.006);
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.24);
+    bx(g, 0.045, 0.045, d - 0.18, x, h - 0.08, 0, m, { r: 0.004 });
+    bx(g, 0.04, 0.04, d - 0.28, x, 0.22, 0, m, { r: 0.004 });
+    for (const sz of [-1, 1]) {
+      const lg = bx(g, 0.048, h - 0.03, 0.055, x, 0, sz * (d / 2 - 0.16), m, { r: 0.004, vgrain: true });
+      lg.rotation.x = sz * 0.14; lg.rotation.z = -sx * 0.06;
+    }
+  }
+  bx(g, w - 0.52, 0.045, 0.045, 0, 0.22, 0, m, { r: 0.004 });
+  return g;
+}
+function tableSled(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.48), fm = mat(p.c2 || '#1f2124', 0.42, 0.55), { w, d, h } = p;
+  slab(g, w, d, 0.038, 0, h - 0.038, 0, m, 0.015, 0.004);
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.16);
+    // bold rectangular U-frame industrial steel sled legs
+    bx(g, 0.05, 0.025, d - 0.12, x, 0, 0, fm, { r: 0.003 });
+    bx(g, 0.05, 0.025, d - 0.12, x, h - 0.06, 0, fm, { r: 0.003 });
+    for (const sz of [-1, 1]) bx(g, 0.05, h - 0.04, 0.035, x, 0, sz * (d / 2 - 0.08), fm, { r: 0.003 });
+  }
+  return g;
+}
+function tableChunky(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.5), { w, d, h } = p;
+  // heavy 4.8 cm plank tabletop with subtle plank groove + thick architectural posts
+  slab(g, w, d, 0.048, 0, h - 0.048, 0, m, 0.01, 0.004);
+  bx(g, w - 0.18, 0.05, d - 0.18, 0, h - 0.095, 0, m);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.085, h - 0.048, 0.085, sx * (w / 2 - 0.14), 0, sz * (d / 2 - 0.12), m, { r: 0.004, vgrain: true });
+  return g;
+}
+
+// ---- Moulded scoop-shell open-back chair (IKEA ODGER) ----
+function chairScoop(p) {
+  const g = G(), s = mat(p.c1 || '#E8E3D9', 0.62), l = mat(p.c2 || p.c1 || '#E8E3D9', 0.62), { w, d, h } = p, sh = 0.45;
+  // rounded concave scoop seat
+  slab(g, w - 0.02, d - 0.06, 0.032, 0, sh - 0.02, 0.02, s, 0.14, 0.008);
+  // sweeping curved half-arm / wraparound backrest with open oval lumbar cutout
+  const n = 9, rx = w / 2 - 0.025, rz = d / 2 - 0.05;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), a = -Math.PI * 0.04 + t * Math.PI * 1.08;
+    const x = Math.cos(a) * rx, z = -Math.sin(a) * rz + 0.02;
+    const topBand = bx(g, 0.095, 0.16, 0.026, x, h - 0.17 - (1 - Math.sin(t * Math.PI)) * 0.14, z, s, { r: 0.012 });
+    topBand.rotation.y = a - Math.PI / 2;
+  }
+  for (const sx of [-1, 1]) {
+    bx(g, 0.032, 0.19, 0.032, sx * (w / 2 - 0.05), sh, -0.02, s, { r: 0.01 });
+    for (const sz of [-1, 1]) {
+      const lg = cy(g, 0.016, 0.012, sh, sx * (w / 2 - 0.06), 0, sz * (d / 2 - 0.07), l, 12);
+      lg.rotation.z = -sx * 0.10; lg.rotation.x = sz * 0.10;
+    }
+  }
+  return g;
+}
+
+// ---- Tapered A-frame leaning ladder shelf (JYSK TRAPPEDAL) ----
+function shelfLadder(p) {
+  const g = G(), fm = mat(p.c2 || '#202224', 0.45, 0.55), wm = woodOr(p.c1 || 'wood_oak', 0.52);
+  const { w, d, h } = p, R = rng(strHash((p.id || 'lad') + 'tr'));
+  const dBot = Math.max(d, 0.36), dTop = Math.max(0.18, dBot * 0.52);
+  // back vertical uprights + angled front ladder rails
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.012);
+    bx(g, 0.02, h, 0.02, x, 0, -dBot / 2 + 0.012, fm);
+    const lean = Math.atan2(dBot - dTop, h);
+    const frontLen = Math.hypot(h, dBot - dTop);
+    const rail = bx(g, 0.02, frontLen, 0.02, x, 0, (dBot + dTop) / 4 - dBot / 2 + 0.01, fm);
+    rail.position.y = h / 2; rail.rotation.x = -lean;
+  }
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), y = 0.14 + t * (h - 0.22);
+    const sd = dBot + (dTop - dBot) * t, sz = -dBot / 2 + sd / 2;
+    slab(g, w - 0.02, sd, 0.022, 0, y, sz, wm, 0.004, 0.003);
+    if (i < n - 1) {
+      if (i % 2 === 0) {
+        booksUpright(g, -w / 2 + 0.06, y + 0.022, sz, 6, R);
+        vase(g, w / 2 - 0.13, y + 0.022, sz, 0.8, mat('#D8D0C2', 0.45), i % 3);
+      } else {
+        bookStack(g, -w * 0.16, y + 0.022, sz, 3, R);
+        bowl(g, w * 0.2, y + 0.022, sz, 0.075, mat('#3E5346', 0.45));
+      }
+    }
+  }
+  return g;
+}
+
+// ---- Thick-framed Danish contrasting bookcase (JYSK HORSENS) ----
+function bookcaseHorsens(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.5), backM = mat('#2C2E30', 0.82), { w, d, h } = p;
+  const R = rng(strHash((p.id || 'hs') + 'h')), th = 0.042;
+  // bold 4.2 cm outer perimeter frame + dark recessed architectural back
+  for (const s of [-1, 1]) bx(g, th, h, d, s * (w / 2 - th / 2), 0, 0, m, { r: 0.003, vgrain: true });
+  bx(g, w, th, d, 0, 0, 0, m, { r: 0.003 });
+  bx(g, w, th, d, 0, h - th, 0, m, { r: 0.003 });
+  bx(g, w - 2 * th, h - 2 * th, 0.01, 0, th, -d / 2 + 0.008, backM);
+  const n = 5;
+  for (let i = 1; i < n; i++) {
+    const y = th + i * (h - 2 * th) / n;
+    bx(g, w - 2 * th, 0.022, d - 0.03, 0, y, 0.005, m, { r: 0.002 });
+    if (i % 2 === 1) booksUpright(g, -w / 2 + th + 0.04, y + 0.022, 0, 7, R);
+    else { bookStack(g, -w * 0.14, y + 0.022, 0.01, 3, R); vase(g, w * 0.22, y + 0.022, 0.01, 0.85, mat('#E4DDD0', 0.4), i % 3); }
+  }
+  return g;
+}
+
 // ---- Modular chaise longue builder (IKEA SÖDERHAMN, KIVIK, VIMLE, ESKILSTUNA, JYSK VEJLBY, MORA) ----
 function sofaChaise(p, style) {
   const g = G(), f = fab(p.c1), l = woodOr(p.c2 || '#222426', 0.4);
@@ -354,7 +562,7 @@ function sideboardStockholm(p) {
 
 // ---- Extendable rectangular dining table (IKEA EKEDALEN 120/180, NORDVIKEN 152/223) ----
 function diningTableExt(p) {
-  const extW = p.extW || p.w * 1.45;
+  const extW = CAT[p.type]?.extW || p.w * 1.45;
   return table({ ...p, w: p.extended ? extW : p.w });
 }
 
@@ -598,7 +806,7 @@ function marstrandTable(p) {
 // JYSK NORWAY CATALOG (24 verified products)
 // =========================================================================
 def('jysk_allese', {
-  name: 'JYSK ALLESE chaise sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  name: 'JYSK ALLESE chaise sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas', tags: ['chaise', 'fluted'],
   url: 'https://jysk.no/stue/sofaer/sjeselongsofa-allese-venstrevendt-beige-stoff',
   w: 2.46, d: 0.88, h: 0.68, cl: 1.31, side: 'L', chaise: true, chaiseW: 0.90,
   c1: '#D6CCB9', c2: '#1d1e21', c3: '#C4B7A2',
@@ -607,21 +815,21 @@ def('jysk_allese', {
   wallSnap: true, build: sofaAllese,
 });
 def('jysk_egedal', {
-  name: 'JYSK EGEDAL 2.5-seat sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  name: 'JYSK EGEDAL retro 2.5-seat', brand: 'JYSK', cat: 'Living', sub: 'Sofas', tags: ['nordic'],
   url: 'https://jysk.no/stue/sofaer/sofa-egedal-25-seter-lys-gra',
   w: 1.70, d: 0.81, h: 0.82, c1: '#BEB9B0', c2: 'wood_oak', c3: '#D9CFC0',
   colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
-  wallSnap: true, build: sofa,
+  wallSnap: true, build: sofaRetro,
 });
 def('jysk_gedved', {
-  name: 'JYSK GEDVED 3-seat sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  name: 'JYSK GEDVED shelter 3-seat', brand: 'JYSK', cat: 'Living', sub: 'Sofas', tags: ['nordic'],
   url: 'https://jysk.no/stue/sofaer/sofa-gedved-3-seter-gra',
   w: 2.10, d: 0.84, h: 0.85, c1: '#8D8F91', c2: 'wood_oak', c3: '#DDD5C8',
   colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
-  wallSnap: true, build: sofa,
+  wallSnap: true, build: sofaShelter,
 });
 def('jysk_vejlby', {
-  name: 'JYSK VEJLBY chaise sofa bed', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  name: 'JYSK VEJLBY chaise sofa bed', brand: 'JYSK', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
   url: 'https://jysk.no/stue/sovesofaer/sovesofa-sjeselong-vejlby-lys-sandfarget',
   w: 2.43, d: 0.86, h: 0.89, cl: 1.56, side: 'L', chaise: true, chaiseW: 0.84,
   c1: '#D5CBB9', c2: 'wood_oak',
@@ -630,75 +838,75 @@ def('jysk_vejlby', {
   wallSnap: true, build: p => sofaChaise(p, 'vejlby'),
 });
 def('jysk_gistrup', {
-  name: 'JYSK GISTRUP 2-seat compact', brand: 'JYSK', cat: 'Living', sub: 'Sofas', rooms: ['Living', 'Bedroom'],
+  name: 'JYSK GISTRUP tub loveseat', brand: 'JYSK', cat: 'Living', sub: 'Sofas', rooms: ['Living', 'Bedroom'], tags: ['curved'],
   url: 'https://jysk.no/stue/sofaer/sofa-gistrup-2-seter-gra',
-  w: 1.37, d: 0.76, h: 0.78, c1: '#A7A39B', c2: 'wood_oak', c3: '#E4DDD0',
-  colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
-  wallSnap: true, build: sofa,
+  w: 1.37, d: 0.76, h: 0.78, c1: '#A7A39B', c2: 'wood_oak',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm']],
+  wallSnap: true, build: sofaTub,
 });
 def('jysk_hundested', {
-  name: 'JYSK HUNDESTED armchair', brand: 'JYSK', cat: 'Living', sub: 'Armchairs',
+  name: 'JYSK HUNDESTED bouclé chair', brand: 'JYSK', cat: 'Living', sub: 'Armchairs', tags: ['boucle', 'nordic'],
   url: 'https://jysk.no/stue/lenestoler/lenestol-hundested-off-white-teddystoff-eik',
   w: 0.91, d: 0.88, h: 0.98, c1: '#EAE4D8', c2: 'wood_oak',
   colors: [['c1', C.fab], ['c2', C.legs, 'm']],
   build: chairHundested,
 });
 def('jysk_lyngvig_tv', {
-  name: 'JYSK LYNGVIG TV bench 120', brand: 'JYSK', cat: 'Living', sub: 'TV & media',
+  name: 'JYSK LYNGVIG tambour TV 120', brand: 'JYSK', cat: 'Living', sub: 'TV & media', tags: ['fluted', 'nordic'],
   url: 'https://jysk.no/stue/tv-benker/tv-benk-lyngvig-120-2-sjalusidorer-natur-eik',
   w: 1.20, d: 0.40, h: 0.50, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], wallSnap: true, build: lyngvigUnit,
 });
 def('jysk_markskel_tv', {
-  name: 'JYSK MARKSKEL TV bench 160', brand: 'JYSK', cat: 'Living', sub: 'TV & media',
+  name: 'JYSK MARKSKEL TV bench 160', brand: 'JYSK', cat: 'Living', sub: 'TV & media', tags: ['nordic'],
   url: 'https://jysk.no/stue/tv-benker/tv-benk-markskel-2-dorer-1-skuff-hvit-eik',
   w: 1.60, d: 0.43, h: 0.53, c1: '#F3F2EE', c2: 'wood_oak',
   colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
   build: p => tvBenchStyled(p, 'markskel'),
 });
 def('jysk_trappedal', {
-  name: 'JYSK TRAPPEDAL bookcase', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'JYSK TRAPPEDAL ladder shelf', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['industrial'],
   url: 'https://jysk.no/oppbevaring/bokhyller-og-romdelere/bokhylle-trappedal-5-hyller-eik-svart',
-  w: 0.70, d: 0.30, h: 1.78, c1: 'wood_oak', c2: '#202224',
+  w: 0.70, d: 0.36, h: 1.78, c1: 'wood_oak', c2: '#202224',
   colors: [['c1', 'Shelves', 'm'], ['c2', C.frame]], wallSnap: true,
-  build: p => shelfIndustrial(p, 'trappedal'),
+  build: shelfLadder,
 });
 def('jysk_horsens', {
-  name: 'JYSK HORSENS 5-shelf bookcase', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'JYSK HORSENS framed bookcase', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://jysk.no/oppbevaring/bokhyller-og-romdelere/bokhylle-horsens-5-hyller-hvit',
   w: 0.70, d: 0.30, h: 1.97, c1: 'wood_oak',
   colors: [['c1', C.body, 'm']], wallSnap: true,
-  build: p => bookcaseStyled(p, 'horsens'),
+  build: bookcaseHorsens,
 });
 def('jysk_lyngvig_sb', {
-  name: 'JYSK LYNGVIG sideboard 160', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  name: 'JYSK LYNGVIG tambour sideboard', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['fluted', 'nordic'],
   url: 'https://jysk.no/spisestue/skjenker-og-vitrineskap/skjenk-lyngvig-160-2-sjalusidorer-natur-eik',
   w: 1.60, d: 0.40, h: 0.80, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], wallSnap: true, build: lyngvigUnit,
 });
 def('jysk_markskel_vit', {
-  name: 'JYSK MARKSKEL glass vitrine', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  name: 'JYSK MARKSKEL glass vitrine', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['glass', 'nordic'],
   url: 'https://jysk.no/spisestue/skjenker-og-vitrineskap/vitrineskap-markskel-2-dorer-hvit-eik',
   w: 0.90, d: 0.43, h: 1.98, c1: '#F3F2EE', c2: 'wood_oak',
   colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
   build: p => vitrineCabinet(p, 'markskel'),
 });
 def('jysk_dokkedal', {
-  name: 'JYSK DOKKEDAL coffee table', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables',
+  name: 'JYSK DOKKEDAL coffee table', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables', tags: ['industrial'],
   url: 'https://jysk.no/stue/sofabord-og-hjornebord/sofabord-dokkedal-75x115-betongfarget-svart',
   w: 1.15, d: 0.75, h: 0.45, c1: 'concrete', c2: '#1f2124',
   colors: [['c1', C.top, 'm'], ['c2', C.frame]],
   build: p => { const g = G(), fm = mat(p.c2, 0.4, 0.5); slab(g, p.w, p.d, 0.025, 0, p.h - 0.025, 0, woodOr(p.c1, 0.6), 0.008, 0.003); bx(g, p.w - 0.08, 0.015, p.d - 0.08, 0, 0.14, 0, fm); for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.024, p.h - 0.02, 0.024, sx * (p.w / 2 - 0.03), 0, sz * (p.d / 2 - 0.03), fm); return g; },
 });
 def('jysk_taps', {
-  name: 'JYSK TAPS side table 55', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables',
+  name: 'JYSK TAPS tripod side table', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables', tags: ['round', 'nordic'],
   url: 'https://jysk.no/stue/sofabord-og-hjornebord/hjornebord-taps-o55-hvit-bambus',
   w: 0.55, d: 0.55, h: 0.45, c1: '#F2F1ED', c2: 'wood_oak',
   colors: [['c1', C.top, 'm'], ['c2', C.legs, 'm']],
   build: p => { const g = G(), r = p.w / 2; cy(g, r, r, 0.022, 0, p.h - 0.022, 0, woodOr(p.c1, 0.45), 40); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; const lg = cy(g, 0.016, 0.011, p.h - 0.01, Math.cos(a) * r * 0.62, 0, Math.sin(a) * r * 0.62, woodOr(p.c2, 0.5), 12); lg.rotation.z = -Math.cos(a) * 0.11; lg.rotation.x = Math.sin(a) * 0.11; } return g; },
 });
 def('jysk_marstrand', {
-  name: 'JYSK MARSTRAND table Ø110', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  name: 'JYSK MARSTRAND round Ø110', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables', tags: ['round', 'extendable'],
   url: 'https://jysk.no/spisestue/spisebord/spisebord-marstrand-o110-hvit-2-ileggsplater',
   w: 1.10, d: 1.10, h: 0.75, extended: false, c1: '#F3F2EE', c2: '#F3F2EE',
   colors: [['c1', C.main, 'm']],
@@ -706,51 +914,51 @@ def('jysk_marstrand', {
   build: marstrandTable,
 });
 def('jysk_kalby', {
-  name: 'JYSK KALBY dining table 160', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  name: 'JYSK KALBY A-leg oak table', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables', tags: ['nordic'],
   url: 'https://jysk.no/spisestue/spisebord/spisebord-kalby-90x160-250-lys-eik',
-  w: 1.60, d: 0.90, h: 0.75, style: 'soft', c1: 'wood_oak', c2: 'wood_oak',
-  colors: [['c1', C.main, 'm']], build: p => table(p),
+  w: 1.60, d: 0.90, h: 0.75, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: tableAFrame,
 });
 def('jysk_aabenraa', {
-  name: 'JYSK AABENRAA dining table', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  name: 'JYSK AABENRAA sled-leg table', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables', tags: ['industrial'],
   url: 'https://jysk.no/spisestue/spisebord/spisebord-aabenraa-80x120-eik-svart',
   w: 1.20, d: 0.80, h: 0.75, c1: 'wood_oak', c2: '#1f2124',
-  colors: [['c1', C.top, 'm'], ['c2', C.legs]], build: p => table(p),
+  colors: [['c1', C.top, 'm'], ['c2', C.legs]], build: tableSled,
 });
 def('jysk_jonstrup', {
-  name: 'JYSK JONSTRUP dining chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches',
+  name: 'JYSK JONSTRUP cognac chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', tags: ['nordic'],
   url: 'https://jysk.no/spisestue/spisestoler/spisestol-jonstrup-konjakk-eikefarget',
   w: 0.45, d: 0.53, h: 0.87, c1: '#A87148', c2: 'wood_oak',
   colors: [['c1', C.seat], ['c2', C.legs, 'm']], build: chairShell,
 });
 def('jysk_bistrup', {
-  name: 'JYSK BISTRUP dining chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches',
+  name: 'JYSK BISTRUP quilted chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', tags: ['industrial'],
   url: 'https://jysk.no/spisestue/spisestoler/spisestol-bistrup-olivengronn-svart',
   w: 0.44, d: 0.53, h: 0.87, c1: '#5E6856', c2: '#202224',
   colors: [['c1', C.seat], ['c2', C.legs]], build: chairBistrup,
 });
 def('jysk_skagen_bench', {
-  name: 'JYSK SKAGEN oak dining bench', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'],
+  name: 'JYSK SKAGEN oak dining bench', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'], tags: ['nordic'],
   url: 'https://jysk.no/spisestue/spisebordsbenker',
   w: 1.40, d: 0.38, h: 0.45, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], build: diningBench,
 });
 def('jysk_vedde', {
-  name: 'JYSK VEDDE 3-drawer chest', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  name: 'JYSK VEDDE 3-drawer chest', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands', tags: ['nordic'],
   url: 'https://jysk.no/oppbevaring/kommoder/kommode-vedde-3-skuffer-villeik',
   w: 0.91, d: 0.43, h: 0.79, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], wallSnap: true,
   build: p => { const g = G(), m = woodOr(p.c1, 0.5); bx(g, p.w, p.h - 0.04, p.d - 0.02, 0, 0.04, -0.01, m, { r: 0.004 }); cabinetFronts(g, p.w - 0.02, p.h - 0.08, p.d, 0.06, p.c1, 1, 3, { kind: 'flat', knob: 'bar', z: p.d / 2 - 0.01 }); return g; },
 });
 def('jysk_limfjorden', {
-  name: 'JYSK LIMFJORDEN 6-drawer', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  name: 'JYSK LIMFJORDEN 6-drawer', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands', tags: ['nordic'],
   url: 'https://jysk.no/oppbevaring/kommoder/kommode-limfjorden-33-skuffer-hvit',
   w: 1.61, d: 0.48, h: 0.79, c1: '#F2F1ED',
   colors: [['c1', C.main, 'm']], wallSnap: true,
   build: p => { const g = G(), m = woodOr(p.c1, 0.45); bx(g, p.w, p.h, p.d - 0.02, 0, 0, -0.01, m, { r: 0.003 }); for (const s of [-1, 1]) { const c = G(); c.position.x = s * (p.w / 4); cabinetFronts(c, p.w / 2 - 0.02, p.h - 0.08, p.d, 0.06, p.c1, 1, 3, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.01 }); g.add(c); } return g; },
 });
 def('jysk_gentofte', {
-  name: 'JYSK GENTOFTE wardrobe 143', brand: 'JYSK', cat: 'Bedroom', sub: 'Wardrobes',
+  name: 'JYSK GENTOFTE wardrobe 143', brand: 'JYSK', cat: 'Bedroom', sub: 'Wardrobes', tags: ['nordic'],
   url: 'https://jysk.no/oppbevaring/garderobeskap/garderobeskap-gentofte-143x220-eik',
   w: 1.43, d: 0.62, h: 2.20, c1: 'wood_oak', doors: 3, sliding: false, mirror: true, front: 'flat',
   colors: [['c1', C.front, 'm']],
@@ -758,7 +966,7 @@ def('jysk_gentofte', {
   wallSnap: true, build: wardrobe,
 });
 def('jysk_mora', {
-  name: 'JYSK MORA balcony lounge', brand: 'JYSK', cat: 'Outdoor', sub: 'Seating',
+  name: 'JYSK MORA balcony lounge', brand: 'JYSK', cat: 'Outdoor', sub: 'Seating', tags: ['chaise', 'industrial'],
   url: 'https://jysk.no/hage/loungesett/loungesett-mora-4-seter-svart',
   w: 1.77, d: 0.69, h: 0.76, cl: 1.41, side: 'L', chaise: true, chaiseW: 0.68,
   c1: '#8D8982', c2: '#232528',
@@ -767,10 +975,10 @@ def('jysk_mora', {
 });
 
 // =========================================================================
-// IKEA NORWAY CATALOG (37 verified products)
+// IKEA NORWAY CATALOG
 // =========================================================================
 def('ikea_soderhamn', {
-  name: 'IKEA SÖDERHAMN 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA SÖDERHAMN deep chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['chaise', 'nordic'],
   url: 'https://www.ikea.com/no/no/cat/soederhamn-serien-22178/',
   w: 2.79, d: 0.99, h: 0.83, cl: 1.51, side: 'L', chaise: true, chaiseW: 0.93,
   c1: '#DDD8CE', c2: '#b9bec2', c3: '#C8C0B2',
@@ -779,7 +987,7 @@ def('ikea_soderhamn', {
   wallSnap: true, build: p => sofaChaise(p, 'soderhamn'),
 });
 def('ikea_kivik_ch', {
-  name: 'IKEA KIVIK 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA KIVIK wide-arm chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
   url: 'https://www.ikea.com/no/no/cat/kivik-serien-18329/',
   w: 2.80, d: 0.95, h: 0.83, cl: 1.63, side: 'L', chaise: true, chaiseW: 0.93,
   c1: '#9C988F', c2: '#222426',
@@ -788,7 +996,7 @@ def('ikea_kivik_ch', {
   wallSnap: true, build: p => sofaChaise(p, 'kivik'),
 });
 def('ikea_vimle', {
-  name: 'IKEA VIMLE 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA VIMLE 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
   url: 'https://www.ikea.com/no/no/cat/vimle-serien-37817/',
   w: 2.52, d: 0.98, h: 0.83, cl: 1.64, side: 'L', chaise: true, chaiseW: 0.93,
   c1: '#C9C1B4', c2: '#222426',
@@ -797,7 +1005,7 @@ def('ikea_vimle', {
   wallSnap: true, build: p => sofaChaise(p, 'vimle'),
 });
 def('ikea_eskilstuna', {
-  name: 'IKEA ESKILSTUNA high-back chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA ESKILSTUNA high-back', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
   url: 'https://www.ikea.com/no/no/cat/eskilstuna-serien-55059/',
   w: 2.68, d: 0.95, h: 1.00, cl: 1.62, side: 'L', chaise: true, chaiseW: 0.93,
   c1: '#7B7E80', c2: '#202224',
@@ -806,110 +1014,110 @@ def('ikea_eskilstuna', {
   wallSnap: true, build: p => sofaChaise(p, 'eskilstuna'),
 });
 def('ikea_jattebo', {
-  name: 'IKEA JÄTTEBO 3-seat modular', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA JÄTTEBO modular 3-seat', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['curved'],
   url: 'https://www.ikea.com/no/no/cat/jaettebo-serien-59636/',
   w: 2.40, d: 0.95, h: 0.71, c1: '#A5AD9E',
   colors: [['c1', C.fab]], wallSnap: true, build: sofaJattebo,
 });
 def('ikea_landskrona', {
-  name: 'IKEA LANDSKRONA 3-seat sofa', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA LANDSKRONA tufted 3-seat', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/cat/landskrona-serien-30431/',
   w: 2.04, d: 0.89, h: 0.78, c1: '#7C5A3E', c2: 'wood_oak', c3: '#DDD4C3',
   colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
-  wallSnap: true, build: sofa,
+  wallSnap: true, build: sofaLandskrona,
 });
 def('ikea_ektorp', {
-  name: 'IKEA EKTORP 3-seat slipcover', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA EKTORP slipcover sofa', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['curved'],
   url: 'https://www.ikea.com/no/no/p/ektorp-3-seters-sofa-hallarp-beige-s99320055/',
   w: 2.18, d: 0.88, h: 0.88, c1: '#E5DFD3', c3: '#BEB39F',
   colors: [['c1', C.fab], ['c3', C.pil]],
   wallSnap: true, build: sofaEktorp,
 });
 def('ikea_strandmon', {
-  name: 'IKEA STRANDMON wing chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs',
+  name: 'IKEA STRANDMON wing chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs', tags: ['curved'],
   url: 'https://www.ikea.com/no/no/p/strandmon-orelappstol-skiftebo-gul-20361897/',
   w: 0.82, d: 0.96, h: 1.01, c1: '#3F5D4D', c2: 'wood_espresso',
   colors: [['c1', C.fab], ['c2', C.legs, 'm']], build: chairStrandmon,
 });
 def('ikea_dyvlinge', {
-  name: 'IKEA DYVLINGE swivel chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs',
+  name: 'IKEA DYVLINGE swivel chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs', tags: ['curved'],
   url: 'https://www.ikea.com/no/no/p/dyvlinge-svingbar-lenestol-kelinge-gronn-60570831/',
   w: 0.63, d: 0.76, h: 0.68, c1: '#2D6744',
   colors: [['c1', C.fab]], build: chairDyvlinge,
 });
 def('ikea_stockholm_ct', {
-  name: 'IKEA STOCKHOLM oval table', brand: 'IKEA', cat: 'Living', sub: 'Coffee & side tables',
+  name: 'IKEA STOCKHOLM oval walnut', brand: 'IKEA', cat: 'Living', sub: 'Coffee & side tables', tags: ['round', 'curved', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/stockholm-sofabord-valnottfiner-70239710/',
   w: 1.80, d: 0.59, h: 0.40, c1: 'wood_walnut',
   colors: [['c1', C.main, 'm']], build: stockholmCoffee,
 });
 def('ikea_besta_tv', {
-  name: 'IKEA BESTÅ TV bench 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA BESTÅ TV bench 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/cat/bestaa-tv-benker-10810/',
   w: 1.80, d: 0.42, h: 0.48, c1: '#F1EFEA', c2: 'wood_oak',
   colors: [['c1', C.front, 'm'], ['c2', C.legs, 'm']], wallSnap: true,
   build: p => { const g = G(); bx(g, p.w, p.h - 0.10, p.d - 0.02, 0, 0.10, -0.01, woodOr(p.c1, 0.45), { r: 0.004 }); cabinetFronts(g, p.w - 0.02, p.h - 0.12, p.d, 0.11, p.c1, 3, 0, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.01 }); for (const x of [-p.w / 2 + 0.06, 0, p.w / 2 - 0.06]) for (const sz of [-1, 1]) cy(g, 0.014, 0.011, 0.10, x, 0, sz * (p.d / 2 - 0.06), woodOr(p.c2, 0.45), 12); return g; },
 });
 def('ikea_besta_wall_tv', {
-  name: 'IKEA BESTÅ floating TV 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA BESTÅ floating TV 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['wall', 'nordic'],
   url: 'https://www.ikea.com/no/no/cat/bestaa-tv-benker-10810/',
   w: 1.80, d: 0.40, h: 0.38, y: 0.22, c1: '#EAE6DF',
   colors: [['c1', C.front, 'm']], wallSnap: true,
   build: p => tvBenchStyled(p, 'wall'),
 });
 def('ikea_stockholm_tv', {
-  name: 'IKEA STOCKHOLM TV bench 160', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA STOCKHOLM walnut TV 160', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['fluted', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/stockholm-tv-benk-valnottfiner-60239715/',
   w: 1.60, d: 0.40, h: 0.50, c1: 'wood_walnut',
   colors: [['c1', C.main, 'm']], wallSnap: true,
   build: p => tvBenchStyled(p, 'stockholm'),
 });
 def('ikea_fjallbo_tv', {
-  name: 'IKEA FJÄLLBO mesh TV bench', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA FJÄLLBO mesh TV bench', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['industrial'],
   url: 'https://www.ikea.com/no/no/p/fjaellbo-tv-benk-svart-90339290/',
   w: 1.50, d: 0.36, h: 0.54, c1: 'wood_oak', c2: '#202224',
   colors: [['c1', C.top, 'm'], ['c2', C.frame]], wallSnap: true,
   build: p => tvBenchStyled(p, 'fjallbo'),
 });
 def('ikea_hemnes_tv', {
-  name: 'IKEA HEMNES TV bench 148', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA HEMNES 3-drawer TV 148', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/hemnes-tv-benk-hvit-beis-lys-brun-10413528/',
   w: 1.48, d: 0.47, h: 0.57, c1: '#F3F2EE', c2: 'wood_oak',
   colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
   build: p => tvBenchStyled(p, 'hemnes'),
 });
 def('ikea_billy', {
-  name: 'IKEA BILLY bookcase 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'IKEA BILLY bookcase 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/billy-bokhylle-hvit-00263850/',
   w: 0.80, d: 0.28, h: 2.02, c1: '#F2F1ED',
   colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'billy'),
 });
 def('ikea_billy_glass', {
-  name: 'IKEA BILLY / OXBERG glass 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'],
+  name: 'IKEA BILLY / OXBERG glass 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'], tags: ['glass'],
   url: 'https://www.ikea.com/no/no/p/billy-oxberg-bokhylle-med-glassdor-hvit-s69017828/',
   w: 0.80, d: 0.30, h: 2.02, c1: '#F2F1ED',
   colors: [['c1', C.body, 'm']], wallSnap: true, build: p => vitrineCabinet(p, 'billy'),
 });
 def('ikea_billy_160', {
-  name: 'IKEA BILLY double bookcase 160', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'IKEA BILLY double bookcase 160', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/cat/billy-serien-28102/',
   w: 1.60, d: 0.28, h: 2.02, c1: '#F2F1ED',
   colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'billy'),
 });
 def('ikea_hemnes_book', {
-  name: 'IKEA HEMNES bookcase 90', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'IKEA HEMNES crowned bookcase', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/hemnes-bokhylle-hvit-beis-90371765/',
   w: 0.90, d: 0.37, h: 1.97, c1: '#F3F2EE',
   colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'hemnes'),
 });
 def('ikea_fjallbo_shelf', {
-  name: 'IKEA FJÄLLBO steel shelf 100', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'],
+  name: 'IKEA FJÄLLBO mesh shelf 100', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'], tags: ['industrial'],
   url: 'https://www.ikea.com/no/no/p/fjaellbo-hylle-svart-70339291/',
   w: 1.00, d: 0.36, h: 1.36, c1: 'wood_oak', c2: '#202224',
   colors: [['c1', C.top, 'm'], ['c2', C.frame]], wallSnap: true, build: p => shelfIndustrial(p, 'fjallbo'),
 });
 def('ikea_kallax', {
-  name: 'IKEA KALLAX 4×2 shelf', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'IKEA KALLAX 4×2 cube shelf', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/kallax-hylle-hvit-80275887/',
   w: 0.77, d: 0.39, h: 1.47, orient: 'V', boxes: true, c1: '#F2F1ED',
   colors: [['c1', C.main, 'm']],
@@ -917,13 +1125,13 @@ def('ikea_kallax', {
   wallSnap: true, build: kallaxShelf,
 });
 def('ikea_lohals', {
-  name: 'IKEA LOHALS jute rug 160×230', brand: 'IKEA', cat: 'Living', sub: 'Rugs & textiles', rooms: ['Living', 'Dining', 'Bedroom'],
+  name: 'IKEA LOHALS jute rug 160×230', brand: 'IKEA', cat: 'Living', sub: 'Rugs & textiles', rooms: ['Living', 'Dining', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/lohals-teppe-flatvevd-natur-50277393/',
   w: 2.30, d: 1.60, h: 0.013, c1: '#C7B08A', c2: '#AD946F', pat: 'jute',
   colors: [['c1', 'Base'], ['c2', 'Weave']], build: p => { const g = G(); rug(g, p.w, p.d, p); return g; },
 });
 def('ikea_ekedalen', {
-  name: 'IKEA EKEDALEN extendable table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  name: 'IKEA EKEDALEN extendable 120/180', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['extendable', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/ekedalen-uttrekkbart-bord-eik-70340807/',
   w: 1.20, d: 0.80, h: 0.75, extW: 1.80, extended: false, c1: 'wood_oak', c2: 'wood_oak',
   colors: [['c1', C.main, 'm']],
@@ -931,7 +1139,7 @@ def('ikea_ekedalen', {
   build: diningTableExt,
 });
 def('ikea_nordviken', {
-  name: 'IKEA NORDVIKEN dining table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  name: 'IKEA NORDVIKEN black 152/223', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['extendable'],
   url: 'https://www.ikea.com/no/no/p/nordviken-uttrekkbart-bord-svart-60488545/',
   w: 1.52, d: 0.95, h: 0.75, extW: 2.23, extended: false, c1: '#232528', c2: '#232528',
   colors: [['c1', C.main, 'm']],
@@ -939,37 +1147,37 @@ def('ikea_nordviken', {
   build: diningTableExt,
 });
 def('ikea_lisabo', {
-  name: 'IKEA LISABO dining table 140', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  name: 'IKEA LISABO ash table 140', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/lisabo-bord-askefiner-70294339/',
   w: 1.40, d: 0.78, h: 0.74, style: 'soft', c1: 'wood_beech', c2: 'wood_beech',
   colors: [['c1', C.main, 'm']], build: p => table(p),
 });
 def('ikea_morbylanga', {
-  name: 'IKEA MÖRBYLÅNGA oak table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  name: 'IKEA MÖRBYLÅNGA chunky oak', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/moerbylaanga-bord-eikefiner-brunbeiset-50386245/',
-  w: 1.40, d: 0.85, h: 0.75, c1: 'wood_oak', c2: 'wood_oak',
-  colors: [['c1', C.main, 'm']], build: p => table(p),
+  w: 1.40, d: 0.85, h: 0.75, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: tableChunky,
 });
 def('ikea_odger', {
-  name: 'IKEA ODGER chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches',
+  name: 'IKEA ODGER scoop chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', tags: ['curved', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/odger-stol-hvit-beige-60359996/',
   w: 0.45, d: 0.51, h: 0.81, c1: '#E8E3D9', c2: '#E8E3D9',
-  colors: [['c1', C.seat], ['c2', C.legs]], build: chairShell,
+  colors: [['c1', C.seat], ['c2', C.legs]], build: chairScoop,
 });
 def('ikea_bergmund', {
-  name: 'IKEA BERGMUND dining chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches',
+  name: 'IKEA BERGMUND dining chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/bergmund-stol-eikeeffekt-gunnared-mellomgra-s49384304/',
   w: 0.52, d: 0.59, h: 0.95, c1: 'wood_oak', c2: '#D8D1C4',
   colors: [['c2', C.fab], ['c1', C.legs, 'm']], build: CAT.chair_uph.build,
 });
 def('ikea_ekedalen_bench', {
-  name: 'IKEA EKEDALEN dining bench', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'],
+  name: 'IKEA EKEDALEN dining bench', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/ekedalen-benk-eik-40340762/',
   w: 1.05, d: 0.36, h: 0.45, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], build: diningBench,
 });
 def('ikea_stockholm_sb', {
-  name: 'IKEA STOCKHOLM sideboard 160', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  name: 'IKEA STOCKHOLM walnut sideboard', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/stockholm-skjenk-valnottfiner-40239721/',
   w: 1.60, d: 0.40, h: 0.81, c1: 'wood_walnut', decor: true,
   colors: [['c1', C.main, 'm']],
@@ -977,14 +1185,14 @@ def('ikea_stockholm_sb', {
   wallSnap: true, build: sideboardStockholm,
 });
 def('ikea_havsta_vit', {
-  name: 'IKEA HAVSTA glass vitrine', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  name: 'IKEA HAVSTA plinth vitrine', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['glass', 'nordic'],
   url: 'https://www.ikea.com/no/no/cat/havsta-serien-41911/',
-  w: 0.81, d: 0.37, h: 2.12, c1: '#E9E6DF',
+  w: 0.81, d: 0.37, h: 2.12, c1: '#5E6860',
   colors: [['c1', C.body, 'm']], wallSnap: true,
   build: p => vitrineCabinet(p, 'havsta'),
 });
 def('ikea_sinnerlig', {
-  name: 'IKEA SINNERLIG bamboo pendant', brand: 'IKEA', cat: 'Dining', sub: 'Lighting', rooms: ['Dining', 'Living'],
+  name: 'IKEA SINNERLIG bamboo pendant', brand: 'IKEA', cat: 'Dining', sub: 'Lighting', rooms: ['Dining', 'Living'], tags: ['round', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/sinnerlig-taklampe-bambus-handlaget-70315030/',
   w: 0.50, d: 0.50, h: 0.85, hang: true, lamp: true, c1: 'wood_beech', c2: '#222222',
   colors: [['c1', 'Bamboo shade', 'm'], ['c2', 'Cord']],
@@ -992,14 +1200,14 @@ def('ikea_sinnerlig', {
   build: pendantWoven,
 });
 def('ikea_malm_6', {
-  name: 'IKEA MALM 6-drawer chest', brand: 'IKEA', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  name: 'IKEA MALM 6-drawer chest', brand: 'IKEA', cat: 'Bedroom', sub: 'Dressers & nightstands', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/malm-kommode-med-6-skuffer-hvit-60403584/',
   w: 1.60, d: 0.48, h: 0.78, c1: '#F3F2EE',
   colors: [['c1', C.main, 'm']], wallSnap: true,
   build: CAT.jysk_limfjorden.build,
 });
 def('ikea_pax', {
-  name: 'IKEA PAX wardrobe 150×236', brand: 'IKEA', cat: 'Bedroom', sub: 'Wardrobes',
+  name: 'IKEA PAX wardrobe 150×236', brand: 'IKEA', cat: 'Bedroom', sub: 'Wardrobes', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/cat/pax-systemet-19086/',
   w: 1.50, d: 0.58, h: 2.36, c1: '#F2F1ED', doors: 3, sliding: false, mirror: false, front: 'flat',
   colors: [['c1', C.front, 'm']],
@@ -1012,20 +1220,20 @@ def('ikea_pax', {
   wallSnap: true, build: wardrobe,
 });
 def('ikea_alex_desk', {
-  name: 'IKEA ALEX desk 132', brand: 'IKEA', cat: 'Bedroom', sub: 'Desks & office',
+  name: 'IKEA ALEX desk 132', brand: 'IKEA', cat: 'Bedroom', sub: 'Desks & office', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/alex-skrivebord-hvit-80483438/',
   w: 1.32, d: 0.58, h: 0.76, c1: '#F3F2EE', c2: '#F3F2EE',
   colors: [['c1', C.top, 'm'], ['c2', C.legs, 'm']], wallSnap: true,
   build: p => { const g = G(), m = woodOr(p.c1, 0.45), lm = woodOr(p.c2, 0.4); bx(g, p.w, 0.11, p.d, 0, p.h - 0.11, 0, m, { r: 0.004 }); cabinetFronts(g, p.w - 0.04, 0.09, p.d, p.h - 0.10, p.c1, 2, 0, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.008 }); for (const s of [-1, 1]) { bx(g, 0.025, p.h - 0.11, 0.025, s * (p.w / 2 - 0.05), 0, p.d / 2 - 0.06, lm); bx(g, 0.025, p.h - 0.11, 0.025, s * (p.w / 2 - 0.05), 0, -p.d / 2 + 0.06, lm); bx(g, 0.025, 0.025, p.d - 0.12, s * (p.w / 2 - 0.05), 0.12, 0, lm); } return g; },
 });
 def('ikea_hemnes_shoe', {
-  name: 'IKEA HEMNES shoe cabinet', brand: 'IKEA', cat: 'Decor', sub: 'Hallway',
+  name: 'IKEA HEMNES shoe cabinet', brand: 'IKEA', cat: 'Decor', sub: 'Hallway', tags: ['nordic', 'wall'],
   url: 'https://www.ikea.com/no/no/p/hemnes-skoskap-med-4-rom-hvit-60156121/',
   w: 1.07, d: 0.22, h: 1.01, c1: '#F3F2EE',
   colors: [['c1', C.main, 'm']], wallSnap: true, build: shoeCabinet,
 });
 def('ikea_nammaro', {
-  name: 'IKEA NÄMMARÖ balcony chair', brand: 'IKEA', cat: 'Outdoor', sub: 'Seating',
+  name: 'IKEA NÄMMARÖ balcony chair', brand: 'IKEA', cat: 'Outdoor', sub: 'Seating', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/naemmaroe-stol-med-armlener-utendors-lys-brunbeiset-20510302/',
   w: 0.56, d: 0.62, h: 0.78, c1: '#E6E0D3', c2: 'wood_honey',
   colors: [['c1', 'Cushion'], ['c2', C.frame, 'm']], build: outdoorArmchair,

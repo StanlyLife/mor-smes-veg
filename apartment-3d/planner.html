@@ -1130,7 +1130,41 @@ body.comparing :is(#left,#insp,#hint,#designsMenu,#viewsMenu,#toolsMenu,#welcome
 .dimrow .dc i{font-style:normal;color:var(--blue)}
 .ok{color:var(--ok)}.warn{color:var(--danger)}
 .panel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;z-index:4}
-#left{left:12px;top:12px;bottom:12px;width:318px}
+#left{left:12px;top:12px;bottom:12px;width:318px;transition:width .16s ease}
+#left.wide{width:min(540px,calc(100% - 340px))}
+#left.wide ~ #hint{opacity:0;pointer-events:none}
+#left.wide .cards{grid-template-columns:repeat(3,1fr)}
+#leftBody.furn-mode{padding:0;overflow:hidden;gap:0}
+.furn-dock{flex:none;padding:10px 12px 9px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:7px}
+.furn-bar{display:flex;align-items:center;gap:5px}
+.furn-search{position:relative;flex:1;min-width:0}
+.furn-search input{padding-right:24px;font-size:13px;height:31px}
+.furn-clear-q{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 4px;font-size:12px;line-height:1}
+.furn-clear-q:hover{color:var(--ink)}
+.furn-fbtn{padding:4px 9px;font-size:12px;height:31px;gap:5px}
+.fbadge{background:var(--accent);color:var(--accent-ink);font:700 10px/1 var(--font-mono);padding:2px 5px;border-radius:99px}
+.hstrip{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 14px 1px 0;-webkit-mask-image:linear-gradient(to right,#000 92%,transparent);mask-image:linear-gradient(to right,#000 92%,transparent)}
+.hstrip::-webkit-scrollbar{display:none}
+.hstrip button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:3px 9px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.hstrip button:hover{border-color:var(--muted)}
+.hstrip button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.hstrip button .cnt{font:500 10px var(--font-mono);opacity:.7}
+.hstrip.substrip button{background:var(--panel-2);border-color:transparent;padding:3px 8px}
+.hstrip.substrip button:hover{border-color:var(--line)}
+.hstrip.substrip button.on{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);font-weight:600}
+.furn-drawer{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:9px;max-height:290px;overflow-y:auto}
+.furn-drawer .chips button{padding:2px 8px;font-size:11px}
+.furn-drawer-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+.active-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.af-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--ink);border-radius:99px;padding:2px 8px;font-size:11px;font-weight:500;cursor:pointer}
+.af-chip:hover{opacity:.85}
+.af-clear{border:0;background:none;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 4px;text-decoration:underline}
+.af-clear:hover{color:var(--ink)}
+.furn-scroll{flex:1;min-height:0;overflow-y:auto;padding:10px 12px 18px;display:flex;flex-direction:column;gap:13px}
+.furn-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+.furn-meta b{color:var(--ink);font-weight:600}
+.feat-tag{position:absolute;right:5px;top:5px;font:600 9px/1 var(--font-mono);letter-spacing:.03em;padding:3px 4px;border-radius:4px;background:rgb(27 34 37 / .72);color:#F6F5F1;pointer-events:none}
+.brand-tag.studio{background:#3C4448;color:#F5F2EA}
 #insp{right:12px;top:12px;max-height:calc(100% - 24px);width:296px}
 .tabs{display:flex;gap:2px;padding:8px 8px 0;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;border:0;background:none;padding:8px 4px 9px;cursor:pointer;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -1276,8 +1310,9 @@ table.data tr.sum td{font-weight:600}
   .design-pill{max-width:140px}
   .brand span{display:none}
   .toolrow{order:5;flex:1 1 100%;min-width:0;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
-  #left{left:8px;right:8px;top:8px;bottom:8px;width:auto;display:none}
+  #left{left:8px;right:8px;top:8px;bottom:8px;width:auto!important;display:none}
   #left.open{display:flex}
+  #left.wide .cards{grid-template-columns:repeat(2,1fr)}
   #insp{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:55%}
   #hint{bottom:10px}
   .walkpad{bottom:58px}
@@ -2000,7 +2035,7 @@ function legs4(g, w, d, h, m, r = 0.018) { for (const sx of [-1, 1]) for (const 
 const CAT = {};
 const CATS = ['Living', 'Dining', 'Bedroom', 'Kitchen', 'Bath', 'Outdoor', 'Decor', 'Structure'];
 function def(type, o) { CAT[type] = Object.assign({ type, colors: [], params: [], wallSnap: false, y: 0 }, o); }
-const META = new Set(['type', 'name', 'cat', 'sub', 'rooms', 'brand', 'url', 'chaise', 'chaiseW', 'colors', 'params', 'wallSnap', 'build', 'hang', 'lamp', 'y', 'w', 'd', 'h']);
+const META = new Set(['type', 'name', 'cat', 'sub', 'rooms', 'tags', 'brand', 'url', 'chaise', 'chaiseW', 'extW', 'colors', 'params', 'wallSnap', 'build', 'hang', 'lamp', 'y', 'w', 'd', 'h']);
 function itemDefaults(d) { const o = {}; for (const k in d) if (!META.has(k)) o[k] = d[k]; return o; }
 const G = () => new THREE.Group();
 const LAMPS_ON = { v: false };
@@ -2779,6 +2814,214 @@ function sofaAllese(p) {
   return g;
 }
 
+// ---- Retro tapered mid-century sofa (JYSK EGEDAL 170 x 81 x 82 cm) ----
+function sofaRetro(p) {
+  const g = G(), f = fab(p.c1, 'woven'), fb = fab(tone(p.c1, -0.26), 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.48);
+  const { w, d, h } = p, leg = 0.20, sy = leg + 0.14;
+  // slim floating deck + continuous bench seat
+  bx(g, w - 0.12, 0.14, d - 0.08, 0, leg, 0, f, { r: 0.025 });
+  cushion(g, w - 0.24, 0.12, d - 0.18, 0, sy - 0.01, 0.05, f, 0.05);
+  // signature flared outward mid-century wing armrests
+  for (const s of [-1, 1]) {
+    const arm = cushion(g, 0.11, 0.34, d - 0.08, s * (w / 2 - 0.08), leg + 0.10, 0.01, f, 0.045);
+    arm.rotation.z = -s * 0.18;
+  }
+  // sleek reclined buttoned single backrest
+  const bk = new THREE.Group(); bk.position.set(0, sy + 0.08, -d / 2 + 0.16); bk.rotation.x = -0.17; g.add(bk);
+  cushion(bk, w - 0.18, h - sy - 0.06, 0.14, 0, 0, 0, f, 0.055);
+  tuft(g, fb, -(w / 2 - 0.22), w / 2 - 0.22, 0.12, h - sy - 0.18, 0.072, 4, 2, bk);
+  // splayed Nordic oak dowel legs
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.019, 0.012, leg + 0.02, sx * (w / 2 - 0.14), 0, sz * (d / 2 - 0.10), l, 14);
+    lg.rotation.z = -sx * 0.14; lg.rotation.x = sz * 0.08;
+  }
+  if (p.c3) for (const s of [-1, 1]) pillow(g, 0.38, 0.38, 0.13, s * (w / 2 - 0.28), sy + 0.10, -d / 2 + 0.28, fab(p.c3, 'linen'), -0.25, s * 0.15);
+  return g;
+}
+
+// ---- Structured high-arm Scandinavian sofa (JYSK GEDVED 210 x 84 x 85 cm) ----
+function sofaShelter(p) {
+  const g = G(), f = fab(p.c1, 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.45);
+  const { w, d, h } = p, leg = 0.16, arm = 0.12, bk = 0.14, sy = leg + 0.17;
+  // exposed wooden under-frame trim rail
+  bx(g, w - 0.04, 0.04, d - 0.04, 0, leg, 0, l, { r: 0.004 });
+  cushion(g, w, 0.14, d, 0, leg + 0.035, 0, f, 0.015);
+  // crisp tall shelter arms + flush straight back
+  cushion(g, w, h - leg - 0.06, bk, 0, leg + 0.04, -d / 2 + bk / 2, f, 0.03);
+  for (const s of [-1, 1]) cushion(g, arm, h - leg - 0.18, d - 0.02, s * (w / 2 - arm / 2), leg + 0.04, 0.01, f, 0.03);
+  // 3 crisp box-piped seats + 3 tall loose cushions
+  const inner = w - 2 * arm, cw = inner / 3;
+  for (let i = 0; i < 3; i++) {
+    const cx = -inner / 2 + (i + 0.5) * cw;
+    cushion(g, cw - 0.01, 0.14, d - bk + 0.01, cx, sy, bk / 2, f, 0.035);
+    cushion(g, cw - 0.016, h - sy - 0.14, 0.16, cx, sy + 0.12, -d / 2 + bk + 0.08, f, 0.05);
+  }
+  woodLegs(g, w - 0.04, d - 0.04, leg, l, 0.08);
+  if (p.c3) for (const s of [-1, 1]) pillow(g, 0.40, 0.36, 0.13, s * (w / 2 - arm - 0.22), sy + 0.13, -d / 2 + bk + 0.22, fab(p.c3, 'linen'), -0.24, s * 0.14);
+  return g;
+}
+
+// ---- Compact curved tub loveseat (JYSK GISTRUP 137 x 76 x 78 cm) ----
+function sofaTub(p) {
+  const g = G(), f = fab(p.c1, 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.48);
+  const { w, d, h } = p, leg = 0.20, sy = leg + 0.15;
+  // curved pill-shaped seat deck + plush single bench cushion
+  slab(g, w - 0.06, d - 0.06, 0.15, 0, leg, 0.02, f, (d - 0.06) * 0.35, 0.02);
+  slab(g, w - 0.18, d - 0.16, 0.12, 0, sy - 0.01, 0.04, f, (d - 0.16) * 0.32, 0.035);
+  // continuous horseshoe barrel back wrapping seamlessly into curved arms
+  const segs = 11, rx = w / 2 - 0.07, rz = d / 2 - 0.07;
+  for (let i = 0; i < segs; i++) {
+    const a = -Math.PI * 0.12 + (i / (segs - 1)) * (Math.PI * 1.24);
+    const x = Math.cos(a) * rx, z = -Math.sin(a) * rz + 0.03;
+    const taper = Math.sin((i / (segs - 1)) * Math.PI);
+    const segH = (h - leg) * (0.64 + 0.36 * taper);
+    const piece = cushion(g, 0.24, segH, 0.13, x, leg + 0.04, z, f, 0.055);
+    piece.rotation.y = a - Math.PI / 2;
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.018, 0.012, leg + 0.02, sx * (w / 2 - 0.18), 0, sz * (d / 2 - 0.14), l, 12);
+    lg.rotation.z = -sx * 0.12; lg.rotation.x = sz * 0.08;
+  }
+  return g;
+}
+
+// ---- Signature tufted leather/fabric sofa (IKEA LANDSKRONA 204 x 89 x 78 cm) ----
+function sofaLandskrona(p) {
+  const g = G(), f = fab(p.c1, 'woven'), fb = fab(tone(p.c1, -0.32), 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.45);
+  const { w, d, h } = p, leg = 0.16, arm = 0.10, bk = 0.13, sy = leg + 0.12;
+  // ultra-clean slim mid-century frame box
+  bx(g, w, 0.12, d, 0, leg, 0, f, { r: 0.012 });
+  bx(g, w, h - leg - 0.02, bk, 0, leg, -d / 2 + bk / 2, f, { r: 0.016 });
+  for (const s of [-1, 1]) bx(g, arm, 0.44, d, s * (w / 2 - arm / 2), leg, 0, f, { r: 0.016 });
+  // 2 wide crisp tufted seat cushions + 2 wide tufted back cushions (classic LANDSKRONA proportions!)
+  const inner = w - 2 * arm, cw = inner / 2;
+  for (let i = 0; i < 2; i++) {
+    const cx = -inner / 2 + (i + 0.5) * cw;
+    cushion(g, cw - 0.014, 0.15, d - bk + 0.01, cx, sy, bk / 2, f, 0.028);
+    // seat top button tufts
+    const st = new THREE.Group(); st.position.set(cx, sy + 0.152, bk / 2); st.rotation.x = -Math.PI / 2; g.add(st);
+    tuft(g, fb, -cw * 0.34, cw * 0.34, -0.18, 0.18, 0, 3, 2, st);
+    // crisp straight tufted back cushion
+    const bc = new THREE.Group(); bc.position.set(cx, sy + 0.14, -d / 2 + bk + 0.08); bc.rotation.x = -0.10; g.add(bc);
+    cushion(bc, cw - 0.016, h - sy - 0.14, 0.15, 0, 0, 0, f, 0.032);
+    tuft(g, fb, -cw * 0.34, cw * 0.34, 0.08, h - sy - 0.24, 0.077, 3, 2, bc);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cy(g, 0.014, 0.010, leg, sx * (w / 2 - 0.07), 0, sz * (d / 2 - 0.07), l, 12);
+  if (p.c3) for (const s of [-1, 1]) pillow(g, 0.42, 0.38, 0.14, s * (w / 2 - arm - 0.24), sy + 0.14, -d / 2 + bk + 0.24, fab(p.c3, 'linen'), -0.25, s * 0.1);
+  return g;
+}
+
+// ---- Distinct dining tables: A-frame oak (KALBY), Black steel sled (AABENRAA), Chunky butcher-block (MÖRBYLÅNGA) ----
+function tableAFrame(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.45), { w, d, h } = p;
+  slab(g, w, d, 0.036, 0, h - 0.036, 0, m, 0.04, 0.006);
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.24);
+    bx(g, 0.045, 0.045, d - 0.18, x, h - 0.08, 0, m, { r: 0.004 });
+    bx(g, 0.04, 0.04, d - 0.28, x, 0.22, 0, m, { r: 0.004 });
+    for (const sz of [-1, 1]) {
+      const lg = bx(g, 0.048, h - 0.03, 0.055, x, 0, sz * (d / 2 - 0.16), m, { r: 0.004, vgrain: true });
+      lg.rotation.x = sz * 0.14; lg.rotation.z = -sx * 0.06;
+    }
+  }
+  bx(g, w - 0.52, 0.045, 0.045, 0, 0.22, 0, m, { r: 0.004 });
+  return g;
+}
+function tableSled(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.48), fm = mat(p.c2 || '#1f2124', 0.42, 0.55), { w, d, h } = p;
+  slab(g, w, d, 0.038, 0, h - 0.038, 0, m, 0.015, 0.004);
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.16);
+    // bold rectangular U-frame industrial steel sled legs
+    bx(g, 0.05, 0.025, d - 0.12, x, 0, 0, fm, { r: 0.003 });
+    bx(g, 0.05, 0.025, d - 0.12, x, h - 0.06, 0, fm, { r: 0.003 });
+    for (const sz of [-1, 1]) bx(g, 0.05, h - 0.04, 0.035, x, 0, sz * (d / 2 - 0.08), fm, { r: 0.003 });
+  }
+  return g;
+}
+function tableChunky(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.5), { w, d, h } = p;
+  // heavy 4.8 cm plank tabletop with subtle plank groove + thick architectural posts
+  slab(g, w, d, 0.048, 0, h - 0.048, 0, m, 0.01, 0.004);
+  bx(g, w - 0.18, 0.05, d - 0.18, 0, h - 0.095, 0, m);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.085, h - 0.048, 0.085, sx * (w / 2 - 0.14), 0, sz * (d / 2 - 0.12), m, { r: 0.004, vgrain: true });
+  return g;
+}
+
+// ---- Moulded scoop-shell open-back chair (IKEA ODGER) ----
+function chairScoop(p) {
+  const g = G(), s = mat(p.c1 || '#E8E3D9', 0.62), l = mat(p.c2 || p.c1 || '#E8E3D9', 0.62), { w, d, h } = p, sh = 0.45;
+  // rounded concave scoop seat
+  slab(g, w - 0.02, d - 0.06, 0.032, 0, sh - 0.02, 0.02, s, 0.14, 0.008);
+  // sweeping curved half-arm / wraparound backrest with open oval lumbar cutout
+  const n = 9, rx = w / 2 - 0.025, rz = d / 2 - 0.05;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), a = -Math.PI * 0.04 + t * Math.PI * 1.08;
+    const x = Math.cos(a) * rx, z = -Math.sin(a) * rz + 0.02;
+    const topBand = bx(g, 0.095, 0.16, 0.026, x, h - 0.17 - (1 - Math.sin(t * Math.PI)) * 0.14, z, s, { r: 0.012 });
+    topBand.rotation.y = a - Math.PI / 2;
+  }
+  for (const sx of [-1, 1]) {
+    bx(g, 0.032, 0.19, 0.032, sx * (w / 2 - 0.05), sh, -0.02, s, { r: 0.01 });
+    for (const sz of [-1, 1]) {
+      const lg = cy(g, 0.016, 0.012, sh, sx * (w / 2 - 0.06), 0, sz * (d / 2 - 0.07), l, 12);
+      lg.rotation.z = -sx * 0.10; lg.rotation.x = sz * 0.10;
+    }
+  }
+  return g;
+}
+
+// ---- Tapered A-frame leaning ladder shelf (JYSK TRAPPEDAL) ----
+function shelfLadder(p) {
+  const g = G(), fm = mat(p.c2 || '#202224', 0.45, 0.55), wm = woodOr(p.c1 || 'wood_oak', 0.52);
+  const { w, d, h } = p, R = rng(strHash((p.id || 'lad') + 'tr'));
+  const dBot = Math.max(d, 0.36), dTop = Math.max(0.18, dBot * 0.52);
+  // back vertical uprights + angled front ladder rails
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.012);
+    bx(g, 0.02, h, 0.02, x, 0, -dBot / 2 + 0.012, fm);
+    const lean = Math.atan2(dBot - dTop, h);
+    const frontLen = Math.hypot(h, dBot - dTop);
+    const rail = bx(g, 0.02, frontLen, 0.02, x, 0, (dBot + dTop) / 4 - dBot / 2 + 0.01, fm);
+    rail.position.y = h / 2; rail.rotation.x = -lean;
+  }
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), y = 0.14 + t * (h - 0.22);
+    const sd = dBot + (dTop - dBot) * t, sz = -dBot / 2 + sd / 2;
+    slab(g, w - 0.02, sd, 0.022, 0, y, sz, wm, 0.004, 0.003);
+    if (i < n - 1) {
+      if (i % 2 === 0) {
+        booksUpright(g, -w / 2 + 0.06, y + 0.022, sz, 6, R);
+        vase(g, w / 2 - 0.13, y + 0.022, sz, 0.8, mat('#D8D0C2', 0.45), i % 3);
+      } else {
+        bookStack(g, -w * 0.16, y + 0.022, sz, 3, R);
+        bowl(g, w * 0.2, y + 0.022, sz, 0.075, mat('#3E5346', 0.45));
+      }
+    }
+  }
+  return g;
+}
+
+// ---- Thick-framed Danish contrasting bookcase (JYSK HORSENS) ----
+function bookcaseHorsens(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.5), backM = mat('#2C2E30', 0.82), { w, d, h } = p;
+  const R = rng(strHash((p.id || 'hs') + 'h')), th = 0.042;
+  // bold 4.2 cm outer perimeter frame + dark recessed architectural back
+  for (const s of [-1, 1]) bx(g, th, h, d, s * (w / 2 - th / 2), 0, 0, m, { r: 0.003, vgrain: true });
+  bx(g, w, th, d, 0, 0, 0, m, { r: 0.003 });
+  bx(g, w, th, d, 0, h - th, 0, m, { r: 0.003 });
+  bx(g, w - 2 * th, h - 2 * th, 0.01, 0, th, -d / 2 + 0.008, backM);
+  const n = 5;
+  for (let i = 1; i < n; i++) {
+    const y = th + i * (h - 2 * th) / n;
+    bx(g, w - 2 * th, 0.022, d - 0.03, 0, y, 0.005, m, { r: 0.002 });
+    if (i % 2 === 1) booksUpright(g, -w / 2 + th + 0.04, y + 0.022, 0, 7, R);
+    else { bookStack(g, -w * 0.14, y + 0.022, 0.01, 3, R); vase(g, w * 0.22, y + 0.022, 0.01, 0.85, mat('#E4DDD0', 0.4), i % 3); }
+  }
+  return g;
+}
+
 // ---- Modular chaise longue builder (IKEA SÖDERHAMN, KIVIK, VIMLE, ESKILSTUNA, JYSK VEJLBY, MORA) ----
 function sofaChaise(p, style) {
   const g = G(), f = fab(p.c1), l = woodOr(p.c2 || '#222426', 0.4);
@@ -3081,7 +3324,7 @@ function sideboardStockholm(p) {
 
 // ---- Extendable rectangular dining table (IKEA EKEDALEN 120/180, NORDVIKEN 152/223) ----
 function diningTableExt(p) {
-  const extW = p.extW || p.w * 1.45;
+  const extW = CAT[p.type]?.extW || p.w * 1.45;
   return table({ ...p, w: p.extended ? extW : p.w });
 }
 
@@ -3325,7 +3568,7 @@ function marstrandTable(p) {
 // JYSK NORWAY CATALOG (24 verified products)
 // =========================================================================
 def('jysk_allese', {
-  name: 'JYSK ALLESE chaise sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  name: 'JYSK ALLESE chaise sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas', tags: ['chaise', 'fluted'],
   url: 'https://jysk.no/stue/sofaer/sjeselongsofa-allese-venstrevendt-beige-stoff',
   w: 2.46, d: 0.88, h: 0.68, cl: 1.31, side: 'L', chaise: true, chaiseW: 0.90,
   c1: '#D6CCB9', c2: '#1d1e21', c3: '#C4B7A2',
@@ -3334,21 +3577,21 @@ def('jysk_allese', {
   wallSnap: true, build: sofaAllese,
 });
 def('jysk_egedal', {
-  name: 'JYSK EGEDAL 2.5-seat sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  name: 'JYSK EGEDAL retro 2.5-seat', brand: 'JYSK', cat: 'Living', sub: 'Sofas', tags: ['nordic'],
   url: 'https://jysk.no/stue/sofaer/sofa-egedal-25-seter-lys-gra',
   w: 1.70, d: 0.81, h: 0.82, c1: '#BEB9B0', c2: 'wood_oak', c3: '#D9CFC0',
   colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
-  wallSnap: true, build: sofa,
+  wallSnap: true, build: sofaRetro,
 });
 def('jysk_gedved', {
-  name: 'JYSK GEDVED 3-seat sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  name: 'JYSK GEDVED shelter 3-seat', brand: 'JYSK', cat: 'Living', sub: 'Sofas', tags: ['nordic'],
   url: 'https://jysk.no/stue/sofaer/sofa-gedved-3-seter-gra',
   w: 2.10, d: 0.84, h: 0.85, c1: '#8D8F91', c2: 'wood_oak', c3: '#DDD5C8',
   colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
-  wallSnap: true, build: sofa,
+  wallSnap: true, build: sofaShelter,
 });
 def('jysk_vejlby', {
-  name: 'JYSK VEJLBY chaise sofa bed', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  name: 'JYSK VEJLBY chaise sofa bed', brand: 'JYSK', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
   url: 'https://jysk.no/stue/sovesofaer/sovesofa-sjeselong-vejlby-lys-sandfarget',
   w: 2.43, d: 0.86, h: 0.89, cl: 1.56, side: 'L', chaise: true, chaiseW: 0.84,
   c1: '#D5CBB9', c2: 'wood_oak',
@@ -3357,75 +3600,75 @@ def('jysk_vejlby', {
   wallSnap: true, build: p => sofaChaise(p, 'vejlby'),
 });
 def('jysk_gistrup', {
-  name: 'JYSK GISTRUP 2-seat compact', brand: 'JYSK', cat: 'Living', sub: 'Sofas', rooms: ['Living', 'Bedroom'],
+  name: 'JYSK GISTRUP tub loveseat', brand: 'JYSK', cat: 'Living', sub: 'Sofas', rooms: ['Living', 'Bedroom'], tags: ['curved'],
   url: 'https://jysk.no/stue/sofaer/sofa-gistrup-2-seter-gra',
-  w: 1.37, d: 0.76, h: 0.78, c1: '#A7A39B', c2: 'wood_oak', c3: '#E4DDD0',
-  colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
-  wallSnap: true, build: sofa,
+  w: 1.37, d: 0.76, h: 0.78, c1: '#A7A39B', c2: 'wood_oak',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm']],
+  wallSnap: true, build: sofaTub,
 });
 def('jysk_hundested', {
-  name: 'JYSK HUNDESTED armchair', brand: 'JYSK', cat: 'Living', sub: 'Armchairs',
+  name: 'JYSK HUNDESTED bouclé chair', brand: 'JYSK', cat: 'Living', sub: 'Armchairs', tags: ['boucle', 'nordic'],
   url: 'https://jysk.no/stue/lenestoler/lenestol-hundested-off-white-teddystoff-eik',
   w: 0.91, d: 0.88, h: 0.98, c1: '#EAE4D8', c2: 'wood_oak',
   colors: [['c1', C.fab], ['c2', C.legs, 'm']],
   build: chairHundested,
 });
 def('jysk_lyngvig_tv', {
-  name: 'JYSK LYNGVIG TV bench 120', brand: 'JYSK', cat: 'Living', sub: 'TV & media',
+  name: 'JYSK LYNGVIG tambour TV 120', brand: 'JYSK', cat: 'Living', sub: 'TV & media', tags: ['fluted', 'nordic'],
   url: 'https://jysk.no/stue/tv-benker/tv-benk-lyngvig-120-2-sjalusidorer-natur-eik',
   w: 1.20, d: 0.40, h: 0.50, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], wallSnap: true, build: lyngvigUnit,
 });
 def('jysk_markskel_tv', {
-  name: 'JYSK MARKSKEL TV bench 160', brand: 'JYSK', cat: 'Living', sub: 'TV & media',
+  name: 'JYSK MARKSKEL TV bench 160', brand: 'JYSK', cat: 'Living', sub: 'TV & media', tags: ['nordic'],
   url: 'https://jysk.no/stue/tv-benker/tv-benk-markskel-2-dorer-1-skuff-hvit-eik',
   w: 1.60, d: 0.43, h: 0.53, c1: '#F3F2EE', c2: 'wood_oak',
   colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
   build: p => tvBenchStyled(p, 'markskel'),
 });
 def('jysk_trappedal', {
-  name: 'JYSK TRAPPEDAL bookcase', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'JYSK TRAPPEDAL ladder shelf', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['industrial'],
   url: 'https://jysk.no/oppbevaring/bokhyller-og-romdelere/bokhylle-trappedal-5-hyller-eik-svart',
-  w: 0.70, d: 0.30, h: 1.78, c1: 'wood_oak', c2: '#202224',
+  w: 0.70, d: 0.36, h: 1.78, c1: 'wood_oak', c2: '#202224',
   colors: [['c1', 'Shelves', 'm'], ['c2', C.frame]], wallSnap: true,
-  build: p => shelfIndustrial(p, 'trappedal'),
+  build: shelfLadder,
 });
 def('jysk_horsens', {
-  name: 'JYSK HORSENS 5-shelf bookcase', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'JYSK HORSENS framed bookcase', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://jysk.no/oppbevaring/bokhyller-og-romdelere/bokhylle-horsens-5-hyller-hvit',
   w: 0.70, d: 0.30, h: 1.97, c1: 'wood_oak',
   colors: [['c1', C.body, 'm']], wallSnap: true,
-  build: p => bookcaseStyled(p, 'horsens'),
+  build: bookcaseHorsens,
 });
 def('jysk_lyngvig_sb', {
-  name: 'JYSK LYNGVIG sideboard 160', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  name: 'JYSK LYNGVIG tambour sideboard', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['fluted', 'nordic'],
   url: 'https://jysk.no/spisestue/skjenker-og-vitrineskap/skjenk-lyngvig-160-2-sjalusidorer-natur-eik',
   w: 1.60, d: 0.40, h: 0.80, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], wallSnap: true, build: lyngvigUnit,
 });
 def('jysk_markskel_vit', {
-  name: 'JYSK MARKSKEL glass vitrine', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  name: 'JYSK MARKSKEL glass vitrine', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['glass', 'nordic'],
   url: 'https://jysk.no/spisestue/skjenker-og-vitrineskap/vitrineskap-markskel-2-dorer-hvit-eik',
   w: 0.90, d: 0.43, h: 1.98, c1: '#F3F2EE', c2: 'wood_oak',
   colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
   build: p => vitrineCabinet(p, 'markskel'),
 });
 def('jysk_dokkedal', {
-  name: 'JYSK DOKKEDAL coffee table', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables',
+  name: 'JYSK DOKKEDAL coffee table', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables', tags: ['industrial'],
   url: 'https://jysk.no/stue/sofabord-og-hjornebord/sofabord-dokkedal-75x115-betongfarget-svart',
   w: 1.15, d: 0.75, h: 0.45, c1: 'concrete', c2: '#1f2124',
   colors: [['c1', C.top, 'm'], ['c2', C.frame]],
   build: p => { const g = G(), fm = mat(p.c2, 0.4, 0.5); slab(g, p.w, p.d, 0.025, 0, p.h - 0.025, 0, woodOr(p.c1, 0.6), 0.008, 0.003); bx(g, p.w - 0.08, 0.015, p.d - 0.08, 0, 0.14, 0, fm); for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.024, p.h - 0.02, 0.024, sx * (p.w / 2 - 0.03), 0, sz * (p.d / 2 - 0.03), fm); return g; },
 });
 def('jysk_taps', {
-  name: 'JYSK TAPS side table 55', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables',
+  name: 'JYSK TAPS tripod side table', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables', tags: ['round', 'nordic'],
   url: 'https://jysk.no/stue/sofabord-og-hjornebord/hjornebord-taps-o55-hvit-bambus',
   w: 0.55, d: 0.55, h: 0.45, c1: '#F2F1ED', c2: 'wood_oak',
   colors: [['c1', C.top, 'm'], ['c2', C.legs, 'm']],
   build: p => { const g = G(), r = p.w / 2; cy(g, r, r, 0.022, 0, p.h - 0.022, 0, woodOr(p.c1, 0.45), 40); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; const lg = cy(g, 0.016, 0.011, p.h - 0.01, Math.cos(a) * r * 0.62, 0, Math.sin(a) * r * 0.62, woodOr(p.c2, 0.5), 12); lg.rotation.z = -Math.cos(a) * 0.11; lg.rotation.x = Math.sin(a) * 0.11; } return g; },
 });
 def('jysk_marstrand', {
-  name: 'JYSK MARSTRAND table Ø110', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  name: 'JYSK MARSTRAND round Ø110', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables', tags: ['round', 'extendable'],
   url: 'https://jysk.no/spisestue/spisebord/spisebord-marstrand-o110-hvit-2-ileggsplater',
   w: 1.10, d: 1.10, h: 0.75, extended: false, c1: '#F3F2EE', c2: '#F3F2EE',
   colors: [['c1', C.main, 'm']],
@@ -3433,51 +3676,51 @@ def('jysk_marstrand', {
   build: marstrandTable,
 });
 def('jysk_kalby', {
-  name: 'JYSK KALBY dining table 160', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  name: 'JYSK KALBY A-leg oak table', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables', tags: ['nordic'],
   url: 'https://jysk.no/spisestue/spisebord/spisebord-kalby-90x160-250-lys-eik',
-  w: 1.60, d: 0.90, h: 0.75, style: 'soft', c1: 'wood_oak', c2: 'wood_oak',
-  colors: [['c1', C.main, 'm']], build: p => table(p),
+  w: 1.60, d: 0.90, h: 0.75, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: tableAFrame,
 });
 def('jysk_aabenraa', {
-  name: 'JYSK AABENRAA dining table', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  name: 'JYSK AABENRAA sled-leg table', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables', tags: ['industrial'],
   url: 'https://jysk.no/spisestue/spisebord/spisebord-aabenraa-80x120-eik-svart',
   w: 1.20, d: 0.80, h: 0.75, c1: 'wood_oak', c2: '#1f2124',
-  colors: [['c1', C.top, 'm'], ['c2', C.legs]], build: p => table(p),
+  colors: [['c1', C.top, 'm'], ['c2', C.legs]], build: tableSled,
 });
 def('jysk_jonstrup', {
-  name: 'JYSK JONSTRUP dining chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches',
+  name: 'JYSK JONSTRUP cognac chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', tags: ['nordic'],
   url: 'https://jysk.no/spisestue/spisestoler/spisestol-jonstrup-konjakk-eikefarget',
   w: 0.45, d: 0.53, h: 0.87, c1: '#A87148', c2: 'wood_oak',
   colors: [['c1', C.seat], ['c2', C.legs, 'm']], build: chairShell,
 });
 def('jysk_bistrup', {
-  name: 'JYSK BISTRUP dining chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches',
+  name: 'JYSK BISTRUP quilted chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', tags: ['industrial'],
   url: 'https://jysk.no/spisestue/spisestoler/spisestol-bistrup-olivengronn-svart',
   w: 0.44, d: 0.53, h: 0.87, c1: '#5E6856', c2: '#202224',
   colors: [['c1', C.seat], ['c2', C.legs]], build: chairBistrup,
 });
 def('jysk_skagen_bench', {
-  name: 'JYSK SKAGEN oak dining bench', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'],
+  name: 'JYSK SKAGEN oak dining bench', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'], tags: ['nordic'],
   url: 'https://jysk.no/spisestue/spisebordsbenker',
   w: 1.40, d: 0.38, h: 0.45, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], build: diningBench,
 });
 def('jysk_vedde', {
-  name: 'JYSK VEDDE 3-drawer chest', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  name: 'JYSK VEDDE 3-drawer chest', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands', tags: ['nordic'],
   url: 'https://jysk.no/oppbevaring/kommoder/kommode-vedde-3-skuffer-villeik',
   w: 0.91, d: 0.43, h: 0.79, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], wallSnap: true,
   build: p => { const g = G(), m = woodOr(p.c1, 0.5); bx(g, p.w, p.h - 0.04, p.d - 0.02, 0, 0.04, -0.01, m, { r: 0.004 }); cabinetFronts(g, p.w - 0.02, p.h - 0.08, p.d, 0.06, p.c1, 1, 3, { kind: 'flat', knob: 'bar', z: p.d / 2 - 0.01 }); return g; },
 });
 def('jysk_limfjorden', {
-  name: 'JYSK LIMFJORDEN 6-drawer', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  name: 'JYSK LIMFJORDEN 6-drawer', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands', tags: ['nordic'],
   url: 'https://jysk.no/oppbevaring/kommoder/kommode-limfjorden-33-skuffer-hvit',
   w: 1.61, d: 0.48, h: 0.79, c1: '#F2F1ED',
   colors: [['c1', C.main, 'm']], wallSnap: true,
   build: p => { const g = G(), m = woodOr(p.c1, 0.45); bx(g, p.w, p.h, p.d - 0.02, 0, 0, -0.01, m, { r: 0.003 }); for (const s of [-1, 1]) { const c = G(); c.position.x = s * (p.w / 4); cabinetFronts(c, p.w / 2 - 0.02, p.h - 0.08, p.d, 0.06, p.c1, 1, 3, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.01 }); g.add(c); } return g; },
 });
 def('jysk_gentofte', {
-  name: 'JYSK GENTOFTE wardrobe 143', brand: 'JYSK', cat: 'Bedroom', sub: 'Wardrobes',
+  name: 'JYSK GENTOFTE wardrobe 143', brand: 'JYSK', cat: 'Bedroom', sub: 'Wardrobes', tags: ['nordic'],
   url: 'https://jysk.no/oppbevaring/garderobeskap/garderobeskap-gentofte-143x220-eik',
   w: 1.43, d: 0.62, h: 2.20, c1: 'wood_oak', doors: 3, sliding: false, mirror: true, front: 'flat',
   colors: [['c1', C.front, 'm']],
@@ -3485,7 +3728,7 @@ def('jysk_gentofte', {
   wallSnap: true, build: wardrobe,
 });
 def('jysk_mora', {
-  name: 'JYSK MORA balcony lounge', brand: 'JYSK', cat: 'Outdoor', sub: 'Seating',
+  name: 'JYSK MORA balcony lounge', brand: 'JYSK', cat: 'Outdoor', sub: 'Seating', tags: ['chaise', 'industrial'],
   url: 'https://jysk.no/hage/loungesett/loungesett-mora-4-seter-svart',
   w: 1.77, d: 0.69, h: 0.76, cl: 1.41, side: 'L', chaise: true, chaiseW: 0.68,
   c1: '#8D8982', c2: '#232528',
@@ -3494,10 +3737,10 @@ def('jysk_mora', {
 });
 
 // =========================================================================
-// IKEA NORWAY CATALOG (37 verified products)
+// IKEA NORWAY CATALOG
 // =========================================================================
 def('ikea_soderhamn', {
-  name: 'IKEA SÖDERHAMN 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA SÖDERHAMN deep chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['chaise', 'nordic'],
   url: 'https://www.ikea.com/no/no/cat/soederhamn-serien-22178/',
   w: 2.79, d: 0.99, h: 0.83, cl: 1.51, side: 'L', chaise: true, chaiseW: 0.93,
   c1: '#DDD8CE', c2: '#b9bec2', c3: '#C8C0B2',
@@ -3506,7 +3749,7 @@ def('ikea_soderhamn', {
   wallSnap: true, build: p => sofaChaise(p, 'soderhamn'),
 });
 def('ikea_kivik_ch', {
-  name: 'IKEA KIVIK 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA KIVIK wide-arm chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
   url: 'https://www.ikea.com/no/no/cat/kivik-serien-18329/',
   w: 2.80, d: 0.95, h: 0.83, cl: 1.63, side: 'L', chaise: true, chaiseW: 0.93,
   c1: '#9C988F', c2: '#222426',
@@ -3515,7 +3758,7 @@ def('ikea_kivik_ch', {
   wallSnap: true, build: p => sofaChaise(p, 'kivik'),
 });
 def('ikea_vimle', {
-  name: 'IKEA VIMLE 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA VIMLE 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
   url: 'https://www.ikea.com/no/no/cat/vimle-serien-37817/',
   w: 2.52, d: 0.98, h: 0.83, cl: 1.64, side: 'L', chaise: true, chaiseW: 0.93,
   c1: '#C9C1B4', c2: '#222426',
@@ -3524,7 +3767,7 @@ def('ikea_vimle', {
   wallSnap: true, build: p => sofaChaise(p, 'vimle'),
 });
 def('ikea_eskilstuna', {
-  name: 'IKEA ESKILSTUNA high-back chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA ESKILSTUNA high-back', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
   url: 'https://www.ikea.com/no/no/cat/eskilstuna-serien-55059/',
   w: 2.68, d: 0.95, h: 1.00, cl: 1.62, side: 'L', chaise: true, chaiseW: 0.93,
   c1: '#7B7E80', c2: '#202224',
@@ -3533,110 +3776,110 @@ def('ikea_eskilstuna', {
   wallSnap: true, build: p => sofaChaise(p, 'eskilstuna'),
 });
 def('ikea_jattebo', {
-  name: 'IKEA JÄTTEBO 3-seat modular', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA JÄTTEBO modular 3-seat', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['curved'],
   url: 'https://www.ikea.com/no/no/cat/jaettebo-serien-59636/',
   w: 2.40, d: 0.95, h: 0.71, c1: '#A5AD9E',
   colors: [['c1', C.fab]], wallSnap: true, build: sofaJattebo,
 });
 def('ikea_landskrona', {
-  name: 'IKEA LANDSKRONA 3-seat sofa', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA LANDSKRONA tufted 3-seat', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/cat/landskrona-serien-30431/',
   w: 2.04, d: 0.89, h: 0.78, c1: '#7C5A3E', c2: 'wood_oak', c3: '#DDD4C3',
   colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
-  wallSnap: true, build: sofa,
+  wallSnap: true, build: sofaLandskrona,
 });
 def('ikea_ektorp', {
-  name: 'IKEA EKTORP 3-seat slipcover', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  name: 'IKEA EKTORP slipcover sofa', brand: 'IKEA', cat: 'Living', sub: 'Sofas', tags: ['curved'],
   url: 'https://www.ikea.com/no/no/p/ektorp-3-seters-sofa-hallarp-beige-s99320055/',
   w: 2.18, d: 0.88, h: 0.88, c1: '#E5DFD3', c3: '#BEB39F',
   colors: [['c1', C.fab], ['c3', C.pil]],
   wallSnap: true, build: sofaEktorp,
 });
 def('ikea_strandmon', {
-  name: 'IKEA STRANDMON wing chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs',
+  name: 'IKEA STRANDMON wing chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs', tags: ['curved'],
   url: 'https://www.ikea.com/no/no/p/strandmon-orelappstol-skiftebo-gul-20361897/',
   w: 0.82, d: 0.96, h: 1.01, c1: '#3F5D4D', c2: 'wood_espresso',
   colors: [['c1', C.fab], ['c2', C.legs, 'm']], build: chairStrandmon,
 });
 def('ikea_dyvlinge', {
-  name: 'IKEA DYVLINGE swivel chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs',
+  name: 'IKEA DYVLINGE swivel chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs', tags: ['curved'],
   url: 'https://www.ikea.com/no/no/p/dyvlinge-svingbar-lenestol-kelinge-gronn-60570831/',
   w: 0.63, d: 0.76, h: 0.68, c1: '#2D6744',
   colors: [['c1', C.fab]], build: chairDyvlinge,
 });
 def('ikea_stockholm_ct', {
-  name: 'IKEA STOCKHOLM oval table', brand: 'IKEA', cat: 'Living', sub: 'Coffee & side tables',
+  name: 'IKEA STOCKHOLM oval walnut', brand: 'IKEA', cat: 'Living', sub: 'Coffee & side tables', tags: ['round', 'curved', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/stockholm-sofabord-valnottfiner-70239710/',
   w: 1.80, d: 0.59, h: 0.40, c1: 'wood_walnut',
   colors: [['c1', C.main, 'm']], build: stockholmCoffee,
 });
 def('ikea_besta_tv', {
-  name: 'IKEA BESTÅ TV bench 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA BESTÅ TV bench 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/cat/bestaa-tv-benker-10810/',
   w: 1.80, d: 0.42, h: 0.48, c1: '#F1EFEA', c2: 'wood_oak',
   colors: [['c1', C.front, 'm'], ['c2', C.legs, 'm']], wallSnap: true,
   build: p => { const g = G(); bx(g, p.w, p.h - 0.10, p.d - 0.02, 0, 0.10, -0.01, woodOr(p.c1, 0.45), { r: 0.004 }); cabinetFronts(g, p.w - 0.02, p.h - 0.12, p.d, 0.11, p.c1, 3, 0, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.01 }); for (const x of [-p.w / 2 + 0.06, 0, p.w / 2 - 0.06]) for (const sz of [-1, 1]) cy(g, 0.014, 0.011, 0.10, x, 0, sz * (p.d / 2 - 0.06), woodOr(p.c2, 0.45), 12); return g; },
 });
 def('ikea_besta_wall_tv', {
-  name: 'IKEA BESTÅ floating TV 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA BESTÅ floating TV 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['wall', 'nordic'],
   url: 'https://www.ikea.com/no/no/cat/bestaa-tv-benker-10810/',
   w: 1.80, d: 0.40, h: 0.38, y: 0.22, c1: '#EAE6DF',
   colors: [['c1', C.front, 'm']], wallSnap: true,
   build: p => tvBenchStyled(p, 'wall'),
 });
 def('ikea_stockholm_tv', {
-  name: 'IKEA STOCKHOLM TV bench 160', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA STOCKHOLM walnut TV 160', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['fluted', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/stockholm-tv-benk-valnottfiner-60239715/',
   w: 1.60, d: 0.40, h: 0.50, c1: 'wood_walnut',
   colors: [['c1', C.main, 'm']], wallSnap: true,
   build: p => tvBenchStyled(p, 'stockholm'),
 });
 def('ikea_fjallbo_tv', {
-  name: 'IKEA FJÄLLBO mesh TV bench', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA FJÄLLBO mesh TV bench', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['industrial'],
   url: 'https://www.ikea.com/no/no/p/fjaellbo-tv-benk-svart-90339290/',
   w: 1.50, d: 0.36, h: 0.54, c1: 'wood_oak', c2: '#202224',
   colors: [['c1', C.top, 'm'], ['c2', C.frame]], wallSnap: true,
   build: p => tvBenchStyled(p, 'fjallbo'),
 });
 def('ikea_hemnes_tv', {
-  name: 'IKEA HEMNES TV bench 148', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  name: 'IKEA HEMNES 3-drawer TV 148', brand: 'IKEA', cat: 'Living', sub: 'TV & media', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/hemnes-tv-benk-hvit-beis-lys-brun-10413528/',
   w: 1.48, d: 0.47, h: 0.57, c1: '#F3F2EE', c2: 'wood_oak',
   colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
   build: p => tvBenchStyled(p, 'hemnes'),
 });
 def('ikea_billy', {
-  name: 'IKEA BILLY bookcase 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'IKEA BILLY bookcase 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/billy-bokhylle-hvit-00263850/',
   w: 0.80, d: 0.28, h: 2.02, c1: '#F2F1ED',
   colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'billy'),
 });
 def('ikea_billy_glass', {
-  name: 'IKEA BILLY / OXBERG glass 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'],
+  name: 'IKEA BILLY / OXBERG glass 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'], tags: ['glass'],
   url: 'https://www.ikea.com/no/no/p/billy-oxberg-bokhylle-med-glassdor-hvit-s69017828/',
   w: 0.80, d: 0.30, h: 2.02, c1: '#F2F1ED',
   colors: [['c1', C.body, 'm']], wallSnap: true, build: p => vitrineCabinet(p, 'billy'),
 });
 def('ikea_billy_160', {
-  name: 'IKEA BILLY double bookcase 160', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'IKEA BILLY double bookcase 160', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/cat/billy-serien-28102/',
   w: 1.60, d: 0.28, h: 2.02, c1: '#F2F1ED',
   colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'billy'),
 });
 def('ikea_hemnes_book', {
-  name: 'IKEA HEMNES bookcase 90', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'IKEA HEMNES crowned bookcase', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/hemnes-bokhylle-hvit-beis-90371765/',
   w: 0.90, d: 0.37, h: 1.97, c1: '#F3F2EE',
   colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'hemnes'),
 });
 def('ikea_fjallbo_shelf', {
-  name: 'IKEA FJÄLLBO steel shelf 100', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'],
+  name: 'IKEA FJÄLLBO mesh shelf 100', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'], tags: ['industrial'],
   url: 'https://www.ikea.com/no/no/p/fjaellbo-hylle-svart-70339291/',
   w: 1.00, d: 0.36, h: 1.36, c1: 'wood_oak', c2: '#202224',
   colors: [['c1', C.top, 'm'], ['c2', C.frame]], wallSnap: true, build: p => shelfIndustrial(p, 'fjallbo'),
 });
 def('ikea_kallax', {
-  name: 'IKEA KALLAX 4×2 shelf', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  name: 'IKEA KALLAX 4×2 cube shelf', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/kallax-hylle-hvit-80275887/',
   w: 0.77, d: 0.39, h: 1.47, orient: 'V', boxes: true, c1: '#F2F1ED',
   colors: [['c1', C.main, 'm']],
@@ -3644,13 +3887,13 @@ def('ikea_kallax', {
   wallSnap: true, build: kallaxShelf,
 });
 def('ikea_lohals', {
-  name: 'IKEA LOHALS jute rug 160×230', brand: 'IKEA', cat: 'Living', sub: 'Rugs & textiles', rooms: ['Living', 'Dining', 'Bedroom'],
+  name: 'IKEA LOHALS jute rug 160×230', brand: 'IKEA', cat: 'Living', sub: 'Rugs & textiles', rooms: ['Living', 'Dining', 'Bedroom'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/lohals-teppe-flatvevd-natur-50277393/',
   w: 2.30, d: 1.60, h: 0.013, c1: '#C7B08A', c2: '#AD946F', pat: 'jute',
   colors: [['c1', 'Base'], ['c2', 'Weave']], build: p => { const g = G(); rug(g, p.w, p.d, p); return g; },
 });
 def('ikea_ekedalen', {
-  name: 'IKEA EKEDALEN extendable table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  name: 'IKEA EKEDALEN extendable 120/180', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['extendable', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/ekedalen-uttrekkbart-bord-eik-70340807/',
   w: 1.20, d: 0.80, h: 0.75, extW: 1.80, extended: false, c1: 'wood_oak', c2: 'wood_oak',
   colors: [['c1', C.main, 'm']],
@@ -3658,7 +3901,7 @@ def('ikea_ekedalen', {
   build: diningTableExt,
 });
 def('ikea_nordviken', {
-  name: 'IKEA NORDVIKEN dining table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  name: 'IKEA NORDVIKEN black 152/223', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['extendable'],
   url: 'https://www.ikea.com/no/no/p/nordviken-uttrekkbart-bord-svart-60488545/',
   w: 1.52, d: 0.95, h: 0.75, extW: 2.23, extended: false, c1: '#232528', c2: '#232528',
   colors: [['c1', C.main, 'm']],
@@ -3666,37 +3909,37 @@ def('ikea_nordviken', {
   build: diningTableExt,
 });
 def('ikea_lisabo', {
-  name: 'IKEA LISABO dining table 140', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  name: 'IKEA LISABO ash table 140', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/lisabo-bord-askefiner-70294339/',
   w: 1.40, d: 0.78, h: 0.74, style: 'soft', c1: 'wood_beech', c2: 'wood_beech',
   colors: [['c1', C.main, 'm']], build: p => table(p),
 });
 def('ikea_morbylanga', {
-  name: 'IKEA MÖRBYLÅNGA oak table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  name: 'IKEA MÖRBYLÅNGA chunky oak', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/moerbylaanga-bord-eikefiner-brunbeiset-50386245/',
-  w: 1.40, d: 0.85, h: 0.75, c1: 'wood_oak', c2: 'wood_oak',
-  colors: [['c1', C.main, 'm']], build: p => table(p),
+  w: 1.40, d: 0.85, h: 0.75, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: tableChunky,
 });
 def('ikea_odger', {
-  name: 'IKEA ODGER chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches',
+  name: 'IKEA ODGER scoop chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', tags: ['curved', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/odger-stol-hvit-beige-60359996/',
   w: 0.45, d: 0.51, h: 0.81, c1: '#E8E3D9', c2: '#E8E3D9',
-  colors: [['c1', C.seat], ['c2', C.legs]], build: chairShell,
+  colors: [['c1', C.seat], ['c2', C.legs]], build: chairScoop,
 });
 def('ikea_bergmund', {
-  name: 'IKEA BERGMUND dining chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches',
+  name: 'IKEA BERGMUND dining chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/bergmund-stol-eikeeffekt-gunnared-mellomgra-s49384304/',
   w: 0.52, d: 0.59, h: 0.95, c1: 'wood_oak', c2: '#D8D1C4',
   colors: [['c2', C.fab], ['c1', C.legs, 'm']], build: CAT.chair_uph.build,
 });
 def('ikea_ekedalen_bench', {
-  name: 'IKEA EKEDALEN dining bench', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'],
+  name: 'IKEA EKEDALEN dining bench', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/ekedalen-benk-eik-40340762/',
   w: 1.05, d: 0.36, h: 0.45, c1: 'wood_oak',
   colors: [['c1', C.main, 'm']], build: diningBench,
 });
 def('ikea_stockholm_sb', {
-  name: 'IKEA STOCKHOLM sideboard 160', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  name: 'IKEA STOCKHOLM walnut sideboard', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/stockholm-skjenk-valnottfiner-40239721/',
   w: 1.60, d: 0.40, h: 0.81, c1: 'wood_walnut', decor: true,
   colors: [['c1', C.main, 'm']],
@@ -3704,14 +3947,14 @@ def('ikea_stockholm_sb', {
   wallSnap: true, build: sideboardStockholm,
 });
 def('ikea_havsta_vit', {
-  name: 'IKEA HAVSTA glass vitrine', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  name: 'IKEA HAVSTA plinth vitrine', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['glass', 'nordic'],
   url: 'https://www.ikea.com/no/no/cat/havsta-serien-41911/',
-  w: 0.81, d: 0.37, h: 2.12, c1: '#E9E6DF',
+  w: 0.81, d: 0.37, h: 2.12, c1: '#5E6860',
   colors: [['c1', C.body, 'm']], wallSnap: true,
   build: p => vitrineCabinet(p, 'havsta'),
 });
 def('ikea_sinnerlig', {
-  name: 'IKEA SINNERLIG bamboo pendant', brand: 'IKEA', cat: 'Dining', sub: 'Lighting', rooms: ['Dining', 'Living'],
+  name: 'IKEA SINNERLIG bamboo pendant', brand: 'IKEA', cat: 'Dining', sub: 'Lighting', rooms: ['Dining', 'Living'], tags: ['round', 'nordic'],
   url: 'https://www.ikea.com/no/no/p/sinnerlig-taklampe-bambus-handlaget-70315030/',
   w: 0.50, d: 0.50, h: 0.85, hang: true, lamp: true, c1: 'wood_beech', c2: '#222222',
   colors: [['c1', 'Bamboo shade', 'm'], ['c2', 'Cord']],
@@ -3719,14 +3962,14 @@ def('ikea_sinnerlig', {
   build: pendantWoven,
 });
 def('ikea_malm_6', {
-  name: 'IKEA MALM 6-drawer chest', brand: 'IKEA', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  name: 'IKEA MALM 6-drawer chest', brand: 'IKEA', cat: 'Bedroom', sub: 'Dressers & nightstands', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/malm-kommode-med-6-skuffer-hvit-60403584/',
   w: 1.60, d: 0.48, h: 0.78, c1: '#F3F2EE',
   colors: [['c1', C.main, 'm']], wallSnap: true,
   build: CAT.jysk_limfjorden.build,
 });
 def('ikea_pax', {
-  name: 'IKEA PAX wardrobe 150×236', brand: 'IKEA', cat: 'Bedroom', sub: 'Wardrobes',
+  name: 'IKEA PAX wardrobe 150×236', brand: 'IKEA', cat: 'Bedroom', sub: 'Wardrobes', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/cat/pax-systemet-19086/',
   w: 1.50, d: 0.58, h: 2.36, c1: '#F2F1ED', doors: 3, sliding: false, mirror: false, front: 'flat',
   colors: [['c1', C.front, 'm']],
@@ -3739,23 +3982,805 @@ def('ikea_pax', {
   wallSnap: true, build: wardrobe,
 });
 def('ikea_alex_desk', {
-  name: 'IKEA ALEX desk 132', brand: 'IKEA', cat: 'Bedroom', sub: 'Desks & office',
+  name: 'IKEA ALEX desk 132', brand: 'IKEA', cat: 'Bedroom', sub: 'Desks & office', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/alex-skrivebord-hvit-80483438/',
   w: 1.32, d: 0.58, h: 0.76, c1: '#F3F2EE', c2: '#F3F2EE',
   colors: [['c1', C.top, 'm'], ['c2', C.legs, 'm']], wallSnap: true,
   build: p => { const g = G(), m = woodOr(p.c1, 0.45), lm = woodOr(p.c2, 0.4); bx(g, p.w, 0.11, p.d, 0, p.h - 0.11, 0, m, { r: 0.004 }); cabinetFronts(g, p.w - 0.04, 0.09, p.d, p.h - 0.10, p.c1, 2, 0, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.008 }); for (const s of [-1, 1]) { bx(g, 0.025, p.h - 0.11, 0.025, s * (p.w / 2 - 0.05), 0, p.d / 2 - 0.06, lm); bx(g, 0.025, p.h - 0.11, 0.025, s * (p.w / 2 - 0.05), 0, -p.d / 2 + 0.06, lm); bx(g, 0.025, 0.025, p.d - 0.12, s * (p.w / 2 - 0.05), 0.12, 0, lm); } return g; },
 });
 def('ikea_hemnes_shoe', {
-  name: 'IKEA HEMNES shoe cabinet', brand: 'IKEA', cat: 'Decor', sub: 'Hallway',
+  name: 'IKEA HEMNES shoe cabinet', brand: 'IKEA', cat: 'Decor', sub: 'Hallway', tags: ['nordic', 'wall'],
   url: 'https://www.ikea.com/no/no/p/hemnes-skoskap-med-4-rom-hvit-60156121/',
   w: 1.07, d: 0.22, h: 1.01, c1: '#F3F2EE',
   colors: [['c1', C.main, 'm']], wallSnap: true, build: shoeCabinet,
 });
 def('ikea_nammaro', {
-  name: 'IKEA NÄMMARÖ balcony chair', brand: 'IKEA', cat: 'Outdoor', sub: 'Seating',
+  name: 'IKEA NÄMMARÖ balcony chair', brand: 'IKEA', cat: 'Outdoor', sub: 'Seating', tags: ['nordic'],
   url: 'https://www.ikea.com/no/no/p/naemmaroe-stol-med-armlener-utendors-lys-brunbeiset-20510302/',
   w: 0.56, d: 0.62, h: 0.78, c1: '#E6E0D3', c2: 'wood_honey',
   colors: [['c1', 'Cushion'], ['c2', C.frame, 'm']], build: outdoorArmchair,
+});
+
+// ---------- 02d-shapes.js: Sculptural, diverse Nordic & IKEA/Designer furniture silhouettes ----------
+// Every builder here creates a distinct architectural form so browsing the catalog offers true geometric variety.
+
+// ---- 1. Curved bouclé cloud sofa (organic crescent silhouette) ----
+function sofaCloud(p) {
+  const g = G(), f = fab(p.c1 || '#EAE4D8', 'woven'), fs = fab(tone(p.c1 || '#EAE4D8', -0.06), 'woven');
+  const { w, d, h } = p, segs = 13, span = w * 0.88, curveZ = d * 0.24, seatH = 0.42;
+  // curved low plinth & segmented organic bean seat cushions
+  for (let i = 0; i < segs; i++) {
+    const t = i / (segs - 1), u = (t - 0.5) * 2; // -1 .. +1
+    const x = u * (span / 2), z = (u * u - 0.45) * curveZ;
+    const ang = -Math.atan2(2 * u * curveZ, span / 2);
+    const depth = d * (0.76 - 0.10 * u * u);
+    const base = cushion(g, span / segs + 0.14, 0.20, depth, x, 0.04, z, fs, 0.06);
+    base.rotation.y = ang;
+    const seat = cushion(g, span / segs + 0.12, seatH - 0.22, depth - 0.04, x, 0.22, z + 0.02, f, 0.075);
+    seat.rotation.y = ang;
+    // enveloping curved bolster backrest tapering gently at tips
+    const bh = (h - 0.14) * (0.76 + 0.24 * Math.cos(u * Math.PI * 0.5));
+    const back = cushion(g, span / segs + 0.13, bh, 0.26, x - Math.sin(ang) * (depth * 0.34), 0.14, z - Math.cos(ang) * (depth * 0.34), f, 0.10);
+    back.rotation.y = ang;
+  }
+  if (p.c3) {
+    const pm = fab(p.c3, 'linen');
+    pillow(g, 0.44, 0.40, 0.16, -span * 0.30, seatH - 0.02, -0.04, pm, -0.24, 0.12, 0.35);
+    pillow(g, 0.44, 0.40, 0.16, span * 0.30, seatH - 0.02, -0.04, pm, -0.24, -0.12, -0.35);
+  }
+  return g;
+}
+
+// ---- 2. U-shaped family sectional sofa (twin forward chaise wings) ----
+function sofaU(p) {
+  const g = G(), f = fab(p.c1 || '#CFC8BC', 'woven'), l = mat(p.c2 || '#202224', 0.45);
+  const { w, d, h } = p, leg = 0.05, arm = 0.16, bk = 0.20, seatH = 0.43;
+  const bodyD = 0.90, wingW = Math.min(0.92, w * 0.29), zBack = -d / 2;
+  // main rear bar + both forward chaise wings
+  cushion(g, w, 0.22, bodyD, 0, leg, zBack + bodyD / 2, f, 0.025);
+  for (const s of [-1, 1]) {
+    const wx = s * (w / 2 - wingW / 2);
+    cushion(g, wingW, 0.22, d - bodyD + 0.04, wx, leg, zBack + bodyD + (d - bodyD) / 2 - 0.02, f, 0.025);
+    cushion(g, arm, 0.56, Math.min(d * 0.72, bodyD + 0.15), s * (w / 2 - arm / 2), leg, zBack + Math.min(d * 0.72, bodyD + 0.15) / 2, f, 0.045);
+    // wing chaise mattress cushion
+    cushion(g, wingW - arm + 0.02, seatH - leg - 0.21, d - bk - 0.02, s * (w / 2 - arm - (wingW - arm) / 2), leg + 0.21, zBack + bk + (d - bk) / 2, f, 0.055);
+  }
+  // continuous backrest across full width
+  cushion(g, w, h - leg - 0.04, bk, 0, leg, zBack + bk / 2, f, 0.05);
+  // center seats (2 generous seats between the twin wings)
+  const midW = w - 2 * wingW, nMid = Math.max(2, Math.round(midW / 0.72));
+  for (let i = 0; i < nMid; i++) {
+    const mx = -midW / 2 + (i + 0.5) * midW / nMid;
+    cushion(g, midW / nMid - 0.012, seatH - leg - 0.21, bodyD - bk - 0.01, mx, leg + 0.21, zBack + bk + (bodyD - bk) / 2, f, 0.055);
+  }
+  // plush loose back cushions across full width
+  const bSpan = w - 2 * arm, nb = Math.max(4, Math.round(bSpan / 0.68)), bw = bSpan / nb;
+  for (let i = 0; i < nb; i++) {
+    cushion(g, bw - 0.018, h - seatH + 0.06, 0.18, -bSpan / 2 + (i + 0.5) * bw, seatH - 0.02, zBack + bk + 0.09, f, 0.065);
+  }
+  for (const sx of [-1, 1]) for (const lz of [zBack + 0.10, zBack + bodyD - 0.10, d / 2 - 0.10]) {
+    cy(g, 0.022, 0.02, leg, sx * (w / 2 - 0.12), 0, lz, l, 10);
+  }
+  if (p.c3) for (const s of [-1, 1]) pillow(g, 0.44, 0.40, 0.15, s * (w / 2 - arm - 0.26), seatH, zBack + bk + 0.24, fab(p.c3, 'linen'), -0.25, s * 0.12);
+  return g;
+}
+
+// ---- 3. Nordic solid-oak frame daybed (futon + cylindrical bolsters) ----
+function sofaDaybed(p) {
+  const g = G(), m = woodOr(p.c2 || 'wood_oak', 0.48), f = fab(p.c1 || '#D8D1C5', 'linen');
+  const { w, d, h } = p, leg = 0.24;
+  // exposed mortised oak perimeter rails + corner posts
+  for (const sx of [-1, 1]) {
+    bx(g, 0.045, leg + 0.08, 0.045, sx * (w / 2 - 0.025), 0, d / 2 - 0.025, m, { r: 0.004 });
+    bx(g, 0.045, h, 0.045, sx * (w / 2 - 0.025), 0, -d / 2 + 0.025, m, { r: 0.004 });
+    bx(g, 0.036, 0.06, d - 0.04, sx * (w / 2 - 0.025), leg, 0, m, { r: 0.004 });
+  }
+  for (const sz of [-1, 1]) bx(g, w - 0.04, 0.065, 0.032, 0, leg, sz * (d / 2 - 0.025), m, { r: 0.004 });
+  // slatted oak backrest rail
+  bx(g, w - 0.04, 0.042, 0.03, 0, h - 0.042, -d / 2 + 0.025, m, { r: 0.004 });
+  const slats = Math.max(10, Math.round(w / 0.14));
+  for (let i = 1; i < slats; i++) {
+    bx(g, 0.024, h - leg - 0.06, 0.018, -w / 2 + i * w / slats, leg + 0.04, -d / 2 + 0.025, m, { r: 0.002 });
+  }
+  // crisp tailored futon mattress + 2 back cushions + signature cylindrical end bolsters
+  cushion(g, w - 0.06, 0.16, d - 0.07, 0, leg + 0.04, 0.015, f, 0.045);
+  const bm = fab(p.c3 || tone(p.c1 || '#D8D1C5', -0.09), 'woven');
+  for (const s of [-1, 1]) {
+    const bol = cy(g, 0.095, 0.095, d - 0.18, 0, 0, 0, bm, 24);
+    bol.rotation.x = Math.PI / 2;
+    bol.position.set(s * (w / 2 - 0.16), leg + 0.28, 0.02);
+    cushion(g, (w - 0.46) / 2, 0.34, 0.15, s * ((w - 0.46) / 4 + 0.01), leg + 0.20, -d / 2 + 0.16, f, 0.055);
+  }
+  return g;
+}
+
+// ---- 4. IKEA POÄNG cantilevered bentwood armchair (68 x 82 x 100 cm) ----
+function chairPoang(p) {
+  const g = G(), m = woodOr(p.c2 || 'wood_beech', 0.48), f = fab(p.c1 || '#E3DDD2', 'woven');
+  const { w, d, h } = p, sx = w / 2 - 0.025;
+  // iconic laminated birch cantilevered S-curve runners (no rear vertical legs!)
+  for (const s of [-1, 1]) {
+    const x = s * sx;
+    tube(g, [
+      [x, 0.025, -d * 0.44], [x, 0.025, d * 0.36], [x, 0.18, d * 0.42],
+      [x, 0.46, d * 0.34], [x, 0.56, d * 0.20], [x, 0.52, -d * 0.26], [x, 0.24, -d * 0.28],
+    ], 0.018, m, 36);
+    // backrest wooden side rails
+    tube(g, [
+      [x, 0.28, -d * 0.26], [x, 0.56, -d * 0.34], [x, h - 0.06, -d * 0.46],
+    ], 0.016, m, 20);
+  }
+  // crossbars
+  for (const [y, z] of [[0.03, d * 0.28], [0.03, -d * 0.34], [0.32, d * 0.26], [0.27, -d * 0.22], [h - 0.08, -d * 0.45]]) {
+    bx(g, w - 0.05, 0.024, 0.028, 0, y, z, m, { r: 0.004 });
+  }
+  // continuous reclined tufted cushion + headrest bolster
+  const seat = new THREE.Group(); seat.position.set(0, 0.34, 0.04); seat.rotation.x = -0.14; g.add(seat);
+  cushion(seat, w - 0.10, 0.085, d * 0.56, 0, 0, 0, f, 0.035);
+  const back = new THREE.Group(); back.position.set(0, 0.36, -d * 0.24); back.rotation.x = -0.32; g.add(back);
+  cushion(back, w - 0.10, h - 0.36, 0.085, 0, 0, 0, f, 0.035);
+  cushion(back, w - 0.12, 0.16, 0.11, 0, h - 0.52, 0.02, f, 0.05); // signature headrest pillow
+  return g;
+}
+
+// ---- 5. Round bouclé swivel cuddle chair (95 x 92 x 76 cm) ----
+function chairBoucleSwivel(p) {
+  const g = G(), f = fab(p.c1 || '#ECE6DA', 'woven'), b = woodOr(p.c2 || 'wood_oak', 0.48);
+  const { w, d, h } = p, r = Math.min(w, d) / 2;
+  // wooden circular swivel plinth
+  cy(g, r * 0.72, r * 0.76, 0.06, 0, 0, 0, b, 36);
+  // thick plush circular drum seat
+  cy(g, r * 0.90, r * 0.88, 0.34, 0, 0.06, 0.02, f, 36);
+  // continuous horseshoe barrel bouclé back
+  const segs = 13;
+  for (let i = 0; i < segs; i++) {
+    const t = i / (segs - 1), a = -Math.PI * 0.10 + t * Math.PI * 1.20;
+    const x = Math.cos(a) * (r * 0.84), z = -Math.sin(a) * (r * 0.84) + 0.02;
+    const sh = (h - 0.10) * (0.62 + 0.38 * Math.sin(t * Math.PI));
+    const seg = cushion(g, 0.22, sh, 0.16, x, 0.10, z, f, 0.075);
+    seg.rotation.y = a - Math.PI / 2;
+  }
+  if (p.c3) pillow(g, 0.38, 0.36, 0.14, 0.06, 0.40, -r * 0.28, fab(p.c3, 'linen'), -0.26, -0.08, -0.2);
+  return g;
+}
+
+// ---- 6. Fluted pillar round dining table (Ø120 x 75 cm) ----
+function tableFlutedRound(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.46), { w, h } = p, r = w / 2, colR = Math.min(0.24, r * 0.38);
+  // chamfered round tabletop
+  const top = lathe([[0, h - 0.036], [r - 0.022, h - 0.036], [r, h - 0.018], [r, h - 0.004], [r - 0.004, h], [0, h]], 56);
+  if (hasTex(m)) worldUV(top);
+  g.add(new THREE.Mesh(top, m));
+  // bold ribbed / fluted cylindrical central pedestal column
+  cy(g, colR * 0.94, colR * 0.94, h - 0.036, 0, 0, 0, m, 32);
+  const flutes = 28;
+  for (let i = 0; i < flutes; i++) {
+    const a = i * Math.PI * 2 / flutes;
+    cy(g, 0.015, 0.015, h - 0.04, Math.cos(a) * colR, 0, Math.sin(a) * colR, m, 8);
+  }
+  cy(g, colR * 1.12, colR * 1.14, 0.022, 0, 0, 0, m, 36);
+  return g;
+}
+
+// ---- 7. Oval twin-pedestal dining table (200 x 100 x 75 cm) ----
+function tableOvalTwin(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_walnut', 0.44), { w, d, h } = p;
+  // smooth extruded stadium/oval tabletop
+  const oval = new THREE.Shape();
+  oval.absellipse(0, 0, w / 2, d / 2, 0, Math.PI * 2, false, 0);
+  const topGeo = new THREE.ExtrudeGeometry(oval, { depth: 0.032, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 56 });
+  topGeo.rotateX(-Math.PI / 2); worldUV(topGeo);
+  const top = new THREE.Mesh(topGeo, m); top.position.y = h - 0.038; g.add(top);
+  // twin fluted sculptural pillar legs
+  for (const sx of [-1, 1]) {
+    const px = sx * (w * 0.25), pr = Math.min(0.16, d * 0.16);
+    cy(g, pr * 0.92, pr * 0.92, h - 0.038, px, 0, 0, m, 24);
+    for (let i = 0; i < 18; i++) {
+      const a = i * Math.PI * 2 / 18;
+      cy(g, 0.014, 0.014, h - 0.042, px + Math.cos(a) * pr, 0, Math.sin(a) * pr, m, 8);
+    }
+    cy(g, pr * 1.12, pr * 1.14, 0.02, px, 0, 0, m, 28);
+  }
+  return g;
+}
+
+// ---- 8. IKEA SKOGSTA X-trestle solid acacia dining table (160 x 81 x 74 cm) ----
+function tableTrestleX(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_honey', 0.50), { w, d, h } = p;
+  slab(g, w, d, 0.042, 0, h - 0.042, 0, m, 0.012, 0.005);
+  // bold X-shaped wooden trestle end frames + thick central beam stretcher
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.24), span = d - 0.16, diag = Math.hypot(span, h - 0.05);
+    const ang = Math.atan2(span, h - 0.05);
+    for (const s of [-1, 1]) {
+      const leg = bx(g, 0.065, diag, 0.065, x, 0, 0, m, { r: 0.005, vgrain: true });
+      leg.position.y = (h - 0.04) / 2;
+      leg.rotation.x = s * ang;
+    }
+    bx(g, 0.06, 0.045, span, x, h - 0.088, 0, m, { r: 0.004 });
+    bx(g, 0.06, 0.035, span + 0.04, x, 0, 0, m, { r: 0.004 });
+  }
+  bx(g, w - 0.34, 0.06, 0.06, 0, (h - 0.04) * 0.44, 0, m, { r: 0.005 });
+  return g;
+}
+
+// ---- 9. Mid-century sculptural Tulip oval table (160 x 95 x 74 cm) ----
+function tableTulip(p) {
+  const g = G(), topM = woodOr(p.c1 || 'marble_white', 0.28), pedM = mat(p.c2 || '#F4F3EF', 0.32);
+  const { w, d, h } = p;
+  const oval = new THREE.Shape(); oval.absellipse(0, 0, w / 2, d / 2, 0, Math.PI * 2, false, 0);
+  const topGeo = new THREE.ExtrudeGeometry(oval, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.012, bevelSegments: 4, curveSegments: 56 });
+  topGeo.rotateX(-Math.PI / 2); worldUV(topGeo);
+  const top = new THREE.Mesh(topGeo, topM); top.position.y = h - 0.030; g.add(top);
+  // flaring trumpet pedestal stretched softly into oval
+  const ped = lathe([[0, 0], [0.29, 0], [0.27, 0.03], [0.14, 0.09], [0.068, 0.26], [0.062, h - 0.16], [0.15, h - 0.05], [0.22, h - 0.03], [0, h - 0.03]], 48);
+  const pedMesh = new THREE.Mesh(ped, pedM);
+  pedMesh.scale.set(1.38, 1, 0.92);
+  g.add(pedMesh);
+  return g;
+}
+
+// ---- 10. Scandinavian Wishbone Y-back chair (CH24-inspired, 55 x 51 x 76 cm) ----
+function chairWishbone(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.46), cord = fab(p.c2 || '#D9C9A8', 'linen');
+  const { w, d, h } = p, sh = 0.44;
+  // woven paper-cord seat pad + slender wooden perimeter frame
+  bx(g, w - 0.06, 0.032, d - 0.08, 0, sh - 0.032, 0.02, cord, { r: 0.008 });
+  for (const sz of [-1, 1]) {
+    const r = cy(g, 0.014, 0.014, w - 0.04, 0, 0, 0, m, 12);
+    r.rotation.z = Math.PI / 2; r.position.set(0, sh - 0.02, sz * (d / 2 - 0.05) + 0.02);
+  }
+  // 4 tapered round wooden legs (rear legs gently angled back)
+  for (const sx of [-1, 1]) {
+    cy(g, 0.016, 0.011, sh + 0.20, sx * (w / 2 - 0.05), 0, d / 2 - 0.07, m, 12);
+    const rl = cy(g, 0.016, 0.011, h - 0.04, sx * (w / 2 - 0.06), 0, -d / 2 + 0.08, m, 12);
+    rl.rotation.x = -0.10;
+  }
+  // sweeping steam-bent semicircular arm/back top rail
+  const railPts = [];
+  for (let i = 0; i <= 16; i++) {
+    const a = -0.05 + (i / 16) * (Math.PI + 0.10);
+    const rx = w / 2 - 0.03, rz = d / 2 - 0.05;
+    railPts.push([Math.cos(a) * rx, h - 0.05 - (1 - Math.sin(a)) * 0.09, -Math.sin(a) * rz + 0.03]);
+  }
+  tube(g, railPts, 0.016, m, 32);
+  // signature central Y-shaped wishbone backrest splat
+  bx(g, 0.038, (h - sh) * 0.48, 0.014, 0, sh, -d / 2 + 0.05, m, { r: 0.004 });
+  for (const s of [-1, 1]) {
+    const fork = bx(g, 0.024, (h - sh) * 0.56, 0.014, s * 0.052, sh + (h - sh) * 0.40, -d / 2 + 0.04, m, { r: 0.004 });
+    fork.rotation.z = -s * 0.46;
+  }
+  return g;
+}
+
+// ---- 11. Cantilever Chrome & Leather Bauhaus chair (50 x 56 x 82 cm) ----
+function chairCantilever(p) {
+  const g = G(), fm = p.c2 === '#202224' ? BLACKM : CHROME, lth = mat(p.c1 || '#8A5634', 0.36);
+  const { w, d, h } = p, sh = 0.45, sx = w / 2 - 0.02;
+  // continuous S-curve cantilever tubular frame (zero rear vertical legs!)
+  for (const s of [-1, 1]) {
+    const x = s * sx;
+    tube(g, [
+      [x, 0.014, -d / 2 + 0.06], [x, 0.014, d / 2 - 0.06],
+      [x, sh - 0.02, d / 2 - 0.05], [x, sh - 0.01, -d / 2 + 0.07],
+      [x, h - 0.04, -d / 2 + 0.04],
+    ], 0.013, fm, 32);
+  }
+  // rear floor stabilizer + top crossbar
+  tube(g, [[-sx, 0.014, -d / 2 + 0.06], [sx, 0.014, -d / 2 + 0.06]], 0.013, fm, 10);
+  tube(g, [[-sx, h - 0.04, -d / 2 + 0.04], [sx, h - 0.04, -d / 2 + 0.04]], 0.013, fm, 10);
+  // taut saddle leather seat & sling backrest
+  cushion(g, w - 0.05, 0.032, d - 0.13, 0, sh - 0.012, 0.01, lth, 0.012);
+  cushion(g, w - 0.05, 0.25, 0.028, 0, h - 0.29, -d / 2 + 0.055, lth, 0.012);
+  return g;
+}
+
+// ---- 12. Curved open-back bouclé tub dining chair (56 x 54 x 78 cm) ----
+function chairBoucleDining(p) {
+  const g = G(), f = fab(p.c1 || '#EAE4D8', 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.45);
+  const { w, d, h } = p, sh = 0.46, r = w / 2 - 0.03;
+  // thick plush circular cushion seat
+  cy(g, r, r * 0.96, 0.085, 0, sh - 0.06, 0.02, f, 32);
+  // floating curved horseshoe wraparound padded bolster back (airy open gap below!)
+  const segs = 11;
+  for (let i = 0; i < segs; i++) {
+    const t = i / (segs - 1), a = -Math.PI * 0.06 + t * Math.PI * 1.12;
+    const x = Math.cos(a) * r, z = -Math.sin(a) * (d / 2 - 0.06) + 0.02;
+    const seg = cushion(g, 0.12, 0.16, 0.075, x, h - 0.17, z, f, 0.035);
+    seg.rotation.y = a - Math.PI / 2;
+  }
+  // 2 slender wooden back struts + 4 tapered legs
+  for (const sx of [-1, 1]) {
+    cy(g, 0.013, 0.013, h - sh - 0.06, sx * (r * 0.62), sh - 0.02, -d / 2 + 0.11, l, 10);
+    for (const sz of [-1, 1]) {
+      const lg = cy(g, 0.016, 0.011, sh - 0.04, sx * (r * 0.68), 0, sz * (r * 0.62) + 0.02, l, 12);
+      lg.rotation.z = -sx * 0.08; lg.rotation.x = sz * 0.08;
+    }
+  }
+  return g;
+}
+
+// ---- 13. Nesting twin round coffee tables (staggered heights, 115 x 78 x 45 cm) ----
+function coffeeNesting(p) {
+  const g = G(), m1 = woodOr(p.c1 || 'wood_oak', 0.46), m2 = woodOr(p.c2 || 'travertine', 0.52), lm = mat('#222426', 0.4, 0.5);
+  const { w, d, h } = p, r1 = Math.min(d * 0.48, 0.38), r2 = r1 * 0.76, h2 = h * 0.78;
+  // larger taller round table (left)
+  const x1 = -w * 0.17, z1 = -d * 0.04;
+  cy(g, r1, r1, 0.024, x1, h - 0.024, z1, m1, 44);
+  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.4; cy(g, 0.012, 0.010, h - 0.02, x1 + Math.cos(a) * r1 * 0.72, 0, z1 + Math.sin(a) * r1 * 0.72, lm, 10); }
+  // smaller lower overlapping table (right-front)
+  const x2 = w * 0.22, z2 = d * 0.10;
+  cy(g, r2, r2, 0.024, x2, h2 - 0.024, z2, m2, 40);
+  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; cy(g, 0.011, 0.009, h2 - 0.02, x2 + Math.cos(a) * r2 * 0.72, 0, z2 + Math.sin(a) * r2 * 0.72, lm, 10); }
+  return g;
+}
+
+// ---- 14. Organic pebble / kidney coffee table on 3 chunky Japandi pillars (125 x 82 x 36 cm) ----
+function coffeePebble(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.48), { w, d, h } = p;
+  const s = new THREE.Shape();
+  s.moveTo(-w * 0.46, 0);
+  s.bezierCurveTo(-w * 0.48, d * 0.46, w * 0.06, d * 0.52, w * 0.36, d * 0.34);
+  s.bezierCurveTo(w * 0.54, d * 0.18, w * 0.50, -d * 0.36, w * 0.14, -d * 0.42);
+  s.bezierCurveTo(-w * 0.18, -d * 0.48, -w * 0.44, -d * 0.36, -w * 0.46, 0);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.032, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.007, bevelSegments: 3, curveSegments: 48 });
+  geo.rotateX(-Math.PI / 2); worldUV(geo);
+  const top = new THREE.Mesh(geo, m); top.position.y = h - 0.039; g.add(top);
+  // 3 chunky sculptural cylindrical pillar legs
+  for (const [lx, lz, rr] of [[-w * 0.25, -d * 0.14, 0.065], [w * 0.24, -d * 0.16, 0.058], [w * 0.04, d * 0.22, 0.072]]) {
+    cy(g, rr, rr, h - 0.038, lx, 0, lz, m, 24);
+  }
+  return g;
+}
+
+// ---- 15. Glass & Brass/Black Steel Frame coffee table (120 x 65 x 42 cm) ----
+function coffeeGlassFrame(p) {
+  const g = G(), fm = p.c1 === '#b8955c' ? BRASS : mat(p.c1 || '#202224', 0.32, 0.75), shM = woodOr(p.c2 || 'marble_white', 0.35);
+  const { w, d, h } = p, r = 0.011;
+  // tubular metal perimeter cage
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, r * 2, h, r * 2, sx * (w / 2 - r), 0, sz * (d / 2 - r), fm, { r: 0.002 });
+  for (const y of [0.10, h - r * 2]) {
+    for (const sz of [-1, 1]) bx(g, w, r * 2, r * 2, 0, y, sz * (d / 2 - r), fm);
+    for (const sx of [-1, 1]) bx(g, r * 2, r * 2, d, sx * (w / 2 - r), y, 0, fm);
+  }
+  // clear tempered glass top + lower stone display shelf
+  const gl = bx(g, w - 0.03, 0.010, d - 0.03, 0, h - 0.014, 0, GLASS);
+  gl.userData.ns = true; gl.userData.noAO = true;
+  slab(g, w - 0.04, d - 0.04, 0.018, 0, 0.104, 0, shM, 0.004, 0.003);
+  return g;
+}
+
+// ---- 16. Arched-top glass display vitrine (95 x 40 x 205 cm) ----
+function vitrineArch(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.48), backM = mat('#ECE6DA', 0.8), { w, d, h } = p;
+  const R = rng(strHash((p.id || 'va') + 'arch'));
+  const archR = w / 2, straightH = h - archR, lowH = 0.68, th = 0.028;
+  // extruded full arch outer shell + inner recessed back
+  const archShape = (W, H, rad) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-W / 2, 0); sh.lineTo(W / 2, 0); sh.lineTo(W / 2, H);
+    sh.absarc(0, H, rad, 0, Math.PI, false); sh.closePath();
+    return sh;
+  };
+  const backGeo = new THREE.ExtrudeGeometry(archShape(w - 0.04, straightH, archR - 0.02), { depth: 0.012, bevelEnabled: false, curveSegments: 36 });
+  const back = new THREE.Mesh(backGeo, backM); back.position.z = -d / 2 + 0.01; g.add(back);
+  // solid outer side walls + curved arch hood ring
+  for (const s of [-1, 1]) bx(g, th, straightH, d, s * (w / 2 - th / 2), 0, 0, m, { vgrain: true });
+  const hoodShape = archShape(w, straightH, archR);
+  const hole = new THREE.Path();
+  hole.moveTo(-(w / 2 - th), 0); hole.lineTo(w / 2 - th, 0); hole.lineTo(w / 2 - th, straightH);
+  hole.absarc(0, straightH, archR - th, 0, Math.PI, false); hole.closePath();
+  hoodShape.holes.push(hole);
+  const shellGeo = new THREE.ExtrudeGeometry(hoodShape, { depth: d, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 36 });
+  worldUV(shellGeo);
+  const shell = new THREE.Mesh(shellGeo, m); shell.position.z = -d / 2; g.add(shell);
+  // lower solid fluted cupboard doors
+  bx(g, w - 2 * th, lowH, d - 0.02, 0, 0, -0.01, m);
+  for (const s of [-1, 1]) {
+    front(g, (w - 2 * th) / 2 - 0.006, lowH - 0.08, 0.02, s * ((w - 2 * th) / 4), 0.07, d / 2 - 0.01, p.c1 || 'wood_oak', 'fluted');
+    handle(g, 'knob', s * 0.04, lowH - 0.14, d / 2 + 0.002, 0.3, false, BRASS);
+  }
+  // upper display shelves with ceramic bowls, vases & glasses + curved glass pane
+  for (let i = 0; i < 3; i++) {
+    const y = lowH + 0.32 + i * 0.32;
+    const sw = y > straightH ? Math.sqrt(Math.max(0.04, (archR - th) ** 2 - (y - straightH) ** 2)) * 2 : w - 2 * th;
+    bx(g, sw, 0.018, d - 0.06, 0, y, -0.01, m);
+    if (i === 0) { for (let k = 0; k < 4; k++) wineGlass(g, -sw * 0.32 + k * (sw * 0.21), y + 0.018, 0); }
+    else if (i === 1) { bowl(g, -sw * 0.2, y + 0.018, 0, 0.09, PORC); vase(g, sw * 0.22, y + 0.018, 0, 0.9, mat('#6B5A48', 0.4), 0); }
+    else { bookStack(g, -sw * 0.12, y + 0.018, 0, 2, R); vase(g, sw * 0.18, y + 0.018, 0, 0.85, mat('#D8D0C2', 0.4), 2); }
+  }
+  // arched glass pane + vertical center mullion
+  const glShape = new THREE.Shape();
+  glShape.moveTo(-(w / 2 - th), lowH); glShape.lineTo(w / 2 - th, lowH); glShape.lineTo(w / 2 - th, straightH);
+  glShape.absarc(0, straightH, archR - th, 0, Math.PI, false); glShape.closePath();
+  const glMesh = new THREE.Mesh(new THREE.ShapeGeometry(glShape, 36), GLASS);
+  glMesh.position.z = d / 2 - 0.015; glMesh.userData.ns = true; glMesh.userData.noAO = true; g.add(glMesh);
+  bx(g, 0.022, h - lowH - th, 0.018, 0, lowH, d / 2 - 0.012, m);
+  return g;
+}
+
+// ---- 17. IKEA MILSBO 4-sided metal & glass display cabinet (73 x 42 x 175 cm) ----
+function vitrineMilsbo(p) {
+  const g = G(), fm = mat(p.c1 || '#202224', 0.38, 0.55), { w, d, h } = p, leg = 0.22;
+  const R = rng(strHash((p.id || 'ml') + 'm'));
+  // 4 slim steel legs + bottom/top steel trays
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.024, h, 0.024, sx * (w / 2 - 0.012), 0, sz * (d / 2 - 0.012), fm, { r: 0.002 });
+  bx(g, w, 0.036, d, 0, leg, 0, fm, { r: 0.002 });
+  bx(g, w, 0.032, d, 0, h - 0.032, 0, fm, { r: 0.002 });
+  // center glass-door vertical stile + brass/black handles
+  bx(g, 0.022, h - leg - 0.03, 0.018, 0, leg + 0.03, d / 2 - 0.012, fm);
+  for (const s of [-1, 1]) handle(g, 'bar', s * 0.036, leg + (h - leg) * 0.52, d / 2, 0.2, false, fm, 0.14);
+  // 4-sided clear glass enclosure
+  const bodyH = h - leg - 0.064;
+  for (const sz of [-1, 1]) {
+    const gl = bx(g, w - 0.04, bodyH, 0.005, 0, leg + 0.036, sz * (d / 2 - 0.012), GLASS);
+    gl.userData.ns = true; gl.userData.noAO = true;
+  }
+  for (const sx of [-1, 1]) {
+    const gl = bx(g, 0.005, bodyH, d - 0.04, sx * (w / 2 - 0.012), leg + 0.036, 0, GLASS);
+    gl.userData.ns = true; gl.userData.noAO = true;
+  }
+  // 3 floating glass shelves with styled objects + small greenery
+  for (let i = 1; i <= 3; i++) {
+    const y = leg + 0.036 + i * (bodyH / 4);
+    const sh = bx(g, w - 0.05, 0.008, d - 0.05, 0, y, 0, GLASS);
+    sh.userData.ns = true; sh.userData.noAO = true;
+    if (i === 1) { bookStack(g, -w * 0.16, y + 0.008, 0, 3, R); vase(g, w * 0.18, y + 0.008, 0, 0.85, mat('#C9BBA2', 0.4), 1); }
+    else if (i === 2) { for (let k = 0; k < 4; k++) wineGlass(g, -w * 0.28 + k * (w * 0.18), y + 0.008, 0); }
+    else { bowl(g, -w * 0.15, y + 0.008, 0, 0.085, PORC); cy(g, 0.055, 0.042, 0.10, w * 0.18, y + 0.008, 0, mat('#C48660', 0.7), 16); blob(g, 0.08, w * 0.18, y + 0.15, 0, mat('#4D6B4A', 0.8), 1.1, 0.9, 1.1); }
+  }
+  return g;
+}
+
+// ---- 18. Nordic String wall-mounted modular shelving (120 x 30 x 115 cm) ----
+function shelfString(p) {
+  const g = G(), wm = woodOr(p.c1 || 'wood_oak', 0.48), fm = mat(p.c2 || '#202224', 0.4, 0.55);
+  const { w, d, h } = p, R = rng(strHash((p.id || 'str') + 's'));
+  // 3 signature slender steel wire ladder side gables
+  for (const x of [-w / 2 + 0.01, 0, w / 2 - 0.01]) {
+    for (const z of [-d / 2 + 0.015, d / 2 - 0.015]) cy(g, 0.004, 0.004, h, x, 0, z, fm, 8);
+    const rungs = Math.max(8, Math.round(h / 0.10));
+    for (let i = 0; i <= rungs; i++) {
+      bx(g, 0.006, 0.006, d - 0.03, x, i * h / rungs, 0, fm);
+    }
+  }
+  // staggered shelves (left bay 3 open shelves, right bay integrated sliding-door cabinet + 2 shelves)
+  const bayW = w / 2 - 0.02;
+  for (const y of [0.10, 0.48, 0.88]) {
+    bx(g, bayW, 0.018, d - 0.02, -w / 4, y, 0, wm, { r: 0.002 });
+  }
+  booksUpright(g, -w / 2 + 0.04, 0.118, 0, 7, R);
+  bookStack(g, -w * 0.34, 0.498, 0, 3, R); vase(g, -w * 0.14, 0.498, 0, 0.85, mat('#DCD4C6', 0.4), 0);
+  bowl(g, -w * 0.25, 0.898, 0, 0.085, mat('#3E4E42', 0.45));
+  // right bay sliding cabinet box + top shelf
+  bx(g, bayW, 0.38, d - 0.02, w / 4, 0.10, -0.005, wm, { r: 0.003 });
+  const cb = G(); cb.position.x = w / 4;
+  cabinetFronts(cb, bayW - 0.01, 0.36, d, 0.11, p.c1 || 'wood_oak', 2, 0, { kind: 'flat', knob: 'knob', z: d / 2 - 0.01 });
+  g.add(cb);
+  bx(g, bayW, 0.018, d - 0.02, w / 4, 0.82, 0, wm, { r: 0.002 });
+  booksUpright(g, 0.05, 0.838, 0, 6, R);
+  return g;
+}
+
+// ---- 19. Curved-end fluted bullnose TV console (180 x 42 x 48 cm) ----
+function tvCurvedFluted(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.48), lm = p.c2 === '#b8955c' ? BRASS : mat(p.c2 || '#202224', 0.35, 0.7);
+  const { w, d, h } = p, leg = 0.15, bh = h - leg, rad = d / 2;
+  // pill-shaped rounded top & bottom slabs
+  slab(g, w, d, 0.024, 0, h - 0.024, 0, m, rad - 0.01, 0.004);
+  slab(g, w, d, 0.024, 0, leg, 0, m, rad - 0.01, 0.004);
+  slab(g, w - 0.02, d - 0.02, bh - 0.044, 0, leg + 0.022, 0, m, rad - 0.02, 0.002);
+  // continuous vertical fluted slats wrapping the straight front AND both curved semicircular ends!
+  const flatW = Math.max(0.2, w - d), nf = Math.max(20, Math.round(flatW / 0.026));
+  for (let i = 0; i < nf; i++) {
+    const x = -flatW / 2 + (i + 0.5) * flatW / nf;
+    cy(g, 0.009, 0.009, bh - 0.048, x, leg + 0.024, d / 2 - 0.006, m, 8);
+  }
+  for (const s of [-1, 1]) {
+    const cx = s * (flatW / 2);
+    for (let i = 0; i < 14; i++) {
+      const a = -Math.PI / 2 + (i / 13) * Math.PI;
+      cy(g, 0.009, 0.009, bh - 0.048, cx + s * Math.cos(a) * (rad - 0.006), leg + 0.024, Math.sin(a) * (rad - 0.006), m, 8);
+    }
+    // slender arched metal sled legs under each curved end
+    for (const sz of [-1, 1]) cy(g, 0.012, 0.010, leg, cx, 0, sz * (rad * 0.58), lm, 12);
+    bx(g, 0.018, 0.014, rad * 1.16, cx, 0.014, 0, lm);
+  }
+  return g;
+}
+
+// ---- 20. Full Built-in TV Media Wall Unit (260 x 42 x 220 cm) ----
+function tvMediaWall(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_walnut', 0.48), accM = woodOr(p.c2 || '#EAE6DE', 0.52);
+  const { w, d, h } = p, R = rng(strHash((p.id || 'mw') + 'w'));
+  const lowH = 0.44, towerW = Math.min(0.54, w * 0.22), midW = w - 2 * towerW, bridgeY = h - 0.42;
+  // full-width low media console base
+  bx(g, w, lowH - 0.05, d - 0.02, 0, 0.05, -0.01, accM, { r: 0.004 });
+  cabinetFronts(g, w - 0.02, lowH - 0.08, d, 0.065, p.c2 || '#EAE6DE', 4, 0, { kind: 'flat', knob: 'none', z: d / 2 - 0.01 });
+  // subtle vertical acoustic wood back panel behind the TV alcove
+  bx(g, midW, bridgeY - lowH, 0.018, 0, lowH, -d / 2 + 0.012, m);
+  const slats = Math.max(18, Math.round(midW / 0.045));
+  for (let i = 0; i < slats; i++) {
+    bx(g, 0.022, bridgeY - lowH, 0.018, -midW / 2 + (i + 0.5) * midW / slats, lowH, -d / 2 + 0.024, m);
+  }
+  // integrated wall-mounted flat TV in the center alcove
+  const tvW = Math.min(1.24, midW - 0.24), tvH = tvW * 0.57;
+  bx(g, tvW, tvH, 0.022, 0, lowH + 0.24, -d / 2 + 0.048, mat('#101215', 0.25, 0.3), { r: 0.006 });
+  bx(g, tvW - 0.02, tvH - 0.02, 0.004, 0, lowH + 0.25, -d / 2 + 0.060, new THREE.MeshPhysicalMaterial({ color: '#06080b', roughness: 0.06, clearcoat: 1 }));
+  // flanking left & right tall display bookcase towers
+  for (const s of [-1, 1]) {
+    const tx = s * (w / 2 - towerW / 2);
+    bx(g, towerW, h - lowH, 0.014, tx, lowH, -d / 2 + 0.008, m);
+    for (const ss of [-1, 1]) bx(g, 0.022, h - lowH, d - 0.04, tx + ss * (towerW / 2 - 0.011), lowH, -0.02, m);
+    for (let i = 1; i <= 4; i++) {
+      const sy = lowH + i * ((h - lowH) / 5);
+      bx(g, towerW - 0.04, 0.02, d - 0.06, tx, sy, -0.02, m);
+      if (i % 2 === 1) booksUpright(g, tx - towerW / 2 + 0.04, sy + 0.02, -0.02, 5, R);
+      else vase(g, tx, sy + 0.02, -0.02, 0.85, mat('#E5DFD3', 0.4), i % 3);
+    }
+  }
+  // top bridge cabinet + warm alcove LED wash
+  bx(g, w, h - bridgeY, d - 0.04, 0, bridgeY, -0.02, accM, { r: 0.003 });
+  cabinetFronts(g, midW - 0.02, h - bridgeY - 0.02, d - 0.02, bridgeY + 0.01, p.c2 || '#EAE6DE', 2, 0, { kind: 'flat', knob: 'none', z: d / 2 - 0.028 });
+  if (LAMPS_ON.v) bx(g, midW - 0.08, 0.006, 0.014, 0, bridgeY - 0.005, -d / 2 + 0.08, ledMat());
+  return g;
+}
+
+// ---- 21. Arched over-sofa floor lamp (140 x 38 x 205 cm) ----
+function lampArc(p) {
+  const g = G(), baseM = woodOr(p.c2 || 'marble_white', 0.25), stemM = p.c1 === '#b8955c' ? BRASS : CHROME;
+  const { w, h } = p, xBase = -w * 0.40, xHead = w * 0.40;
+  // heavy marble cylindrical counterweight base
+  cy(g, 0.17, 0.17, 0.28, xBase, 0, 0, baseM, 32);
+  // dramatic sweeping parabolic metal arc
+  const pts = [];
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const x = xBase + (xHead - xBase) * Math.pow(t, 0.85);
+    const y = 0.26 + Math.sin(t * Math.PI * 0.72) * (h - 0.26);
+    pts.push([x, y, 0]);
+  }
+  tube(g, pts, 0.012, stemM, 40);
+  // spun-metal dome shade hanging over sofa/table
+  const endY = pts[pts.length - 1][1];
+  const dome = new THREE.Mesh(lathe([[0.015, 0.19], [0.09, 0.17], [0.16, 0.09], [0.18, 0], [0.174, 0]], 36), stemM);
+  dome.position.set(xHead, endY - 0.20, 0); g.add(dome);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffdc9e', emissiveIntensity: 2.2 }) : OPAL);
+  bulb.position.set(xHead, endY - 0.16, 0); g.add(bulb);
+  return g;
+}
+
+// ---- 22. Danish 3-tier layered PH-style dining pendant (Ø50 cm) ----
+function pendantLayered(p) {
+  const g = G(), m = mat(p.c1 || '#F2EFE8', 0.32, 0.15), cm = mat(p.c2 || '#222222', 0.5);
+  const { w, h } = p, r = w / 2, sh = 0.26;
+  cy(g, 0.003, 0.003, Math.max(0.05, h - sh), 0, sh, 0, cm, 8);
+  g.add(new THREE.Mesh(lathe([[0, h], [0.055, h], [0.055, h - 0.02], [0, h - 0.025]], 20), cm));
+  // 3 iconic concentric overlapping Danish shades + warm inner diffuser
+  const tiers = [
+    [[0.02, sh], [r * 0.45, sh - 0.02], [r * 0.92, sh * 0.52], [r, sh * 0.40], [r * 0.98, sh * 0.39]],
+    [[r * 0.20, sh * 0.56], [r * 0.58, sh * 0.44], [r * 0.72, sh * 0.20], [r * 0.70, sh * 0.19]],
+    [[r * 0.14, sh * 0.28], [r * 0.36, sh * 0.22], [r * 0.44, 0.04], [r * 0.42, 0.03]],
+  ];
+  const m2 = m.clone(); m2.side = THREE.DoubleSide;
+  for (const pts of tiers) g.add(new THREE.Mesh(lathe(pts, 44), m2));
+  const glowBall = new THREE.Mesh(new THREE.SphereGeometry(r * 0.24, 20, 14), LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff7e5', emissive: '#ffd28e', emissiveIntensity: 2.0 }) : OPAL);
+  glowBall.position.y = sh * 0.22; g.add(glowBall);
+  return g;
+}
+
+// ---- 23. Linear 3-globe dining bar chandelier (120 x 24 x 85 cm) ----
+function pendantLinear(p) {
+  const g = G(), bm = p.c1 === '#b8955c' ? BRASS : mat(p.c1 || '#1f2124', 0.32, 0.75);
+  const { w, h } = p, barY = 0.22;
+  // ceiling canopy + twin drop rods + sleek horizontal bar
+  bx(g, w * 0.52, 0.025, 0.06, 0, h - 0.025, 0, bm, { r: 0.005 });
+  for (const s of [-1, 1]) cy(g, 0.005, 0.005, h - barY, s * (w * 0.24), barY, 0, bm, 10);
+  const bar = cy(g, 0.011, 0.011, w - 0.08, 0, 0, 0, bm, 14);
+  bar.rotation.z = Math.PI / 2; bar.position.y = barY;
+  // 3 glowing opal glass globes along the dining table length
+  const glM = LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff9ed', emissive: '#ffd898', emissiveIntensity: 1.5, roughness: 0.2 }) : OPAL;
+  for (const x of [-w * 0.36, 0, w * 0.36]) {
+    cy(g, 0.022, 0.022, 0.05, x, barY - 0.04, 0, bm, 16);
+    const sph = new THREE.Mesh(new THREE.SphereGeometry(0.105, 28, 20), glM);
+    sph.position.set(x, barY - 0.125, 0); g.add(sph);
+  }
+  return g;
+}
+
+// ---- 24. Potted indoor olive / fiddle-leaf tree (65 x 65 x 165 cm) ----
+function plantOlive(p) {
+  const g = G(), potM = woodOr(p.c2 || 'ceramic_speckle', 0.65), leafM = mat(p.c1 || '#5A7254', 0.82);
+  const leafDark = mat(tone(p.c1 || '#5A7254', -0.18), 0.85), trunkM = mat('#6C543E', 0.88);
+  const { w, h } = p, potH = 0.36, potR = 0.17;
+  // textured ceramic planter + dark soil disc
+  const pot = lathe([[0, 0], [potR * 0.72, 0], [potR, potH * 0.55], [potR * 0.94, potH], [potR * 0.86, potH], [potR * 0.84, potH - 0.03], [0, potH - 0.03]], 32);
+  g.add(new THREE.Mesh(pot, potM));
+  cy(g, potR * 0.83, potR * 0.83, 0.02, 0, potH - 0.035, 0, mat('#33281E', 0.95), 24);
+  // organic curved main stem + 3 secondary branches
+  const topY = h - 0.24;
+  tube(g, [[0, potH - 0.02, 0], [0.02, potH + 0.35, -0.01], [-0.01, topY - 0.22, 0.02]], 0.019, trunkM, 16);
+  const branches = [
+    [[0.01, topY - 0.42, 0], [0.16, topY - 0.16, 0.08], [0.22, topY + 0.02, 0.12]],
+    [[-0.01, topY - 0.38, 0.01], [-0.15, topY - 0.12, 0.06], [-0.21, topY + 0.06, -0.08]],
+    [[0, topY - 0.28, -0.01], [0.04, topY - 0.05, -0.15], [-0.04, topY + 0.14, -0.12]],
+  ];
+  for (const pts of branches) tube(g, pts, 0.010, trunkM, 10);
+  // layered organic canopy clusters
+  const R = rng(strHash((p.id || 'pl') + 'ol'));
+  const clusters = [
+    [0, topY + 0.12, 0, 0.18], [0.19, topY + 0.02, 0.11, 0.16], [-0.19, topY + 0.06, -0.06, 0.16],
+    [0.06, topY + 0.04, -0.16, 0.15], [-0.10, topY - 0.08, 0.14, 0.14], [0.14, topY - 0.14, -0.08, 0.13],
+    [-0.06, topY + 0.20, 0.04, 0.13], [0.10, topY + 0.16, -0.02, 0.12],
+  ];
+  for (let i = 0; i < clusters.length; i++) {
+    const [cx, cyy, cz, cr] = clusters[i];
+    blob(g, cr * (w / 0.65), cx, cyy, cz, i % 2 ? leafM : leafDark, 1.15, 0.82 + R() * 0.2, 1.1);
+  }
+  return g;
+}
+
+// ---- 25. Leaning full-length arch floor mirror (75 x 5 x 185 cm) ----
+function mirrorArch(p) {
+  const g = G(), fm = p.c1 === '#b8955c' ? BRASS : mat(p.c1 || '#1f2124', 0.32, 0.72), { w, h } = p;
+  const rad = w / 2, sh = h - rad, fw = 0.024;
+  const mkArch = (W, H, r) => {
+    const s = new THREE.Shape();
+    s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0); s.lineTo(W / 2, H);
+    s.absarc(0, H, r, 0, Math.PI, false); s.closePath();
+    return s;
+  };
+  const outer = mkArch(w, sh, rad);
+  const frameGeo = new THREE.ExtrudeGeometry(outer, { depth: 0.028, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 40 });
+  const frame = new THREE.Mesh(frameGeo, fm); frame.position.z = -0.014; g.add(frame);
+  const glass = new THREE.Mesh(new THREE.ShapeGeometry(mkArch(w - 2 * fw, sh, rad - fw), 40), MIRROR);
+  glass.position.z = 0.016; g.add(glass);
+  return g;
+}
+
+// =========================================================================
+// REGISTER ALL 25 DISTINCT SCULPTURAL & NORWEGIAN SHAPES
+// =========================================================================
+// Sofas & Lounge
+def('sofa_cloud', {
+  name: 'Curved bouclé cloud sofa', brand: 'Studio', cat: 'Living', sub: 'Sofas', tags: ['curved', 'boucle'],
+  w: 2.35, d: 1.04, h: 0.74, c1: '#EAE4D8', c3: '#C8B8A2',
+  colors: [['c1', C.fab], ['c3', C.pil]], wallSnap: true, build: sofaCloud,
+});
+def('sofa_u', {
+  name: 'U-shaped family sectional', brand: 'Studio', cat: 'Living', sub: 'Sofas', tags: ['chaise'],
+  w: 3.20, d: 1.58, h: 0.80, c1: '#CFC8BC', c2: '#202224', c3: '#8C7A66',
+  colors: [['c1', C.fab], ['c3', C.pil], ['c2', C.legs]], wallSnap: true, build: sofaU,
+});
+def('sofa_daybed', {
+  name: 'Nordic oak-frame daybed', brand: 'Studio', cat: 'Living', sub: 'Sofas', rooms: ['Living', 'Bedroom'], tags: ['nordic'],
+  w: 2.00, d: 0.85, h: 0.76, c1: '#DDD6C9', c2: 'wood_oak', c3: '#8A7B69',
+  colors: [['c1', C.fab], ['c2', C.frame, 'm'], ['c3', 'Bolsters']], wallSnap: true, build: sofaDaybed,
+});
+def('ikea_poang', {
+  name: 'IKEA POÄNG bentwood chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs', rooms: ['Living', 'Bedroom'], tags: ['curved', 'nordic'],
+  url: 'https://www.ikea.com/no/no/cat/poaeng-serien-07472/',
+  w: 0.68, d: 0.82, h: 1.00, c1: '#E3DDD2', c2: 'wood_beech',
+  colors: [['c1', C.fab], ['c2', C.frame, 'm']], build: chairPoang,
+});
+def('chair_boucle_swivel', {
+  name: 'Round bouclé swivel chair', brand: 'Studio', cat: 'Living', sub: 'Armchairs', rooms: ['Living', 'Bedroom'], tags: ['curved', 'round', 'boucle'],
+  w: 0.95, d: 0.92, h: 0.76, c1: '#ECE6DA', c2: 'wood_oak', c3: '#B77457',
+  colors: [['c1', C.fab], ['c2', 'Base', 'm'], ['c3', C.pil]], build: chairBoucleSwivel,
+});
+
+// Dining Tables & Chairs
+def('table_fluted_round', {
+  name: 'Fluted pillar table Ø120', brand: 'Studio', cat: 'Dining', sub: 'Dining tables', tags: ['round', 'fluted', 'nordic'],
+  w: 1.20, d: 1.20, h: 0.75, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: tableFlutedRound,
+});
+def('table_oval_twin', {
+  name: 'Oval twin-pillar table 200', brand: 'Studio', cat: 'Dining', sub: 'Dining tables', tags: ['round', 'curved', 'fluted'],
+  w: 2.00, d: 1.00, h: 0.75, c1: 'wood_walnut',
+  colors: [['c1', C.main, 'm']], build: tableOvalTwin,
+});
+def('ikea_skogsta', {
+  name: 'IKEA SKOGSTA X-trestle table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables', tags: ['nordic', 'industrial'],
+  url: 'https://www.ikea.com/no/no/p/skogsta-spisebord-akasie-70419264/',
+  w: 1.60, d: 0.81, h: 0.74, c1: 'wood_honey',
+  colors: [['c1', C.main, 'm']], build: tableTrestleX,
+});
+def('table_tulip', {
+  name: 'Tulip oval marble table', brand: 'Studio', cat: 'Dining', sub: 'Dining tables', tags: ['round', 'curved'],
+  w: 1.60, d: 0.95, h: 0.74, c1: 'marble_white', c2: '#F4F3EF',
+  colors: [['c1', C.top, 'm'], ['c2', 'Pedestal']], build: tableTulip,
+});
+def('chair_wishbone', {
+  name: 'Wishbone Y-back chair', brand: 'Studio', cat: 'Dining', sub: 'Chairs & benches', tags: ['nordic', 'curved'],
+  w: 0.55, d: 0.51, h: 0.76, c1: 'wood_oak', c2: '#D9C9A8',
+  colors: [['c1', C.frame, 'm'], ['c2', C.seat]], build: chairWishbone,
+});
+def('chair_cantilever', {
+  name: 'Cantilever leather chair', brand: 'Studio', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Bedroom'], tags: ['industrial', 'curved'],
+  w: 0.50, d: 0.56, h: 0.82, c1: '#8A5634', c2: '#dfe3e6',
+  colors: [['c1', 'Leather'], ['c2', C.frame]], build: chairCantilever,
+});
+def('chair_boucle_dining', {
+  name: 'Curved bouclé dining chair', brand: 'Studio', cat: 'Dining', sub: 'Chairs & benches', tags: ['curved', 'boucle'],
+  w: 0.56, d: 0.54, h: 0.78, c1: '#EAE4D8', c2: 'wood_oak',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm']], build: chairBoucleDining,
+});
+
+// Coffee Tables
+def('coffee_nesting', {
+  name: 'Nesting twin round tables', brand: 'Studio', cat: 'Living', sub: 'Coffee & side tables', tags: ['round', 'curved', 'nordic'],
+  w: 1.15, d: 0.78, h: 0.45, c1: 'wood_oak', c2: 'travertine',
+  colors: [['c1', 'Tall top', 'm'], ['c2', 'Low top', 'm']], build: coffeeNesting,
+});
+def('coffee_pebble', {
+  name: 'Organic pebble coffee table', brand: 'Studio', cat: 'Living', sub: 'Coffee & side tables', tags: ['curved', 'round', 'nordic'],
+  w: 1.25, d: 0.82, h: 0.36, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: coffeePebble,
+});
+def('coffee_glass_brass', {
+  name: 'Glass & brass coffee table', brand: 'Studio', cat: 'Living', sub: 'Coffee & side tables', tags: ['glass', 'industrial'],
+  w: 1.20, d: 0.65, h: 0.42, c1: '#b8955c', c2: 'marble_white',
+  colors: [['c1', C.frame], ['c2', 'Lower shelf', 'm']], build: coffeeGlassFrame,
+});
+
+// Bookshelves, Vitrines & TV Media
+def('vitrine_arch', {
+  name: 'Arched glass display cabinet', brand: 'Studio', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['curved', 'glass', 'fluted'],
+  w: 0.95, d: 0.40, h: 2.05, c1: 'wood_oak',
+  colors: [['c1', C.body, 'm']], wallSnap: true, build: vitrineArch,
+});
+def('ikea_milsbo', {
+  name: 'IKEA MILSBO metal glass vitrine', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'], tags: ['glass', 'industrial'],
+  url: 'https://www.ikea.com/no/no/p/milsbo-vitrineskap-antrasitt-30396448/',
+  w: 0.73, d: 0.42, h: 1.75, c1: '#202224',
+  colors: [['c1', C.frame]], wallSnap: true, build: vitrineMilsbo,
+});
+def('shelf_string', {
+  name: 'Nordic String wall shelving', brand: 'Studio', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'], tags: ['wall', 'nordic'],
+  w: 1.20, d: 0.30, h: 1.15, y: 0.90, c1: 'wood_oak', c2: '#202224',
+  colors: [['c1', 'Shelves', 'm'], ['c2', 'Wire frame']], wallSnap: true, build: shelfString,
+});
+def('tv_curved_fluted', {
+  name: 'Curved-end fluted TV console', brand: 'Studio', cat: 'Living', sub: 'TV & media', tags: ['curved', 'fluted', 'nordic'],
+  w: 1.80, d: 0.42, h: 0.48, c1: 'wood_oak', c2: '#b8955c',
+  colors: [['c1', C.body, 'm'], ['c2', C.legs]], wallSnap: true, build: tvCurvedFluted,
+});
+def('tv_media_wall', {
+  name: 'Built-in TV media wall 260', brand: 'Studio', cat: 'Living', sub: 'TV & media', rooms: ['Living'], tags: ['wall', 'fluted'],
+  w: 2.60, d: 0.42, h: 2.20, c1: 'wood_walnut', c2: '#EAE6DE',
+  colors: [['c1', 'Wood shelving', 'm'], ['c2', 'Cabinets', 'm']], wallSnap: true, build: tvMediaWall,
+});
+
+// Sculptural Lighting, Plants & Mirrors
+def('lamp_arc', {
+  name: 'Arched over-sofa floor lamp', brand: 'Studio', cat: 'Living', sub: 'Lighting', rooms: ['Living', 'Dining', 'Decor'], tags: ['curved'],
+  w: 1.40, d: 0.38, h: 2.05, lamp: true, c1: '#b8955c', c2: 'marble_white',
+  colors: [['c1', 'Arc & shade'], ['c2', 'Marble base', 'm']], build: lampArc,
+});
+def('pendant_layered', {
+  name: 'Danish layered pendant Ø50', brand: 'Studio', cat: 'Dining', sub: 'Lighting', rooms: ['Dining', 'Living', 'Decor'], tags: ['round', 'curved', 'nordic'],
+  w: 0.50, d: 0.50, h: 0.85, hang: true, lamp: true, c1: '#F2EFE8', c2: '#222222',
+  colors: [['c1', 'Shade'], ['c2', 'Cord']],
+  params: [{ k: 'h', label: 'Drop from ceiling', type: 'len', min: 0.4, max: 1.5 }],
+  build: pendantLayered,
+});
+def('pendant_linear', {
+  name: 'Linear 3-globe dining bar', brand: 'Studio', cat: 'Dining', sub: 'Lighting', rooms: ['Dining', 'Kitchen', 'Decor'], tags: ['industrial', 'glass'],
+  w: 1.20, d: 0.24, h: 0.85, hang: true, lamp: true, c1: '#b8955c',
+  colors: [['c1', 'Bar finish']],
+  params: [{ k: 'h', label: 'Drop from ceiling', type: 'len', min: 0.4, max: 1.5 }],
+  build: pendantLinear,
+});
+def('plant_olive', {
+  name: 'Potted indoor olive tree', brand: 'Studio', cat: 'Decor', sub: 'Plants & decor', rooms: ['Living', 'Dining', 'Bedroom', 'Decor', 'Outdoor'], tags: ['nordic', 'round'],
+  w: 0.65, d: 0.65, h: 1.65, c1: '#5A7254', c2: 'ceramic_speckle',
+  colors: [['c1', 'Foliage'], ['c2', 'Planter', 'm']], build: plantOlive,
+});
+def('mirror_arch', {
+  name: 'Leaning arch floor mirror', brand: 'Studio', cat: 'Decor', sub: 'Wall & mirrors', rooms: ['Decor', 'Bedroom', 'Living', 'Dining'], tags: ['curved', 'glass'],
+  w: 0.75, d: 0.05, h: 1.85, c1: '#b8955c',
+  colors: [['c1', C.frame]], wallSnap: true, build: mirrorArch,
 });
 
 // ---------- default state: Mor Smes veg 11C as surveyed (Anticimex sketch + photos) ----------
@@ -4961,7 +5986,9 @@ function startPlacing(type) {
   groups.helpers.add(ghost);
   const c = floorHit({ clientX: canvas.getBoundingClientRect().left + canvas.clientWidth / 2, clientY: canvas.getBoundingClientRect().top + canvas.clientHeight / 2 }, 0);
   if (c) { it.x = c[0]; it.z = c[1]; ghost.position.set(it.x, itemY(it), it.z); }
-  syncGhostLabel(); renderHint(); markDirty(); if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
+  syncGhostLabel(); renderHint(); markDirty();
+  if (typeof setFurnWide === 'function') setFurnWide(false);
+  if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
   toast(`Click floor to place ${d.name} · R to rotate`);
 }
 function newItem(type, x, z) {
@@ -6098,83 +7125,112 @@ function renderHint() {
 }
 
 // ---------- left panel ----------
-let curTab = 'rooms', furnCat = 'All', furnSub = 'All', furnBrand = 'All', furnQ = '', furnContext = '';
+let curTab = 'rooms', furnCat = 'All', furnSub = 'All', furnBrand = 'All', furnTag = 'All', furnSize = 'All', furnSort = 'featured', furnQ = '', furnContext = '';
+let furnFilterOpen = false, furnWide = false;
 try { curTab = localStorage.getItem('msv11c.tab') || 'rooms'; } catch { }
+function setFurnWide(on) {
+  furnWide = !!on && curTab === 'furnish';
+  $('#left')?.classList.toggle('wide', furnWide);
+  const wb = $('#furnWideBtn');
+  if (wb) { wb.classList.toggle('on', furnWide); wb.setAttribute('aria-pressed', String(furnWide)); }
+}
 function openTab(tab) {
   curTab = tab;
   try { localStorage.setItem('msv11c.tab', curTab); } catch { }
+  if (curTab !== 'furnish') setFurnWide(false);
   renderLeft();
 }
 const SUB_ORDER = [
   'Sofas', 'Armchairs', 'TV & media', 'Bookshelves', 'Coffee & side tables',
-  'Dining tables', 'Chairs & benches', 'Sideboards & vitrines',
+  'Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Plants & decor',
   'Rugs & textiles', 'Lighting', 'Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office',
   'Cabinets & islands', 'Wall cabinets', 'Appliances', 'Backsplash',
   'Vanity & storage', 'Shower & tub', 'Seating', 'Tables & grill',
   'Wall & mirrors', 'Hallway', 'Fixtures', 'Architectural',
 ];
 const ROOM_SUB_ORDER = {
-  Dining: ['Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Lighting', 'Rugs & textiles', 'Bookshelves', 'Wall & mirrors', 'Fixtures'],
-  Bedroom: ['Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office', 'Bookshelves', 'Sofas', 'Rugs & textiles', 'Lighting', 'Wall & mirrors', 'Fixtures'],
-  Decor: ['Hallway', 'Lighting', 'Wall & mirrors', 'Chairs & benches', 'Wardrobes'],
+  Living: ['Sofas', 'Armchairs', 'TV & media', 'Bookshelves', 'Coffee & side tables', 'Sideboards & vitrines', 'Plants & decor', 'Rugs & textiles', 'Lighting', 'Wall & mirrors', 'Fixtures'],
+  Dining: ['Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Lighting', 'Plants & decor', 'Rugs & textiles', 'Bookshelves', 'Wall & mirrors', 'Fixtures'],
+  Bedroom: ['Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office', 'Bookshelves', 'Sofas', 'Armchairs', 'Plants & decor', 'Rugs & textiles', 'Lighting', 'Wall & mirrors', 'Fixtures'],
+  Decor: ['Plants & decor', 'Wall & mirrors', 'Hallway', 'Lighting', 'Chairs & benches', 'Wardrobes'],
 };
 function subOrderFor(cat) { return ROOM_SUB_ORDER[cat] || SUB_ORDER; }
+const TAG_LABELS = {
+  curved: 'Curved / Organic',
+  round: 'Round / Oval',
+  chaise: 'Chaise / L-shape',
+  fluted: 'Fluted / Slatted',
+  glass: 'Glass / Vitrine',
+  extendable: 'Extendable',
+  boucle: 'Bouclé / Plush',
+  nordic: 'Nordic wood',
+  industrial: 'Metal / Industrial',
+  wall: 'Wall / Floating',
+};
+const TAG_ORDER = Object.keys(TAG_LABELS);
 const STD_META = {
-  sofa: ['Sofas'], sofa2: ['Sofas'], sofa_l: ['Sofas'],
-  armchair: ['Armchairs'], footstool: ['Armchairs'], pouf: ['Armchairs'],
-  coffee: ['Coffee & side tables'], coffee_round: ['Coffee & side tables'], coffee_block: ['Coffee & side tables'], side_drum: ['Coffee & side tables'],
-  tvbench: ['TV & media'], tv: ['TV & media'],
-  bookshelf: ['Bookshelves', ['Living', 'Bedroom']], display: ['Bookshelves', ['Living', 'Dining']],
-  sideboard: ['Sideboards & vitrines', ['Dining', 'Living']], sideboard_fluted: ['Sideboards & vitrines', ['Dining', 'Living']],
-  rug: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], rug_round: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], curtain: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']],
-  floorlamp: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']], sconce: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']],
-  pendant: ['Lighting', ['Dining', 'Living', 'Decor']], petal: ['Lighting', ['Dining', 'Living', 'Decor']], track: ['Lighting', ['Dining', 'Kitchen', 'Decor']],
-  tablelamp: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], lamp_ceramic: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], spots: ['Lighting', ['Decor', 'Kitchen', 'Dining', 'Bath']],
+  sofa: ['Sofas', null, ['nordic']], sofa2: ['Sofas', null, ['nordic']], sofa_l: ['Sofas', null, ['chaise']],
+  armchair: ['Armchairs', null, ['nordic']], footstool: ['Armchairs'], pouf: ['Armchairs', null, ['round']],
+  coffee: ['Coffee & side tables', null, ['nordic']], coffee_round: ['Coffee & side tables', null, ['round']], coffee_block: ['Coffee & side tables'], side_drum: ['Coffee & side tables', null, ['round']],
+  tvbench: ['TV & media'], tv: ['TV & media', null, ['wall']],
+  bookshelf: ['Bookshelves', ['Living', 'Bedroom']], display: ['Bookshelves', ['Living', 'Dining'], ['glass']],
+  sideboard: ['Sideboards & vitrines', ['Dining', 'Living'], ['nordic']], sideboard_fluted: ['Sideboards & vitrines', ['Dining', 'Living'], ['fluted']],
+  rug: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], rug_round: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom'], ['round']], curtain: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']],
+  floorlamp: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']], sconce: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor'], ['wall']],
+  pendant: ['Lighting', ['Dining', 'Living', 'Decor'], ['round']], petal: ['Lighting', ['Dining', 'Living', 'Decor'], ['curved']], track: ['Lighting', ['Dining', 'Kitchen', 'Decor'], ['industrial']],
+  tablelamp: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], lamp_ceramic: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom'], ['round']], spots: ['Lighting', ['Decor', 'Kitchen', 'Dining', 'Bath']],
   radiator: ['Fixtures', ['Living', 'Dining', 'Bedroom']],
-  dining: ['Dining tables'], dining_round: ['Dining tables'],
-  chair: ['Chairs & benches'], chair_uph: ['Chairs & benches'], stool: ['Chairs & benches', ['Dining', 'Kitchen']], bench: ['Chairs & benches', ['Dining', 'Decor']],
+  dining: ['Dining tables', null, ['nordic']], dining_round: ['Dining tables', null, ['round']],
+  chair: ['Chairs & benches', null, ['nordic']], chair_uph: ['Chairs & benches', null, ['curved']], stool: ['Chairs & benches', ['Dining', 'Kitchen'], ['round']], bench: ['Chairs & benches', ['Dining', 'Decor'], ['nordic']],
   bed_double: ['Beds'], bed_single: ['Beds'],
   wardrobe: ['Wardrobes', ['Bedroom', 'Decor']], closet: ['Wardrobes', ['Bedroom', 'Decor']],
   dresser: ['Dressers & nightstands'], nightstand: ['Dressers & nightstands'],
   desk: ['Desks & office'], office_chair: ['Desks & office'],
   base: ['Cabinets & islands'], sink: ['Cabinets & islands'], counter_open: ['Cabinets & islands'], island: ['Cabinets & islands'], tall_cab: ['Cabinets & islands'],
-  upper: ['Wall cabinets'], upper_open: ['Wall cabinets'], spice: ['Wall cabinets'],
+  upper: ['Wall cabinets', null, ['wall']], upper_open: ['Wall cabinets', null, ['wall']], spice: ['Wall cabinets', null, ['wall']],
   oven: ['Appliances'], dishwasher: ['Appliances'], fridge: ['Appliances'], hood: ['Appliances'],
-  backsplash: ['Backsplash'],
-  vanity: ['Vanity & storage'], tall_bath: ['Vanity & storage'], mirror_led: ['Vanity & storage'],
-  shower: ['Shower & tub'], bathtub: ['Shower & tub'],
-  toilet: ['Fixtures'], washer: ['Fixtures'], towel: ['Fixtures'],
-  lounger: ['Seating'], grill: ['Tables & grill'], side_table: ['Tables & grill'],
-  art: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom']], shelf: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom']], mirror: ['Wall & mirrors', ['Decor', 'Bedroom', 'Living']],
+  backsplash: ['Backsplash', null, ['wall']],
+  vanity: ['Vanity & storage'], tall_bath: ['Vanity & storage', null, ['wall']], mirror_led: ['Vanity & storage', null, ['wall', 'glass']],
+  shower: ['Shower & tub', null, ['glass']], bathtub: ['Shower & tub'],
+  toilet: ['Fixtures'], washer: ['Fixtures'], towel: ['Fixtures', null, ['wall']],
+  lounger: ['Seating'], grill: ['Tables & grill'], side_table: ['Tables & grill', null, ['round']],
+  art: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom'], ['wall']], shelf: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom'], ['wall']], mirror: ['Wall & mirrors', ['Decor', 'Bedroom', 'Living'], ['wall', 'glass']],
   box: ['Architectural'], column: ['Architectural'],
 };
 const itemSub = d => d.sub || STD_META[d.type]?.[0] || d.cat;
 const itemRooms = d => d.rooms || STD_META[d.type]?.[1] || [d.cat];
+const itemTags = d => d.tags || STD_META[d.type]?.[2] || [];
 const shortItemName = d => d.brand && d.name.startsWith(d.brand + ' ') ? d.name.slice(d.brand.length + 1) : d.name;
 
 const ROOM_TO_CAT = { r_living: 'Living', r_dining: 'Dining', r_kitchen: 'Kitchen', r_bed1: 'Bedroom', r_bed2: 'Bedroom', r_bath: 'Bath', r_entry: 'Decor', balcony: 'Outdoor' };
 function furnishForRoom(roomId) {
   const r = roomId === 'balcony' ? { name: 'Balkong' } : findRoom(roomId);
   furnCat = ROOM_TO_CAT[roomId] || 'All';
-  furnSub = 'All';
-  furnBrand = 'All';
-  furnQ = '';
-  furnContext = r ? `Showing ${furnCat} pieces for ${r.name}` : '';
+  furnSub = 'All'; furnBrand = 'All'; furnTag = 'All'; furnSize = 'All'; furnQ = '';
+  furnContext = r ? `${r.name} · ${furnCat}` : '';
   openTab('furnish');
   if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open');
 }
 function swapItemCategory(it) {
   const d = CAT[it.type]; if (!d) return;
-  furnCat = d.cat; furnSub = itemSub(d); furnBrand = 'All'; furnQ = '';
-  furnContext = `Swap ${shortItemName(d)} (${furnSub})`;
+  furnCat = d.cat; furnSub = itemSub(d); furnBrand = 'All'; furnTag = 'All'; furnSize = 'All'; furnQ = '';
+  furnContext = `Swap ${shortItemName(d)}`;
   openTab('furnish');
   if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open');
   toast(`Browsing ${furnSub} — click a piece to place, then remove the old one`);
 }
 function renderLeft() {
+  const rS = $('#roomStrip')?.scrollLeft || 0, sS = $('#subStrip')?.scrollLeft || 0;
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === curTab));
-  const el = $('#leftBody'); el.innerHTML = ({ rooms: roomsTab, furnish: furnishTab, build: buildTab, listing: listingTab }[curTab])();
+  const el = $('#leftBody');
+  el.classList.toggle('furn-mode', curTab === 'furnish');
+  el.innerHTML = ({ rooms: roomsTab, furnish: furnishTab, build: buildTab, listing: listingTab }[curTab])();
   ({ rooms: wireRooms, furnish: wireFurnish, build: wireBuild, listing: wireListing }[curTab])(el);
+  if (curTab === 'furnish') {
+    const rs = $('#roomStrip', el), ss = $('#subStrip', el);
+    if (rs) { rs.scrollLeft = rS; rs.querySelector('button.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+    if (ss) { ss.scrollLeft = sS; ss.querySelector('button.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+  }
 }
 function renderLeftLight() { if (curTab === 'rooms') renderLeft(); }
 $$('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
@@ -6183,7 +7239,7 @@ function roomsTab() {
   return `<p class="room-intro">Click any room to change floors, paint or try a 1-click palette. Double-click to walk inside.</p>
     <div class="sec"><h4>Rooms</h4><div class="list">${fs.map(f => `<button class="li${view.sel?.kind === 'room' && view.sel.id === f.room.id ? ' on' : ''}" data-room="${f.room.id}"><span class="chip" style="${swatchCss(f.room.floor)}"></span><span class="nm">${esc(f.room.name)}</span><span class="val">${fmtA(f.face.innerArea)}</span></button>`).join('')}
     <button class="li${view.sel?.kind === 'balcony' ? ' on' : ''}" data-balc="1"><span class="chip" style="${swatchCss(state.settings.balconyFloor)}"></span><span class="nm">Balkong</span><span class="val">7.9 m²</span></button></div></div>
-    <button class="btn primary" id="roomsToFurnish" style="justify-content:center;padding:8px 10px">🛋 Browse IKEA &amp; JYSK furniture →</button>`;
+    <button class="btn primary" id="roomsToFurnish" style="justify-content:center;padding:8px 10px">🛋 Browse IKEA, JYSK &amp; Studio furniture →</button>`;
 }
 function wireRooms(el) {
   $$('[data-room]', el).forEach(b => { b.onclick = () => { select({ kind: 'room', id: b.dataset.room }); frameRoom(b.dataset.room); }; b.ondblclick = () => goToRoom(b.dataset.room); });
@@ -6198,66 +7254,151 @@ function furnishTab() {
     .replace(/garderobe/g, 'wardrobe').replace(/bokhylle/g, 'bookcase').replace(/hylle/g, 'shelf')
     .replace(/tv[- ]?benk|mediabenk/g, 'tv bench').replace(/vitrineskap/g, 'vitrine')
     .replace(/spisestol/g, 'dining chair').replace(/benk/g, 'bench').replace(/taklampe|lampe/g, 'lamp')
-    .replace(/teppe/g, 'rug').replace(/seng/g, 'bed').replace(/skrivebord/g, 'desk');
+    .replace(/teppe/g, 'rug').replace(/seng/g, 'bed').replace(/skrivebord/g, 'desk')
+    .replace(/plante|tre/g, 'olive tree').replace(/speil/g, 'mirror').replace(/rund|oval/g, 'round')
+    .replace(/buet|kurvet/g, 'curved').replace(/spile/g, 'fluted');
   const brandMatch = d => furnBrand === 'All' || (furnBrand === 'Standard' ? !d.brand : d.brand === furnBrand);
   const roomMatch = d => furnCat === 'All' || itemRooms(d).includes(furnCat);
+  const tagMatch = d => furnTag === 'All' || itemTags(d).includes(furnTag);
+  const sizeMatch = d => furnSize === 'All' || (furnSize === 'sm' ? d.w <= 1.2 : furnSize === 'md' ? d.w <= 1.8 : d.w > 1.8);
   const qMatch = d => {
     if (!q) return true;
-    const hay = `${d.name} ${d.brand || ''} ${d.cat} ${itemSub(d)} ${itemRooms(d).join(' ')}`.toLowerCase();
+    const hay = `${d.name} ${d.brand || ''} ${d.cat} ${itemSub(d)} ${itemRooms(d).join(' ')} ${itemTags(d).map(t => t + ' ' + (TAG_LABELS[t] || '')).join(' ')}`.toLowerCase();
     return hay.includes(q) || hay.includes(qNorm);
   };
-  const jyskN = allItems.filter(d => d.brand === 'JYSK').length, ikeaN = allItems.filter(d => d.brand === 'IKEA').length;
-  const inRoomBrand = allItems.filter(d => brandMatch(d) && roomMatch(d) && qMatch(d));
+  const jyskN = allItems.filter(d => d.brand === 'JYSK').length;
+  const ikeaN = allItems.filter(d => d.brand === 'IKEA').length;
+  const studioN = allItems.filter(d => d.brand === 'Studio').length;
+
+  const baseRoom = allItems.filter(d => brandMatch(d) && roomMatch(d) && tagMatch(d) && sizeMatch(d) && qMatch(d));
   const subCounts = new Map();
-  for (const d of inRoomBrand) { const s = itemSub(d); subCounts.set(s, (subCounts.get(s) || 0) + 1); }
+  for (const d of baseRoom) { const s = itemSub(d); subCounts.set(s, (subCounts.get(s) || 0) + 1); }
   const ord = subOrderFor(furnCat);
   const availSubs = [...subCounts.keys()].sort((a, b) => {
     const ia = ord.indexOf(a), ib = ord.indexOf(b);
     return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
   });
   if (furnSub !== 'All' && !subCounts.has(furnSub)) furnSub = 'All';
-  const sortItems = arr => [...arr].sort((a, b) => (b.brand ? 1 : 0) - (a.brand ? 1 : 0));
-  const list = sortItems(inRoomBrand.filter(d => furnSub === 'All' || itemSub(d) === furnSub));
-  const brandChips = [['All', 'All brands'], ['JYSK', `JYSK (${jyskN})`], ['IKEA', `IKEA (${ikeaN})`], ['Standard', 'Standard']];
+
+  // Available tags for current Room + Type + Brand + Size (so user never clicks an empty tag!)
+  const tagPool = allItems.filter(d => brandMatch(d) && roomMatch(d) && sizeMatch(d) && qMatch(d) && (furnSub === 'All' || itemSub(d) === furnSub));
+  const tagCounts = new Map();
+  for (const d of tagPool) for (const t of itemTags(d)) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+  const availTags = TAG_ORDER.filter(t => tagCounts.has(t) || t === furnTag);
+
+  const sortItems = arr => {
+    if (furnSort === 'w_asc') return [...arr].sort((a, b) => a.w - b.w);
+    if (furnSort === 'w_desc') return [...arr].sort((a, b) => b.w - a.w);
+    if (furnSort === 'az') return [...arr].sort((a, b) => shortItemName(a).localeCompare(shortItemName(b)));
+    // Featured: round-robin JYSK / IKEA / Studio so every row showcases distinct silhouettes first, followed by Basic items
+    const buckets = [arr.filter(d => d.brand === 'JYSK'), arr.filter(d => d.brand === 'IKEA'), arr.filter(d => d.brand === 'Studio')];
+    const out = [], maxL = Math.max(0, ...buckets.map(b => b.length));
+    for (let i = 0; i < maxL; i++) for (const b of buckets) if (b[i]) out.push(b[i]);
+    return [...out, ...arr.filter(d => !d.brand)];
+  };
+  const list = sortItems(baseRoom.filter(d => furnSub === 'All' || itemSub(d) === furnSub));
+
+  const filterCount = (furnBrand !== 'All' ? 1 : 0) + (furnTag !== 'All' ? 1 : 0) + (furnSize !== 'All' ? 1 : 0) + (furnSort !== 'featured' ? 1 : 0);
+  const brandChips = [['All', 'All'], ['JYSK', `JYSK (${jyskN})`], ['IKEA', `IKEA (${ikeaN})`], ['Studio', `Studio (${studioN})`], ['Standard', 'Basic']];
+  const sizeChips = [['All', 'Any width'], ['sm', '≤ 120 cm'], ['md', '≤ 180 cm'], ['lg', '180+ cm']];
+  const sortOpts = [['featured', 'Featured'], ['w_asc', 'Width: narrow → wide'], ['w_desc', 'Width: wide → narrow'], ['az', 'Name A–Z']];
   const dimsText = d => d.chaise && d.cl ? `${cm(d.w)} × ${cm(d.d)}/${cm(d.cl)} cm` : `${cm(d.w)} × ${cm(d.d)} cm`;
-  const cardHtml = d => `<button class="card" data-type="${d.type}" title="${esc(d.name)}"><span class="card-thumb"><img alt="" data-thumb="${d.type}" ${THUMBS.has(d.type) ? `src="${THUMBS.get(d.type)}"` : ''}>${d.brand ? `<span class="brand-tag ${d.brand.toLowerCase()}">${d.brand}</span>` : ''}</span><b>${esc(shortItemName(d))}</b><small>${dimsText(d)}</small></button>`;
-  const tipHtml = furnContext
-    ? `<div class="furn-tip"><span><b>${esc(furnContext)}</b></span><button class="btn" id="furnClearCtx" style="padding:2px 7px;font-size:11px">Reset</button></div>`
-    : `<div class="furn-tip"><span><b>Click a piece</b>, then click the floor to place. Press <b>R</b> to rotate.</span></div>`;
+  const featBadge = d => {
+    const t = itemTags(d);
+    if (t.includes('extendable')) return 'EXT';
+    if (d.chaise) return 'CHAISE';
+    if (t.includes('curved') && !d.brand?.includes('JYSK')) return 'CURVED';
+    if (t.includes('glass')) return 'GLASS';
+    if (t.includes('fluted')) return 'FLUTED';
+    if (t.includes('round')) return 'ROUND';
+    if (t.includes('wall') && d.y > 0.1) return 'WALL';
+    return '';
+  };
+  const cardHtml = d => {
+    const fb = featBadge(d);
+    return `<button class="card" data-type="${d.type}" title="${esc(d.name)}"><span class="card-thumb"><img alt="" data-thumb="${d.type}" ${THUMBS.has(d.type) ? `src="${THUMBS.get(d.type)}"` : ''}>${d.brand ? `<span class="brand-tag ${d.brand.toLowerCase()}">${d.brand.toUpperCase()}</span>` : ''}${fb ? `<span class="feat-tag">${fb}</span>` : ''}</span><b>${esc(shortItemName(d))}</b><small>${dimsText(d)}</small></button>`;
+  };
+
+  // Active removable chips
+  const activePills = [];
+  if (furnContext) activePills.push(`<button class="af-chip" data-clear="ctx" type="button">${esc(furnContext)} ✕</button>`);
+  if (furnBrand !== 'All') activePills.push(`<button class="af-chip" data-clear="brand" type="button">${esc(furnBrand)} ✕</button>`);
+  if (furnTag !== 'All') activePills.push(`<button class="af-chip" data-clear="tag" type="button">${esc(TAG_LABELS[furnTag] || furnTag)} ✕</button>`);
+  if (furnSize !== 'All') activePills.push(`<button class="af-chip" data-clear="size" type="button">${furnSize === 'sm' ? '≤ 120 cm' : furnSize === 'md' ? '≤ 180 cm' : '180+ cm'} ✕</button>`);
+  if (furnSort !== 'featured') activePills.push(`<button class="af-chip" data-clear="sort" type="button">${esc(sortOpts.find(x => x[0] === furnSort)?.[1] || furnSort)} ✕</button>`);
+
+  const drawerHtml = furnFilterOpen ? `<div class="furn-drawer" id="furnDrawer">
+    <div class="furn-row"><div class="fsec-lbl">Brand</div><div class="chips" role="group" aria-label="Brand">${brandChips.map(([k, l]) => `<button data-brand="${k}" class="${k === furnBrand ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${availTags.length ? `<div class="furn-row"><div class="fsec-lbl">Shape &amp; style</div><div class="chips subchips" role="group" aria-label="Style and shape"><button data-tag="All" class="${furnTag === 'All' ? 'on' : ''}">Any</button>${availTags.map(t => `<button data-tag="${t}" class="${t === furnTag ? 'on' : ''}">${esc(TAG_LABELS[t])}<span class="cnt">${tagCounts.get(t) || 0}</span></button>`).join('')}</div></div>` : ''}
+    <div class="furn-row"><div class="fsec-lbl">Width</div><div class="chips" role="group" aria-label="Width">${sizeChips.map(([k, l]) => `<button data-size="${k}" class="${k === furnSize ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <label class="field"><span>Sort by</span><select id="furnSortSel">${sortOpts.map(([k, l]) => `<option value="${k}"${k === furnSort ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div class="furn-drawer-foot"><button class="btn" id="furnResetAll" type="button" style="padding:3px 9px;font-size:12px">Reset filters</button><button class="btn primary" id="furnDrawerDone" type="button" style="padding:3px 10px;font-size:12px">Show ${list.length} items</button></div>
+  </div>` : '';
 
   let bodyHtml = '';
   if (!list.length) {
-    bodyHtml = '<p class="note">Nothing matches — try clearing a filter.</p>';
-  } else if (furnSub === 'All' && !q && availSubs.length > 1) {
+    bodyHtml = '<p class="note">No furniture matches those filters. <button class="af-clear" id="furnEmptyReset" type="button">Reset all filters</button></p>';
+  } else if (furnSub === 'All' && !q && furnSort === 'featured' && availSubs.length > 1) {
     bodyHtml = availSubs.map(sub => {
-      const grp = sortItems(inRoomBrand.filter(d => itemSub(d) === sub));
+      const grp = sortItems(baseRoom.filter(d => itemSub(d) === sub));
       return `<div class="cat-group"><div class="cat-gh"><h4>${esc(sub)}</h4><button class="cat-more" data-sub="${esc(sub)}" type="button">${grp.length} ${grp.length === 1 ? 'item' : 'items'} ▸</button></div><div class="cards">${grp.map(cardHtml).join('')}</div></div>`;
     }).join('');
   } else {
     bodyHtml = `<div class="cards">${list.map(cardHtml).join('')}</div>`;
   }
 
-  const TOP_ALL_SUBS = ['Sofas', 'TV & media', 'Bookshelves', 'Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Coffee & side tables', 'Beds'];
-  const shownSubs = furnCat === 'All'
-    ? availSubs.filter(s => TOP_ALL_SUBS.includes(s) || s === furnSub)
-    : availSubs;
+  const labelSummary = `${list.length} ${furnSub !== 'All' ? furnSub.toLowerCase() : (furnCat !== 'All' ? furnCat.toLowerCase() + ' items' : 'items')}`;
 
-  return `${tipHtml}
-    <div class="furn-filters">
-      <input type="search" id="furnQ" placeholder="Search sofa, bokhylle, TV bench, dining, JYSK, IKEA…" value="${esc(furnQ)}" aria-label="Search furniture">
-      <div class="furn-row"><div class="fsec-lbl">Room</div><div class="chips" role="group" aria-label="Room">${['All', ...CATS].map(c => `<button data-cat="${c}" class="${c === furnCat ? 'on' : ''}">${c}</button>`).join('')}</div></div>
-      ${shownSubs.length > 1 ? `<div class="furn-row"><div class="fsec-lbl">Type</div><div class="chips subchips" role="group" aria-label="Furniture type"><button data-sub="All" class="${furnSub === 'All' ? 'on' : ''}">All<span class="cnt">${inRoomBrand.length}</span></button>${shownSubs.map(s => `<button data-sub="${esc(s)}" class="${s === furnSub ? 'on' : ''}">${esc(s)}<span class="cnt">${subCounts.get(s)}</span></button>`).join('')}</div></div>` : ''}
-      <div class="furn-row"><div class="fsec-lbl">Brand</div><div class="chips" role="group" aria-label="Brand">${brandChips.map(([k, l]) => `<button data-brand="${k}" class="${k === furnBrand ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+  return `<div class="furn-dock">
+      <div class="furn-bar">
+        <div class="furn-search">
+          <input type="search" id="furnQ" placeholder="Search sofa, curved, oak, BILLY, bokhylle…" value="${esc(furnQ)}" aria-label="Search furniture">
+          ${furnQ ? '<button class="furn-clear-q" id="furnClearQ" type="button" aria-label="Clear search">✕</button>' : ''}
+        </div>
+        <button class="btn furn-fbtn${furnFilterOpen || filterCount ? ' on' : ''}" id="furnFilterBtn" type="button" aria-expanded="${furnFilterOpen}" title="Filter by brand, shape, style & width">Filter${filterCount ? `<span class="fbadge">${filterCount}</span>` : ''}</button>
+        <button class="btn icon-only only-wide${furnWide ? ' on' : ''}" id="furnWideBtn" type="button" aria-pressed="${furnWide}" title="${furnWide ? 'Compact 2-column drawer' : 'Expand to 3-column gallery'}">↔</button>
+      </div>
+      <div class="hstrip" id="roomStrip" role="group" aria-label="Room">${['All', ...CATS].map(c => `<button data-cat="${c}" class="${c === furnCat ? 'on' : ''}">${c}</button>`).join('')}</div>
+      ${availSubs.length > 1 ? `<div class="hstrip substrip" id="subStrip" role="group" aria-label="Furniture type"><button data-sub="All" class="${furnSub === 'All' ? 'on' : ''}">All<span class="cnt">${baseRoom.length}</span></button>${availSubs.map(s => `<button data-sub="${esc(s)}" class="${s === furnSub ? 'on' : ''}">${esc(s)}<span class="cnt">${subCounts.get(s)}</span></button>`).join('')}</div>` : ''}
+      ${activePills.length ? `<div class="active-filters">${activePills.join('')}<button class="af-clear" id="furnClearAll" type="button">Clear</button></div>` : ''}
+      ${drawerHtml}
     </div>
-    ${bodyHtml}`;
+    <div class="furn-scroll" id="furnScroll">
+      <div class="furn-meta"><span><b>${esc(labelSummary)}</b></span><span>Click to place · <b>R</b> rotates</span></div>
+      ${bodyHtml}
+    </div>`;
 }
 function wireFurnish(el) {
-  const q = $('#furnQ', el); q.addEventListener('input', () => { furnQ = q.value; const pos = q.selectionStart; renderLeft(); const n = $('#furnQ'); n.focus(); n.setSelectionRange(pos, pos); });
-  $('#furnClearCtx', el)?.addEventListener('click', () => { furnContext = ''; furnCat = 'All'; furnSub = 'All'; furnBrand = 'All'; furnQ = ''; renderLeft(); });
+  const q = $('#furnQ', el);
+  q.addEventListener('input', () => { furnQ = q.value; const pos = q.selectionStart; renderLeft(); const n = $('#furnQ'); n.focus(); n.setSelectionRange(pos, pos); });
+  $('#furnClearQ', el)?.addEventListener('click', () => { furnQ = ''; renderLeft(); $('#furnQ')?.focus(); });
+  $('#furnFilterBtn', el)?.addEventListener('click', () => { furnFilterOpen = !furnFilterOpen; renderLeft(); });
+  $('#furnDrawerDone', el)?.addEventListener('click', () => { furnFilterOpen = false; renderLeft(); });
+  $('#furnWideBtn', el)?.addEventListener('click', () => setFurnWide(!furnWide));
+  const resetAll = () => { furnBrand = 'All'; furnTag = 'All'; furnSize = 'All'; furnSort = 'featured'; furnContext = ''; furnQ = ''; renderLeft(); };
+  $('#furnResetAll', el)?.addEventListener('click', resetAll);
+  $('#furnClearAll', el)?.addEventListener('click', resetAll);
+  $('#furnEmptyReset', el)?.addEventListener('click', () => { furnCat = 'All'; furnSub = 'All'; resetAll(); });
+  $$('[data-clear]', el).forEach(b => b.onclick = () => {
+    const k = b.dataset.clear;
+    if (k === 'ctx') { furnContext = ''; furnCat = 'All'; furnSub = 'All'; }
+    else if (k === 'brand') furnBrand = 'All';
+    else if (k === 'tag') furnTag = 'All';
+    else if (k === 'size') furnSize = 'All';
+    else if (k === 'sort') furnSort = 'featured';
+    renderLeft();
+  });
   $$('[data-brand]', el).forEach(b => b.onclick = () => { furnBrand = b.dataset.brand; renderLeft(); });
+  $$('[data-tag]', el).forEach(b => b.onclick = () => { furnTag = b.dataset.tag; renderLeft(); });
+  $$('[data-size]', el).forEach(b => b.onclick = () => { furnSize = b.dataset.size; renderLeft(); });
+  $('#furnSortSel', el)?.addEventListener('change', e => { furnSort = e.target.value; renderLeft(); });
   $$('[data-cat]', el).forEach(b => b.onclick = () => { furnCat = b.dataset.cat; furnSub = 'All'; furnContext = ''; renderLeft(); });
   $$('[data-sub]', el).forEach(b => b.onclick = () => { furnSub = b.dataset.sub; renderLeft(); });
   $$('[data-type]', el).forEach(b => b.onclick = () => startPlacing(b.dataset.type));
+  // Mouse-wheel horizontal scrolling on single-line filter strips
+  $$('.hstrip', el).forEach(strip => {
+    strip.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  });
   const imgs = $$('img[data-thumb]:not([src])', el); let i = 0;
   const step = () => { if (i >= imgs.length) return; const im = imgs[i++]; if (im.isConnected) im.src = thumbFor(im.dataset.thumb); setTimeout(step, 0); }; step();
 }

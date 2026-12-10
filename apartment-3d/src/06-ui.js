@@ -355,83 +355,112 @@ function renderHint() {
 }
 
 // ---------- left panel ----------
-let curTab = 'rooms', furnCat = 'All', furnSub = 'All', furnBrand = 'All', furnQ = '', furnContext = '';
+let curTab = 'rooms', furnCat = 'All', furnSub = 'All', furnBrand = 'All', furnTag = 'All', furnSize = 'All', furnSort = 'featured', furnQ = '', furnContext = '';
+let furnFilterOpen = false, furnWide = false;
 try { curTab = localStorage.getItem('msv11c.tab') || 'rooms'; } catch { }
+function setFurnWide(on) {
+  furnWide = !!on && curTab === 'furnish';
+  $('#left')?.classList.toggle('wide', furnWide);
+  const wb = $('#furnWideBtn');
+  if (wb) { wb.classList.toggle('on', furnWide); wb.setAttribute('aria-pressed', String(furnWide)); }
+}
 function openTab(tab) {
   curTab = tab;
   try { localStorage.setItem('msv11c.tab', curTab); } catch { }
+  if (curTab !== 'furnish') setFurnWide(false);
   renderLeft();
 }
 const SUB_ORDER = [
   'Sofas', 'Armchairs', 'TV & media', 'Bookshelves', 'Coffee & side tables',
-  'Dining tables', 'Chairs & benches', 'Sideboards & vitrines',
+  'Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Plants & decor',
   'Rugs & textiles', 'Lighting', 'Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office',
   'Cabinets & islands', 'Wall cabinets', 'Appliances', 'Backsplash',
   'Vanity & storage', 'Shower & tub', 'Seating', 'Tables & grill',
   'Wall & mirrors', 'Hallway', 'Fixtures', 'Architectural',
 ];
 const ROOM_SUB_ORDER = {
-  Dining: ['Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Lighting', 'Rugs & textiles', 'Bookshelves', 'Wall & mirrors', 'Fixtures'],
-  Bedroom: ['Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office', 'Bookshelves', 'Sofas', 'Rugs & textiles', 'Lighting', 'Wall & mirrors', 'Fixtures'],
-  Decor: ['Hallway', 'Lighting', 'Wall & mirrors', 'Chairs & benches', 'Wardrobes'],
+  Living: ['Sofas', 'Armchairs', 'TV & media', 'Bookshelves', 'Coffee & side tables', 'Sideboards & vitrines', 'Plants & decor', 'Rugs & textiles', 'Lighting', 'Wall & mirrors', 'Fixtures'],
+  Dining: ['Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Lighting', 'Plants & decor', 'Rugs & textiles', 'Bookshelves', 'Wall & mirrors', 'Fixtures'],
+  Bedroom: ['Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office', 'Bookshelves', 'Sofas', 'Armchairs', 'Plants & decor', 'Rugs & textiles', 'Lighting', 'Wall & mirrors', 'Fixtures'],
+  Decor: ['Plants & decor', 'Wall & mirrors', 'Hallway', 'Lighting', 'Chairs & benches', 'Wardrobes'],
 };
 function subOrderFor(cat) { return ROOM_SUB_ORDER[cat] || SUB_ORDER; }
+const TAG_LABELS = {
+  curved: 'Curved / Organic',
+  round: 'Round / Oval',
+  chaise: 'Chaise / L-shape',
+  fluted: 'Fluted / Slatted',
+  glass: 'Glass / Vitrine',
+  extendable: 'Extendable',
+  boucle: 'Bouclé / Plush',
+  nordic: 'Nordic wood',
+  industrial: 'Metal / Industrial',
+  wall: 'Wall / Floating',
+};
+const TAG_ORDER = Object.keys(TAG_LABELS);
 const STD_META = {
-  sofa: ['Sofas'], sofa2: ['Sofas'], sofa_l: ['Sofas'],
-  armchair: ['Armchairs'], footstool: ['Armchairs'], pouf: ['Armchairs'],
-  coffee: ['Coffee & side tables'], coffee_round: ['Coffee & side tables'], coffee_block: ['Coffee & side tables'], side_drum: ['Coffee & side tables'],
-  tvbench: ['TV & media'], tv: ['TV & media'],
-  bookshelf: ['Bookshelves', ['Living', 'Bedroom']], display: ['Bookshelves', ['Living', 'Dining']],
-  sideboard: ['Sideboards & vitrines', ['Dining', 'Living']], sideboard_fluted: ['Sideboards & vitrines', ['Dining', 'Living']],
-  rug: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], rug_round: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], curtain: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']],
-  floorlamp: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']], sconce: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']],
-  pendant: ['Lighting', ['Dining', 'Living', 'Decor']], petal: ['Lighting', ['Dining', 'Living', 'Decor']], track: ['Lighting', ['Dining', 'Kitchen', 'Decor']],
-  tablelamp: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], lamp_ceramic: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], spots: ['Lighting', ['Decor', 'Kitchen', 'Dining', 'Bath']],
+  sofa: ['Sofas', null, ['nordic']], sofa2: ['Sofas', null, ['nordic']], sofa_l: ['Sofas', null, ['chaise']],
+  armchair: ['Armchairs', null, ['nordic']], footstool: ['Armchairs'], pouf: ['Armchairs', null, ['round']],
+  coffee: ['Coffee & side tables', null, ['nordic']], coffee_round: ['Coffee & side tables', null, ['round']], coffee_block: ['Coffee & side tables'], side_drum: ['Coffee & side tables', null, ['round']],
+  tvbench: ['TV & media'], tv: ['TV & media', null, ['wall']],
+  bookshelf: ['Bookshelves', ['Living', 'Bedroom']], display: ['Bookshelves', ['Living', 'Dining'], ['glass']],
+  sideboard: ['Sideboards & vitrines', ['Dining', 'Living'], ['nordic']], sideboard_fluted: ['Sideboards & vitrines', ['Dining', 'Living'], ['fluted']],
+  rug: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], rug_round: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom'], ['round']], curtain: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']],
+  floorlamp: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']], sconce: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor'], ['wall']],
+  pendant: ['Lighting', ['Dining', 'Living', 'Decor'], ['round']], petal: ['Lighting', ['Dining', 'Living', 'Decor'], ['curved']], track: ['Lighting', ['Dining', 'Kitchen', 'Decor'], ['industrial']],
+  tablelamp: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], lamp_ceramic: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom'], ['round']], spots: ['Lighting', ['Decor', 'Kitchen', 'Dining', 'Bath']],
   radiator: ['Fixtures', ['Living', 'Dining', 'Bedroom']],
-  dining: ['Dining tables'], dining_round: ['Dining tables'],
-  chair: ['Chairs & benches'], chair_uph: ['Chairs & benches'], stool: ['Chairs & benches', ['Dining', 'Kitchen']], bench: ['Chairs & benches', ['Dining', 'Decor']],
+  dining: ['Dining tables', null, ['nordic']], dining_round: ['Dining tables', null, ['round']],
+  chair: ['Chairs & benches', null, ['nordic']], chair_uph: ['Chairs & benches', null, ['curved']], stool: ['Chairs & benches', ['Dining', 'Kitchen'], ['round']], bench: ['Chairs & benches', ['Dining', 'Decor'], ['nordic']],
   bed_double: ['Beds'], bed_single: ['Beds'],
   wardrobe: ['Wardrobes', ['Bedroom', 'Decor']], closet: ['Wardrobes', ['Bedroom', 'Decor']],
   dresser: ['Dressers & nightstands'], nightstand: ['Dressers & nightstands'],
   desk: ['Desks & office'], office_chair: ['Desks & office'],
   base: ['Cabinets & islands'], sink: ['Cabinets & islands'], counter_open: ['Cabinets & islands'], island: ['Cabinets & islands'], tall_cab: ['Cabinets & islands'],
-  upper: ['Wall cabinets'], upper_open: ['Wall cabinets'], spice: ['Wall cabinets'],
+  upper: ['Wall cabinets', null, ['wall']], upper_open: ['Wall cabinets', null, ['wall']], spice: ['Wall cabinets', null, ['wall']],
   oven: ['Appliances'], dishwasher: ['Appliances'], fridge: ['Appliances'], hood: ['Appliances'],
-  backsplash: ['Backsplash'],
-  vanity: ['Vanity & storage'], tall_bath: ['Vanity & storage'], mirror_led: ['Vanity & storage'],
-  shower: ['Shower & tub'], bathtub: ['Shower & tub'],
-  toilet: ['Fixtures'], washer: ['Fixtures'], towel: ['Fixtures'],
-  lounger: ['Seating'], grill: ['Tables & grill'], side_table: ['Tables & grill'],
-  art: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom']], shelf: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom']], mirror: ['Wall & mirrors', ['Decor', 'Bedroom', 'Living']],
+  backsplash: ['Backsplash', null, ['wall']],
+  vanity: ['Vanity & storage'], tall_bath: ['Vanity & storage', null, ['wall']], mirror_led: ['Vanity & storage', null, ['wall', 'glass']],
+  shower: ['Shower & tub', null, ['glass']], bathtub: ['Shower & tub'],
+  toilet: ['Fixtures'], washer: ['Fixtures'], towel: ['Fixtures', null, ['wall']],
+  lounger: ['Seating'], grill: ['Tables & grill'], side_table: ['Tables & grill', null, ['round']],
+  art: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom'], ['wall']], shelf: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom'], ['wall']], mirror: ['Wall & mirrors', ['Decor', 'Bedroom', 'Living'], ['wall', 'glass']],
   box: ['Architectural'], column: ['Architectural'],
 };
 const itemSub = d => d.sub || STD_META[d.type]?.[0] || d.cat;
 const itemRooms = d => d.rooms || STD_META[d.type]?.[1] || [d.cat];
+const itemTags = d => d.tags || STD_META[d.type]?.[2] || [];
 const shortItemName = d => d.brand && d.name.startsWith(d.brand + ' ') ? d.name.slice(d.brand.length + 1) : d.name;
 
 const ROOM_TO_CAT = { r_living: 'Living', r_dining: 'Dining', r_kitchen: 'Kitchen', r_bed1: 'Bedroom', r_bed2: 'Bedroom', r_bath: 'Bath', r_entry: 'Decor', balcony: 'Outdoor' };
 function furnishForRoom(roomId) {
   const r = roomId === 'balcony' ? { name: 'Balkong' } : findRoom(roomId);
   furnCat = ROOM_TO_CAT[roomId] || 'All';
-  furnSub = 'All';
-  furnBrand = 'All';
-  furnQ = '';
-  furnContext = r ? `Showing ${furnCat} pieces for ${r.name}` : '';
+  furnSub = 'All'; furnBrand = 'All'; furnTag = 'All'; furnSize = 'All'; furnQ = '';
+  furnContext = r ? `${r.name} · ${furnCat}` : '';
   openTab('furnish');
   if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open');
 }
 function swapItemCategory(it) {
   const d = CAT[it.type]; if (!d) return;
-  furnCat = d.cat; furnSub = itemSub(d); furnBrand = 'All'; furnQ = '';
-  furnContext = `Swap ${shortItemName(d)} (${furnSub})`;
+  furnCat = d.cat; furnSub = itemSub(d); furnBrand = 'All'; furnTag = 'All'; furnSize = 'All'; furnQ = '';
+  furnContext = `Swap ${shortItemName(d)}`;
   openTab('furnish');
   if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open');
   toast(`Browsing ${furnSub} — click a piece to place, then remove the old one`);
 }
 function renderLeft() {
+  const rS = $('#roomStrip')?.scrollLeft || 0, sS = $('#subStrip')?.scrollLeft || 0;
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === curTab));
-  const el = $('#leftBody'); el.innerHTML = ({ rooms: roomsTab, furnish: furnishTab, build: buildTab, listing: listingTab }[curTab])();
+  const el = $('#leftBody');
+  el.classList.toggle('furn-mode', curTab === 'furnish');
+  el.innerHTML = ({ rooms: roomsTab, furnish: furnishTab, build: buildTab, listing: listingTab }[curTab])();
   ({ rooms: wireRooms, furnish: wireFurnish, build: wireBuild, listing: wireListing }[curTab])(el);
+  if (curTab === 'furnish') {
+    const rs = $('#roomStrip', el), ss = $('#subStrip', el);
+    if (rs) { rs.scrollLeft = rS; rs.querySelector('button.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+    if (ss) { ss.scrollLeft = sS; ss.querySelector('button.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
+  }
 }
 function renderLeftLight() { if (curTab === 'rooms') renderLeft(); }
 $$('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
@@ -440,7 +469,7 @@ function roomsTab() {
   return `<p class="room-intro">Click any room to change floors, paint or try a 1-click palette. Double-click to walk inside.</p>
     <div class="sec"><h4>Rooms</h4><div class="list">${fs.map(f => `<button class="li${view.sel?.kind === 'room' && view.sel.id === f.room.id ? ' on' : ''}" data-room="${f.room.id}"><span class="chip" style="${swatchCss(f.room.floor)}"></span><span class="nm">${esc(f.room.name)}</span><span class="val">${fmtA(f.face.innerArea)}</span></button>`).join('')}
     <button class="li${view.sel?.kind === 'balcony' ? ' on' : ''}" data-balc="1"><span class="chip" style="${swatchCss(state.settings.balconyFloor)}"></span><span class="nm">Balkong</span><span class="val">7.9 m²</span></button></div></div>
-    <button class="btn primary" id="roomsToFurnish" style="justify-content:center;padding:8px 10px">🛋 Browse IKEA &amp; JYSK furniture →</button>`;
+    <button class="btn primary" id="roomsToFurnish" style="justify-content:center;padding:8px 10px">🛋 Browse IKEA, JYSK &amp; Studio furniture →</button>`;
 }
 function wireRooms(el) {
   $$('[data-room]', el).forEach(b => { b.onclick = () => { select({ kind: 'room', id: b.dataset.room }); frameRoom(b.dataset.room); }; b.ondblclick = () => goToRoom(b.dataset.room); });
@@ -455,66 +484,151 @@ function furnishTab() {
     .replace(/garderobe/g, 'wardrobe').replace(/bokhylle/g, 'bookcase').replace(/hylle/g, 'shelf')
     .replace(/tv[- ]?benk|mediabenk/g, 'tv bench').replace(/vitrineskap/g, 'vitrine')
     .replace(/spisestol/g, 'dining chair').replace(/benk/g, 'bench').replace(/taklampe|lampe/g, 'lamp')
-    .replace(/teppe/g, 'rug').replace(/seng/g, 'bed').replace(/skrivebord/g, 'desk');
+    .replace(/teppe/g, 'rug').replace(/seng/g, 'bed').replace(/skrivebord/g, 'desk')
+    .replace(/plante|tre/g, 'olive tree').replace(/speil/g, 'mirror').replace(/rund|oval/g, 'round')
+    .replace(/buet|kurvet/g, 'curved').replace(/spile/g, 'fluted');
   const brandMatch = d => furnBrand === 'All' || (furnBrand === 'Standard' ? !d.brand : d.brand === furnBrand);
   const roomMatch = d => furnCat === 'All' || itemRooms(d).includes(furnCat);
+  const tagMatch = d => furnTag === 'All' || itemTags(d).includes(furnTag);
+  const sizeMatch = d => furnSize === 'All' || (furnSize === 'sm' ? d.w <= 1.2 : furnSize === 'md' ? d.w <= 1.8 : d.w > 1.8);
   const qMatch = d => {
     if (!q) return true;
-    const hay = `${d.name} ${d.brand || ''} ${d.cat} ${itemSub(d)} ${itemRooms(d).join(' ')}`.toLowerCase();
+    const hay = `${d.name} ${d.brand || ''} ${d.cat} ${itemSub(d)} ${itemRooms(d).join(' ')} ${itemTags(d).map(t => t + ' ' + (TAG_LABELS[t] || '')).join(' ')}`.toLowerCase();
     return hay.includes(q) || hay.includes(qNorm);
   };
-  const jyskN = allItems.filter(d => d.brand === 'JYSK').length, ikeaN = allItems.filter(d => d.brand === 'IKEA').length;
-  const inRoomBrand = allItems.filter(d => brandMatch(d) && roomMatch(d) && qMatch(d));
+  const jyskN = allItems.filter(d => d.brand === 'JYSK').length;
+  const ikeaN = allItems.filter(d => d.brand === 'IKEA').length;
+  const studioN = allItems.filter(d => d.brand === 'Studio').length;
+
+  const baseRoom = allItems.filter(d => brandMatch(d) && roomMatch(d) && tagMatch(d) && sizeMatch(d) && qMatch(d));
   const subCounts = new Map();
-  for (const d of inRoomBrand) { const s = itemSub(d); subCounts.set(s, (subCounts.get(s) || 0) + 1); }
+  for (const d of baseRoom) { const s = itemSub(d); subCounts.set(s, (subCounts.get(s) || 0) + 1); }
   const ord = subOrderFor(furnCat);
   const availSubs = [...subCounts.keys()].sort((a, b) => {
     const ia = ord.indexOf(a), ib = ord.indexOf(b);
     return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
   });
   if (furnSub !== 'All' && !subCounts.has(furnSub)) furnSub = 'All';
-  const sortItems = arr => [...arr].sort((a, b) => (b.brand ? 1 : 0) - (a.brand ? 1 : 0));
-  const list = sortItems(inRoomBrand.filter(d => furnSub === 'All' || itemSub(d) === furnSub));
-  const brandChips = [['All', 'All brands'], ['JYSK', `JYSK (${jyskN})`], ['IKEA', `IKEA (${ikeaN})`], ['Standard', 'Standard']];
+
+  // Available tags for current Room + Type + Brand + Size (so user never clicks an empty tag!)
+  const tagPool = allItems.filter(d => brandMatch(d) && roomMatch(d) && sizeMatch(d) && qMatch(d) && (furnSub === 'All' || itemSub(d) === furnSub));
+  const tagCounts = new Map();
+  for (const d of tagPool) for (const t of itemTags(d)) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+  const availTags = TAG_ORDER.filter(t => tagCounts.has(t) || t === furnTag);
+
+  const sortItems = arr => {
+    if (furnSort === 'w_asc') return [...arr].sort((a, b) => a.w - b.w);
+    if (furnSort === 'w_desc') return [...arr].sort((a, b) => b.w - a.w);
+    if (furnSort === 'az') return [...arr].sort((a, b) => shortItemName(a).localeCompare(shortItemName(b)));
+    // Featured: round-robin JYSK / IKEA / Studio so every row showcases distinct silhouettes first, followed by Basic items
+    const buckets = [arr.filter(d => d.brand === 'JYSK'), arr.filter(d => d.brand === 'IKEA'), arr.filter(d => d.brand === 'Studio')];
+    const out = [], maxL = Math.max(0, ...buckets.map(b => b.length));
+    for (let i = 0; i < maxL; i++) for (const b of buckets) if (b[i]) out.push(b[i]);
+    return [...out, ...arr.filter(d => !d.brand)];
+  };
+  const list = sortItems(baseRoom.filter(d => furnSub === 'All' || itemSub(d) === furnSub));
+
+  const filterCount = (furnBrand !== 'All' ? 1 : 0) + (furnTag !== 'All' ? 1 : 0) + (furnSize !== 'All' ? 1 : 0) + (furnSort !== 'featured' ? 1 : 0);
+  const brandChips = [['All', 'All'], ['JYSK', `JYSK (${jyskN})`], ['IKEA', `IKEA (${ikeaN})`], ['Studio', `Studio (${studioN})`], ['Standard', 'Basic']];
+  const sizeChips = [['All', 'Any width'], ['sm', '≤ 120 cm'], ['md', '≤ 180 cm'], ['lg', '180+ cm']];
+  const sortOpts = [['featured', 'Featured'], ['w_asc', 'Width: narrow → wide'], ['w_desc', 'Width: wide → narrow'], ['az', 'Name A–Z']];
   const dimsText = d => d.chaise && d.cl ? `${cm(d.w)} × ${cm(d.d)}/${cm(d.cl)} cm` : `${cm(d.w)} × ${cm(d.d)} cm`;
-  const cardHtml = d => `<button class="card" data-type="${d.type}" title="${esc(d.name)}"><span class="card-thumb"><img alt="" data-thumb="${d.type}" ${THUMBS.has(d.type) ? `src="${THUMBS.get(d.type)}"` : ''}>${d.brand ? `<span class="brand-tag ${d.brand.toLowerCase()}">${d.brand}</span>` : ''}</span><b>${esc(shortItemName(d))}</b><small>${dimsText(d)}</small></button>`;
-  const tipHtml = furnContext
-    ? `<div class="furn-tip"><span><b>${esc(furnContext)}</b></span><button class="btn" id="furnClearCtx" style="padding:2px 7px;font-size:11px">Reset</button></div>`
-    : `<div class="furn-tip"><span><b>Click a piece</b>, then click the floor to place. Press <b>R</b> to rotate.</span></div>`;
+  const featBadge = d => {
+    const t = itemTags(d);
+    if (t.includes('extendable')) return 'EXT';
+    if (d.chaise) return 'CHAISE';
+    if (t.includes('curved') && !d.brand?.includes('JYSK')) return 'CURVED';
+    if (t.includes('glass')) return 'GLASS';
+    if (t.includes('fluted')) return 'FLUTED';
+    if (t.includes('round')) return 'ROUND';
+    if (t.includes('wall') && d.y > 0.1) return 'WALL';
+    return '';
+  };
+  const cardHtml = d => {
+    const fb = featBadge(d);
+    return `<button class="card" data-type="${d.type}" title="${esc(d.name)}"><span class="card-thumb"><img alt="" data-thumb="${d.type}" ${THUMBS.has(d.type) ? `src="${THUMBS.get(d.type)}"` : ''}>${d.brand ? `<span class="brand-tag ${d.brand.toLowerCase()}">${d.brand.toUpperCase()}</span>` : ''}${fb ? `<span class="feat-tag">${fb}</span>` : ''}</span><b>${esc(shortItemName(d))}</b><small>${dimsText(d)}</small></button>`;
+  };
+
+  // Active removable chips
+  const activePills = [];
+  if (furnContext) activePills.push(`<button class="af-chip" data-clear="ctx" type="button">${esc(furnContext)} ✕</button>`);
+  if (furnBrand !== 'All') activePills.push(`<button class="af-chip" data-clear="brand" type="button">${esc(furnBrand)} ✕</button>`);
+  if (furnTag !== 'All') activePills.push(`<button class="af-chip" data-clear="tag" type="button">${esc(TAG_LABELS[furnTag] || furnTag)} ✕</button>`);
+  if (furnSize !== 'All') activePills.push(`<button class="af-chip" data-clear="size" type="button">${furnSize === 'sm' ? '≤ 120 cm' : furnSize === 'md' ? '≤ 180 cm' : '180+ cm'} ✕</button>`);
+  if (furnSort !== 'featured') activePills.push(`<button class="af-chip" data-clear="sort" type="button">${esc(sortOpts.find(x => x[0] === furnSort)?.[1] || furnSort)} ✕</button>`);
+
+  const drawerHtml = furnFilterOpen ? `<div class="furn-drawer" id="furnDrawer">
+    <div class="furn-row"><div class="fsec-lbl">Brand</div><div class="chips" role="group" aria-label="Brand">${brandChips.map(([k, l]) => `<button data-brand="${k}" class="${k === furnBrand ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${availTags.length ? `<div class="furn-row"><div class="fsec-lbl">Shape &amp; style</div><div class="chips subchips" role="group" aria-label="Style and shape"><button data-tag="All" class="${furnTag === 'All' ? 'on' : ''}">Any</button>${availTags.map(t => `<button data-tag="${t}" class="${t === furnTag ? 'on' : ''}">${esc(TAG_LABELS[t])}<span class="cnt">${tagCounts.get(t) || 0}</span></button>`).join('')}</div></div>` : ''}
+    <div class="furn-row"><div class="fsec-lbl">Width</div><div class="chips" role="group" aria-label="Width">${sizeChips.map(([k, l]) => `<button data-size="${k}" class="${k === furnSize ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <label class="field"><span>Sort by</span><select id="furnSortSel">${sortOpts.map(([k, l]) => `<option value="${k}"${k === furnSort ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div class="furn-drawer-foot"><button class="btn" id="furnResetAll" type="button" style="padding:3px 9px;font-size:12px">Reset filters</button><button class="btn primary" id="furnDrawerDone" type="button" style="padding:3px 10px;font-size:12px">Show ${list.length} items</button></div>
+  </div>` : '';
 
   let bodyHtml = '';
   if (!list.length) {
-    bodyHtml = '<p class="note">Nothing matches — try clearing a filter.</p>';
-  } else if (furnSub === 'All' && !q && availSubs.length > 1) {
+    bodyHtml = '<p class="note">No furniture matches those filters. <button class="af-clear" id="furnEmptyReset" type="button">Reset all filters</button></p>';
+  } else if (furnSub === 'All' && !q && furnSort === 'featured' && availSubs.length > 1) {
     bodyHtml = availSubs.map(sub => {
-      const grp = sortItems(inRoomBrand.filter(d => itemSub(d) === sub));
+      const grp = sortItems(baseRoom.filter(d => itemSub(d) === sub));
       return `<div class="cat-group"><div class="cat-gh"><h4>${esc(sub)}</h4><button class="cat-more" data-sub="${esc(sub)}" type="button">${grp.length} ${grp.length === 1 ? 'item' : 'items'} ▸</button></div><div class="cards">${grp.map(cardHtml).join('')}</div></div>`;
     }).join('');
   } else {
     bodyHtml = `<div class="cards">${list.map(cardHtml).join('')}</div>`;
   }
 
-  const TOP_ALL_SUBS = ['Sofas', 'TV & media', 'Bookshelves', 'Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Coffee & side tables', 'Beds'];
-  const shownSubs = furnCat === 'All'
-    ? availSubs.filter(s => TOP_ALL_SUBS.includes(s) || s === furnSub)
-    : availSubs;
+  const labelSummary = `${list.length} ${furnSub !== 'All' ? furnSub.toLowerCase() : (furnCat !== 'All' ? furnCat.toLowerCase() + ' items' : 'items')}`;
 
-  return `${tipHtml}
-    <div class="furn-filters">
-      <input type="search" id="furnQ" placeholder="Search sofa, bokhylle, TV bench, dining, JYSK, IKEA…" value="${esc(furnQ)}" aria-label="Search furniture">
-      <div class="furn-row"><div class="fsec-lbl">Room</div><div class="chips" role="group" aria-label="Room">${['All', ...CATS].map(c => `<button data-cat="${c}" class="${c === furnCat ? 'on' : ''}">${c}</button>`).join('')}</div></div>
-      ${shownSubs.length > 1 ? `<div class="furn-row"><div class="fsec-lbl">Type</div><div class="chips subchips" role="group" aria-label="Furniture type"><button data-sub="All" class="${furnSub === 'All' ? 'on' : ''}">All<span class="cnt">${inRoomBrand.length}</span></button>${shownSubs.map(s => `<button data-sub="${esc(s)}" class="${s === furnSub ? 'on' : ''}">${esc(s)}<span class="cnt">${subCounts.get(s)}</span></button>`).join('')}</div></div>` : ''}
-      <div class="furn-row"><div class="fsec-lbl">Brand</div><div class="chips" role="group" aria-label="Brand">${brandChips.map(([k, l]) => `<button data-brand="${k}" class="${k === furnBrand ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+  return `<div class="furn-dock">
+      <div class="furn-bar">
+        <div class="furn-search">
+          <input type="search" id="furnQ" placeholder="Search sofa, curved, oak, BILLY, bokhylle…" value="${esc(furnQ)}" aria-label="Search furniture">
+          ${furnQ ? '<button class="furn-clear-q" id="furnClearQ" type="button" aria-label="Clear search">✕</button>' : ''}
+        </div>
+        <button class="btn furn-fbtn${furnFilterOpen || filterCount ? ' on' : ''}" id="furnFilterBtn" type="button" aria-expanded="${furnFilterOpen}" title="Filter by brand, shape, style & width">Filter${filterCount ? `<span class="fbadge">${filterCount}</span>` : ''}</button>
+        <button class="btn icon-only only-wide${furnWide ? ' on' : ''}" id="furnWideBtn" type="button" aria-pressed="${furnWide}" title="${furnWide ? 'Compact 2-column drawer' : 'Expand to 3-column gallery'}">↔</button>
+      </div>
+      <div class="hstrip" id="roomStrip" role="group" aria-label="Room">${['All', ...CATS].map(c => `<button data-cat="${c}" class="${c === furnCat ? 'on' : ''}">${c}</button>`).join('')}</div>
+      ${availSubs.length > 1 ? `<div class="hstrip substrip" id="subStrip" role="group" aria-label="Furniture type"><button data-sub="All" class="${furnSub === 'All' ? 'on' : ''}">All<span class="cnt">${baseRoom.length}</span></button>${availSubs.map(s => `<button data-sub="${esc(s)}" class="${s === furnSub ? 'on' : ''}">${esc(s)}<span class="cnt">${subCounts.get(s)}</span></button>`).join('')}</div>` : ''}
+      ${activePills.length ? `<div class="active-filters">${activePills.join('')}<button class="af-clear" id="furnClearAll" type="button">Clear</button></div>` : ''}
+      ${drawerHtml}
     </div>
-    ${bodyHtml}`;
+    <div class="furn-scroll" id="furnScroll">
+      <div class="furn-meta"><span><b>${esc(labelSummary)}</b></span><span>Click to place · <b>R</b> rotates</span></div>
+      ${bodyHtml}
+    </div>`;
 }
 function wireFurnish(el) {
-  const q = $('#furnQ', el); q.addEventListener('input', () => { furnQ = q.value; const pos = q.selectionStart; renderLeft(); const n = $('#furnQ'); n.focus(); n.setSelectionRange(pos, pos); });
-  $('#furnClearCtx', el)?.addEventListener('click', () => { furnContext = ''; furnCat = 'All'; furnSub = 'All'; furnBrand = 'All'; furnQ = ''; renderLeft(); });
+  const q = $('#furnQ', el);
+  q.addEventListener('input', () => { furnQ = q.value; const pos = q.selectionStart; renderLeft(); const n = $('#furnQ'); n.focus(); n.setSelectionRange(pos, pos); });
+  $('#furnClearQ', el)?.addEventListener('click', () => { furnQ = ''; renderLeft(); $('#furnQ')?.focus(); });
+  $('#furnFilterBtn', el)?.addEventListener('click', () => { furnFilterOpen = !furnFilterOpen; renderLeft(); });
+  $('#furnDrawerDone', el)?.addEventListener('click', () => { furnFilterOpen = false; renderLeft(); });
+  $('#furnWideBtn', el)?.addEventListener('click', () => setFurnWide(!furnWide));
+  const resetAll = () => { furnBrand = 'All'; furnTag = 'All'; furnSize = 'All'; furnSort = 'featured'; furnContext = ''; furnQ = ''; renderLeft(); };
+  $('#furnResetAll', el)?.addEventListener('click', resetAll);
+  $('#furnClearAll', el)?.addEventListener('click', resetAll);
+  $('#furnEmptyReset', el)?.addEventListener('click', () => { furnCat = 'All'; furnSub = 'All'; resetAll(); });
+  $$('[data-clear]', el).forEach(b => b.onclick = () => {
+    const k = b.dataset.clear;
+    if (k === 'ctx') { furnContext = ''; furnCat = 'All'; furnSub = 'All'; }
+    else if (k === 'brand') furnBrand = 'All';
+    else if (k === 'tag') furnTag = 'All';
+    else if (k === 'size') furnSize = 'All';
+    else if (k === 'sort') furnSort = 'featured';
+    renderLeft();
+  });
   $$('[data-brand]', el).forEach(b => b.onclick = () => { furnBrand = b.dataset.brand; renderLeft(); });
+  $$('[data-tag]', el).forEach(b => b.onclick = () => { furnTag = b.dataset.tag; renderLeft(); });
+  $$('[data-size]', el).forEach(b => b.onclick = () => { furnSize = b.dataset.size; renderLeft(); });
+  $('#furnSortSel', el)?.addEventListener('change', e => { furnSort = e.target.value; renderLeft(); });
   $$('[data-cat]', el).forEach(b => b.onclick = () => { furnCat = b.dataset.cat; furnSub = 'All'; furnContext = ''; renderLeft(); });
   $$('[data-sub]', el).forEach(b => b.onclick = () => { furnSub = b.dataset.sub; renderLeft(); });
   $$('[data-type]', el).forEach(b => b.onclick = () => startPlacing(b.dataset.type));
+  // Mouse-wheel horizontal scrolling on single-line filter strips
+  $$('.hstrip', el).forEach(strip => {
+    strip.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { strip.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  });
   const imgs = $$('img[data-thumb]:not([src])', el); let i = 0;
   const step = () => { if (i >= imgs.length) return; const im = imgs[i++]; if (im.isConnected) im.src = thumbFor(im.dataset.thumb); setTimeout(step, 0); }; step();
 }
