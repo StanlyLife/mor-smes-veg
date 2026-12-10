@@ -34,10 +34,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #app{height:100%;display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr)}
-.topbar{display:flex;align-items:center;gap:10px 14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative;z-index:6}
-.brand{display:flex;flex-direction:column;line-height:1.15;min-width:0}
-.brand b{font:700 17px/1.1 var(--font-display);letter-spacing:-.015em}
-.brand span{font:12px var(--font-mono);color:var(--muted)}
+.topbar{display:flex;align-items:center;gap:8px 10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:nowrap;position:relative;z-index:6}
+.brand{display:flex;flex-direction:column;line-height:1.15;min-width:0;flex:0 0 auto}
+.brand b{font:700 16px/1.1 var(--font-display);letter-spacing:-.015em;white-space:nowrap}
+.brand span{font:11.5px var(--font-mono);color:var(--muted)}
+.design-pill{max-width:210px;background:var(--panel-2);border-color:var(--line);font-size:13px;gap:6px;padding:5px 10px}
+.design-pill .dp-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.design-pill .dp-dot{width:7px;height:7px;border-radius:99px;background:var(--accent);flex:none}
+.design-pill .dp-caret{opacity:.65;font-size:11px;flex:none}
 .seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
 .seg button{border:0;background:transparent;padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500;cursor:pointer;white-space:nowrap}
 .seg button:hover{color:var(--ink)}
@@ -64,10 +68,19 @@ body.filming #filmShield{display:block;position:absolute;inset:0;z-index:4}
 body.filming #filmCap{display:flex;position:absolute;left:24px;bottom:24px;z-index:5;align-items:center;gap:14px;padding:14px 20px;border-radius:14px;background:rgb(16 18 19 / .74);color:#F4F1EA;font:600 22px/1.2 var(--font-display);transition:opacity .2s;max-width:calc(100% - 48px)}
 body.filming #filmCap .num{font:500 16px var(--font-mono);color:#E3B13A}
 body.filming #filmCap .num:empty{display:none}
-body.filming :is(#left,#insp,#hint,#labels,#walkpad,#designsMenu,#viewsMenu,#compareDivider,#compareBar,#cmpLeftTag,#cmpRightTag,#toast){display:none!important}
+body.filming :is(#left,#insp,#hint,#labels,#walkpad,#designsMenu,#viewsMenu,#toolsMenu,#welcomeCard,#compareDivider,#compareBar,#cmpLeftTag,#cmpRightTag,#toast){display:none!important}
 #filmBtn{border-color:var(--accent)}
 #lockBtn:not(.on) .shackle{transform:translate(-4.5px,-1.5px)}
 @media (max-width:1440px){ .brand span{display:none} }
+@media (max-width:1120px){
+  .topbar{gap:6px;padding:7px 10px}
+  .brand b{font-size:14.5px}
+  .design-pill{max-width:148px;padding:4px 8px;font-size:12.5px}
+  .seg button{padding:4px 8px;font-size:12.5px}
+  .topbar .btn{padding:4px 8px;font-size:12.5px;gap:5px}
+  .topbar .btn.icon-only{padding:4px 6px}
+  .bar-group{gap:4px}
+}
 .lbl{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;will-change:transform}
 .lbl.room{text-align:center;background:var(--label-bg);border:1px solid var(--line);border-radius:7px;padding:3px 8px 4px}
 .lbl.room b{display:block;font:700 13px/1.1 var(--font-display);color:var(--ink);text-shadow:0 0 3px var(--panel),0 0 6px var(--panel)}
@@ -83,25 +96,74 @@ body.filming :is(#left,#insp,#hint,#labels,#walkpad,#designsMenu,#viewsMenu,#com
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .ic-sun{display:none}:root:not([data-theme="dark"]) .ic-moon{display:block}}
 .cost-card{border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .cost-card-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.cost-card b{font:600 15px/1.2 var(--display);font-variant-numeric:tabular-nums}
-.cost-card small{font:11.5px/1.4 var(--ui);color:var(--muted)}
-.cost-card a{font:600 12px/1.2 var(--ui);color:var(--blue);text-decoration:none}
+.cost-card b{font:600 15px/1.2 var(--font-display);font-variant-numeric:tabular-nums}
+.cost-card small{font:11.5px/1.4 var(--font-ui);color:var(--muted)}
+.cost-card a{font:600 12px/1.2 var(--font-ui);color:var(--blue);text-decoration:none}
 .cost-card a:hover{text-decoration:underline}
 #compareDivider{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--accent);z-index:5;cursor:ew-resize;touch-action:none}
 #compareDivider::before{content:"";position:absolute;top:0;bottom:0;left:-14px;right:-14px}
-#compareHandle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:99px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 13px/1 var(--mono);box-shadow:var(--shadow);user-select:none}
-.cmp-tag{position:absolute;top:14px;padding:5px 10px;border-radius:8px;background:rgb(16 20 22 / .78);color:#F4F1EA;font:600 12px/1.2 var(--ui);pointer-events:none;white-space:nowrap;backdrop-filter:blur(4px);z-index:5}
+#compareHandle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:99px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 13px/1 var(--font-mono);box-shadow:var(--shadow);user-select:none}
+.cmp-tag{position:absolute;top:14px;padding:5px 10px;border-radius:8px;background:rgb(16 20 22 / .78);color:#F4F1EA;font:600 12px/1.2 var(--font-ui);pointer-events:none;white-space:nowrap;backdrop-filter:blur(4px);z-index:5}
 #cmpLeftTag{left:14px}#cmpRightTag{right:14px}
 #compareBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 8px 5px 12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;z-index:6;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 #compareBar select{width:auto;padding:3px 8px;font-size:12px}
 #compareBar .btn{padding:4px 9px;font-size:12px}
-body.comparing :is(#left,#insp,#hint,#designsMenu,#viewsMenu){display:none!important}
-#viewsMenu{width:270px}
+body.comparing :is(#left,#insp,#hint,#designsMenu,#viewsMenu,#toolsMenu,#welcomeCard){display:none!important}
+#viewsMenu{width:280px}
+#toolsMenu{width:300px;gap:14px}
+.tools-sec{display:flex;flex-direction:column;gap:6px}
+.tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tools-grid .btn{justify-content:flex-start;padding:7px 9px;font-size:12.5px}
+.tools-grid .btn .tk{margin-left:auto;font:10.5px var(--font-mono);color:var(--muted)}
+.tools-seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
+.tools-seg button{border:0;background:transparent;padding:6px 6px;border-radius:7px;color:var(--muted);font-weight:500;font-size:12.5px;cursor:pointer}
+.tools-seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .14)}
 .view-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:8px;border:1px solid transparent;background:none;cursor:pointer;width:100%;text-align:left}
 .view-item:hover{background:var(--panel-2);border-color:var(--line)}
-.view-item small{font:11px var(--mono);color:var(--muted)}
+.view-item small{font:11px var(--font-mono);color:var(--muted)}
 .cal-note{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
-.cal-pill{font:500 10.5px var(--mono);padding:2px 6px;border-radius:5px;background:var(--accent-soft);color:var(--ink)}
+.cal-pill{font:500 10.5px var(--font-mono);padding:2px 6px;border-radius:5px;background:var(--accent-soft);color:var(--ink)}
+/* Decorator-first inspector & onboarding styles */
+.acc{border:1px solid var(--line);border-radius:9px;background:var(--panel-2);overflow:hidden}
+.acc > summary{list-style:none;padding:9px 11px;cursor:pointer;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
+.acc > summary::-webkit-details-marker{display:none}
+.acc > summary::after{content:"▸";color:var(--muted);font-size:11px;transition:transform .14s}
+.acc[open] > summary::after{transform:rotate(90deg)}
+.acc-body{padding:0 11px 11px;display:flex;flex-direction:column;gap:10px}
+.palettes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pal-btn{display:flex;flex-direction:column;gap:5px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);cursor:pointer;text-align:left}
+.pal-btn:hover{border-color:var(--accent)}
+.pal-dots{display:flex;gap:4px}
+.pal-dots i{width:16px;height:16px;border-radius:4px;border:1px solid rgb(0 0 0 / .16);display:block}
+.pal-btn b{font-size:12px;line-height:1.2}
+.pal-btn small{font-size:10.5px;color:var(--muted);line-height:1.2}
+.cta-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cta-row .btn{justify-content:center;padding:7px 9px;font-size:12.5px}
+.qbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qbar .btn{flex:1;justify-content:center;padding:6px 8px;font-size:12px}
+.furn-tip{font-size:12px;color:var(--muted);background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;line-height:1.45;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.furn-tip b{color:var(--ink)}
+.room-intro{font-size:12px;color:var(--muted);line-height:1.45;margin:0}
+#welcomeCard{position:fixed;inset:0;z-index:16;background:rgb(10 14 16 / .42);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px}
+.wcard{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);width:min(490px,100%);padding:22px 24px 20px;display:flex;flex-direction:column;gap:16px}
+.wcard-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.wcard-head h2{margin:0;font:700 21px/1.15 var(--font-display);letter-spacing:-.02em}
+.wcard-head p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.wsteps{display:flex;flex-direction:column;gap:10px}
+.wstep{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.wstep-n{width:26px;height:26px;border-radius:8px;background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent);display:grid;place-items:center;font:700 12px var(--font-mono)}
+.wstep > div > b{display:block;font-size:13.5px;line-height:1.25}
+.wstep span{font-size:12.5px;color:var(--muted);line-height:1.4}
+.wstep span b{color:var(--ink);font-weight:600}
+.wstarters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wstart{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:var(--panel-2);cursor:pointer;text-align:left}
+.wstart:hover{border-color:var(--accent);background:var(--accent-soft)}
+.wstart b{font-size:12.5px;line-height:1.2}
+.wstart small{font-size:11px;color:var(--muted);line-height:1.25}
+.wcard-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.tools-dot{width:7px;height:7px;border-radius:99px;background:var(--accent);display:inline-block}
+#hint .txt{max-width:220px}
+@media (max-width:560px){.wstarters{grid-template-columns:1fr}}
 .dimrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
 .dimrow .dl{font:500 12.5px var(--font-mono);text-align:right;font-variant-numeric:tabular-nums}
 .dimrow .dc{grid-column:1/-1;font:11.5px/1.5 var(--font-mono);color:var(--muted)}
@@ -147,12 +209,32 @@ input[type=color]{width:34px;height:28px;padding:0 2px;border:1px solid var(--li
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .card{border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:6px 6px 8px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0}
 .card:hover{border-color:var(--accent)}
+.card-thumb{position:relative;display:block;width:100%}
 .card img,.card .ph{width:100%;aspect-ratio:4/3;max-width:100%;border-radius:6px;background:var(--panel);object-fit:contain;display:block}
+.brand-tag{position:absolute;left:5px;top:5px;font:700 9.5px/1 var(--font-mono);letter-spacing:.04em;padding:3px 5px;border-radius:4px;pointer-events:none}
+.brand-tag.jysk{background:#123B6D;color:#FFFFFF}
+.brand-tag.ikea{background:#0058A3;color:#FFDA1A}
+.item-link{display:inline-flex;align-items:center;gap:5px;font:600 12px/1.3 var(--font-ui);color:var(--blue);text-decoration:none}
+.item-link:hover{text-decoration:underline}
 .card b{font-size:12.5px;font-weight:600;line-height:1.2}
 .card small{font:11px var(--font-mono);color:var(--muted)}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chips button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:3px 9px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.chips button:hover{border-color:var(--muted)}
 .chips button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chips button .cnt{font:500 10.5px var(--font-mono);opacity:.68}
+.chips.subchips button{background:var(--panel-2);border-color:transparent}
+.chips.subchips button:hover{border-color:var(--line)}
+.chips.subchips button.on{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);font-weight:600}
+.fsec-lbl{font:600 10px/1 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.furn-filters{display:flex;flex-direction:column;gap:7px}
+.furn-row{display:flex;flex-direction:column;gap:4px}
+.cat-group{display:flex;flex-direction:column;gap:7px}
+.cat-gh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--line)}
+.cat-group:first-child .cat-gh{border-top:0;padding-top:0}
+.cat-gh h4{margin:0;color:var(--ink);font-size:11.5px;letter-spacing:.05em}
+.cat-more{border:0;background:none;padding:2px 6px;border-radius:99px;font:500 11px var(--font-mono);color:var(--muted);cursor:pointer}
+.cat-more:hover{background:var(--panel-2);color:var(--ink)}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
 .facts dt{color:var(--muted)}
 .facts dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
@@ -167,7 +249,7 @@ input[type=color]{width:34px;height:28px;padding:0 2px;border:1px solid var(--li
 .photos img{width:100%;height:100%;object-fit:cover;display:block}
 .photos.renders{grid-template-columns:repeat(2,1fr)}
 .photos.renders button{aspect-ratio:4/3}
-#hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 8px 6px 14px;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);max-width:calc(100% - 32px);z-index:3}
+#hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 10px 6px 12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-size:12.5px;color:var(--muted);max-width:calc(100% - 32px);z-index:5}
 #hint .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hint .btn{padding:3px 9px;font-size:12px}
 #hint select{width:auto;padding:3px 6px;font-size:12px}
@@ -230,7 +312,8 @@ table.data tr.sum td{font-weight:600}
 @media (max-width:860px){
   .only-wide{display:none!important}
   .only-narrow{display:inline-flex}
-  .topbar{padding:8px 16px;gap:8px}
+  .topbar{padding:8px 12px;gap:6px 8px;flex-wrap:wrap}
+  .design-pill{max-width:140px}
   .brand span{display:none}
   .toolrow{order:5;flex:1 1 100%;min-width:0;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
   #left{left:8px;right:8px;top:8px;bottom:8px;width:auto;display:none}
@@ -251,22 +334,14 @@ table.data tr.sum td{font-weight:600}
 
 <div id="app">
   <header class="topbar">
-    <div class="brand"><b>Mor Smes veg 11C</b><span>3-roms · BRA-i 69 m² · 3. etg · 1963</span></div>
+    <div class="brand"><b>Mor Smes veg 11C</b><span>3-roms · BRA-i 69 m² · 3. etg</span></div>
+    <button class="btn design-pill" id="designsBtn" aria-haspopup="true" title="Switch renovation style or manage saved designs"><span class="dp-dot" aria-hidden="true"></span><span class="dp-name" id="activeDesignLabel">Designs</span><span class="dp-caret" aria-hidden="true">▾</span></button>
     <div class="seg" id="viewSeg" role="group" aria-label="View">
-      <button id="v3d" data-view="3d" class="on">3D</button>
-      <button id="vplan" data-view="plan">Plan</button>
-      <button id="vwalk" data-view="walk">Walk</button>
+      <button id="v3d" data-view="3d" class="on" title="Orbit 3D view (1)">3D</button>
+      <button id="vplan" data-view="plan" title="Top-down floor plan & door clearances (2)">Plan</button>
+      <button id="vwalk" data-view="walk" title="Walk inside at eye level (3)">Walk</button>
     </div>
-    <div class="bar-group toolrow">
-      <div class="seg" id="toolSeg" role="group" aria-label="Tool">
-        <button id="tSelect" data-tool="select" class="on" title="Select and move (V)">Select</button>
-        <button id="tWall" data-tool="wall" title="Draw walls (W)">Draw wall</button>
-        <button id="tMeasure" data-tool="measure" title="Measure (M)">Measure</button>
-      </div>
-      <button class="btn" id="lowBtn" title="Cut walls down to see into rooms (L)">Low walls</button>
-      <button class="btn on" id="furnBtn" aria-pressed="true" title="Show or hide the furniture; kitchen, bathroom and built-ins stay (F)">Furniture</button>
-      <button class="btn icon-only" id="lockBtn" aria-pressed="false" aria-label="Lock furniture" title="Lock furniture in place (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shackle" d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg></button>
-      <button class="btn" id="sunBtn" aria-pressed="false" title="Golden-hour sun with shadows and light through the windows (G)">Shadows</button>
+    <div class="bar-group">
       <button class="btn icon-only" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
       <button class="btn icon-only" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     </div>
@@ -274,14 +349,10 @@ table.data tr.sum td{font-weight:600}
     <div class="bar-group">
       <button class="btn ilbl" id="compareBtn" aria-pressed="false" aria-label="Compare" title="Compare before and after side-by-side (B)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20"/></svg><span class="blbl">Compare</span></button>
       <button class="btn ilbl" id="viewsBtn" aria-haspopup="true" aria-label="Views" title="Jump to curated room camera views"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span class="blbl">Views</span></button>
-      <button class="btn ilbl" id="sunInfoBtn" aria-haspopup="dialog" aria-label="Sunlight" title="How much direct sun the flat gets"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="blbl">Sunlight</span></button>
-      <button class="btn ilbl" id="photosBtn" aria-haspopup="dialog" aria-label="Photos" title="Photos of the flat, actual and generated"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></svg><span class="blbl">Photos</span></button>
-      <a class="btn ilbl" id="costsLink" href="./kostnader.html" aria-label="Oppussingskostnader" title="Kostnader per rom"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 10h1M12 10h1M16 10h.01M8 14h1M12 14h1M16 14h.01M8 18h1M12 18h1M16 18h.01"/></svg><span class="blbl">Kostnader</span></a>
-      <button class="btn" id="filmBtn" title="Play the renovation, stage by stage">Film</button>
-      <button class="btn only-wide" id="shotBtn" title="Save a picture of the current view">Snapshot</button>
-      <button class="btn" id="designsBtn" aria-haspopup="true">Designs</button>
-      <button class="btn icon-only" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle light / dark theme"><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg></button>
-      <button class="btn only-narrow" id="menuBtn" aria-controls="left">Menu</button>
+      <a class="btn ilbl" id="costsLink" href="./kostnader.html" aria-label="Oppussingskostnader" title="Room-by-room renovation budget"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 10h1M12 10h1M16 10h.01M8 14h1M12 14h1M16 14h.01M8 18h1M12 18h1M16 18h.01"/></svg><span class="blbl">Kostnader</span></a>
+      <button class="btn ilbl" id="toolsBtn" aria-haspopup="true" aria-expanded="false" aria-label="Tools and display" title="Walls, measure, shadows, photos, film & theme"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2"/></svg><span class="blbl">Tools</span><span class="tools-dot" id="toolsDot" hidden></span></button>
+      <button class="btn icon-only" id="helpBtn" aria-label="Quick guide" title="Quick guide & shortcuts">?</button>
+      <button class="btn only-narrow" id="menuBtn" aria-controls="left">Decorate</button>
     </div>
   </header>
   <main class="stage" id="stage">
@@ -290,16 +361,74 @@ table.data tr.sum td{font-weight:600}
     <div id="labels"></div>
     <aside class="panel" id="left">
       <nav class="tabs" role="tablist">
-        <button id="tabRooms" data-tab="rooms" class="on">Rooms</button>
-        <button id="tabFurnish" data-tab="furnish">Furnish</button>
-        <button id="tabBuild" data-tab="build">Build</button>
-        <button id="tabListing" data-tab="listing">Listing</button>
+        <button id="tabRooms" data-tab="rooms" class="on" title="Pick a room to change floors, paint and ceilings">Rooms</button>
+        <button id="tabFurnish" data-tab="furnish" title="Add IKEA, JYSK and standard furniture">Furnish</button>
+        <button id="tabBuild" data-tab="build" title="Ceiling height, mouldings, daylight and walls">Space</button>
+        <button id="tabListing" data-tab="listing" title="Apartment facts and condition report">Info</button>
       </nav>
       <div class="pbody" id="leftBody"></div>
     </aside>
     <aside class="panel" id="insp" hidden></aside>
     <div class="panel menu" id="designsMenu" hidden></div>
     <div class="panel menu" id="viewsMenu" hidden></div>
+    <div class="panel menu" id="toolsMenu" hidden>
+      <div class="row" style="justify-content:space-between"><h4>Tools &amp; Display</h4><button class="btn icon-only" id="toolsClose" aria-label="Close">✕</button></div>
+      <div class="tools-sec">
+        <h4>Pointer mode</h4>
+        <div class="tools-seg" id="toolSeg" role="group" aria-label="Tool">
+          <button id="tSelect" data-tool="select" class="on" title="Select and move (V)">Select</button>
+          <button id="tWall" data-tool="wall" title="Draw walls (W)">Draw wall</button>
+          <button id="tMeasure" data-tool="measure" title="Measure (M)">Measure</button>
+        </div>
+      </div>
+      <div class="tools-sec">
+        <h4>View options</h4>
+        <div class="tools-grid">
+          <button class="btn" id="lowBtn" aria-pressed="false" title="Cut walls down to see into rooms (L)">Low walls<span class="tk">L</span></button>
+          <button class="btn on" id="furnBtn" aria-pressed="true" title="Show or hide movable furniture (F)">Furniture<span class="tk">F</span></button>
+          <button class="btn" id="lockBtn" aria-pressed="false" title="Lock furniture in place (K)">Lock items<span class="tk">K</span></button>
+          <button class="btn" id="sunBtn" aria-pressed="false" title="Golden-hour sun with shadows (G)">Shadows<span class="tk">G</span></button>
+        </div>
+      </div>
+      <div class="tools-sec">
+        <h4>Explore &amp; export</h4>
+        <div class="tools-grid">
+          <button class="btn" id="sunInfoBtn" aria-haspopup="dialog" title="Direct sun hours by month">Sunlight</button>
+          <button class="btn" id="photosBtn" aria-haspopup="dialog" title="Listing photos & mood renders">Photos</button>
+          <button class="btn" id="filmBtn" title="Play the renovation stage by stage">Renovation film</button>
+          <button class="btn" id="shotBtn" title="Save a PNG picture of this view">Snapshot</button>
+        </div>
+      </div>
+      <div class="tools-sec">
+        <h4>Appearance</h4>
+        <button class="btn" id="themeBtn" aria-label="Toggle light/dark theme" style="justify-content:center"><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg><span>Switch light / dark theme</span></button>
+      </div>
+    </div>
+    <div id="welcomeCard" hidden>
+      <div class="wcard" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+        <div class="wcard-head">
+          <div>
+            <h2 id="welcomeTitle">Decorate Mor Smes veg 11C</h2>
+            <p>Interactive 3D apartment planner with real IKEA &amp; JYSK Norway furniture.</p>
+          </div>
+          <button class="btn icon-only" id="welcomeClose" aria-label="Close">✕</button>
+        </div>
+        <div class="wsteps">
+          <div class="wstep"><span class="wstep-n">1</span><div><b>Click any room to restyle</b><span>Change floors, wall paint, ceilings or apply a 1-click Nordic palette.</span></div></div>
+          <div class="wstep"><span class="wstep-n">2</span><div><b>Drop in IKEA &amp; JYSK furniture</b><span>Open <b>Furnish</b>, click a piece, then click the floor to place. Drag to move, press <b>R</b> to rotate.</span></div></div>
+          <div class="wstep"><span class="wstep-n">3</span><div><b>Walk inside &amp; Compare</b><span>Switch to <b>Walk</b> for eye-level views, or hit <b>Compare</b> for a live Before/After wipe.</span></div></div>
+        </div>
+        <div class="wstarters">
+          <button class="wstart" id="wStartFurnish" type="button"><b>🛋 Furnish Stue</b><small>Browse JYSK &amp; IKEA sofas</small></button>
+          <button class="wstart" id="wStartStyle" type="button"><b>🎨 Floors &amp; paint</b><small>Try 1-click room palettes</small></button>
+          <button class="wstart" id="wStartWalk" type="button"><b>👀 Walk inside</b><small>Step into the living room</small></button>
+        </div>
+        <div class="wcard-foot">
+          <span>Drag to orbit · Scroll to zoom · Right-drag to pan</span>
+          <button class="btn primary" id="welcomeGo" type="button">Start exploring</button>
+        </div>
+      </div>
+    </div>
     <div id="compareDivider" hidden><div id="compareHandle" aria-label="Drag to compare before and after">◀▶</div></div>
     <div class="cmp-tag" id="cmpLeftTag" hidden></div>
     <div class="cmp-tag" id="cmpRightTag" hidden></div>
@@ -911,7 +1040,7 @@ function legs4(g, w, d, h, m, r = 0.018) { for (const sx of [-1, 1]) for (const 
 const CAT = {};
 const CATS = ['Living', 'Dining', 'Bedroom', 'Kitchen', 'Bath', 'Outdoor', 'Decor', 'Structure'];
 function def(type, o) { CAT[type] = Object.assign({ type, colors: [], params: [], wallSnap: false, y: 0 }, o); }
-const META = new Set(['type', 'name', 'cat', 'colors', 'params', 'wallSnap', 'build', 'hang', 'lamp', 'y', 'w', 'd', 'h']);
+const META = new Set(['type', 'name', 'cat', 'sub', 'rooms', 'brand', 'url', 'chaise', 'chaiseW', 'colors', 'params', 'wallSnap', 'build', 'hang', 'lamp', 'y', 'w', 'd', 'h']);
 function itemDefaults(d) { const o = {}; for (const k in d) if (!META.has(k)) o[k] = d[k]; return o; }
 const G = () => new THREE.Group();
 const LAMPS_ON = { v: false };
@@ -1635,6 +1764,1039 @@ def('chair_uph', { name: 'Upholstered dining chair', cat: 'Dining', w: 0.5, d: 0
 def('sideboard_fluted', { name: 'Fluted sideboard', cat: 'Living', w: 1.8, d: 0.45, h: 0.8, c1: '#5E4231', c2: 'wood_walnut', decor: true, colors: [['c1', C.front], ['c2', C.body, 'm']], params: [{ k: 'decor', label: 'Styling (candles, bowl, books)', type: 'bool' }], wallSnap: true, build: sideboardFluted });
 def('lamp_ceramic', { name: 'Ceramic table lamp', cat: 'Decor', w: 0.4, d: 0.4, h: 0.66, y: 0.8, c1: '#EFE6D6', c2: 'ceramic_speckle', lamp: true, colors: [['c1', 'Shade'], ['c2', 'Base', 'm']], build: lampCeramic });
 def('tall_cab', { name: 'Tall cabinet / built-in fridge', cat: 'Kitchen', w: 0.6, d: 0.6, h: 2.36, c1: '#F2F2EF', knob: 'bar', colors: [['c1', C.front]], params: [KNOBS], wallSnap: true, build: tallCab });
+
+// ---------- 02c-nordic.js: Real-world JYSK & IKEA Norway furniture catalog ----------
+// Every item uses real mounted dimensions (m) verified from JYSK.no / IKEA.com/no/no.
+
+// ---- Bespoke builder: JYSK ALLESE chaise longue sofa (246 x 88/131 x 68 cm, low-profile channel-tufted) ----
+function sofaAllese(p) {
+  const g = G(), f = fab(p.c1, 'woven'), fs = fab(tone(p.c1, -0.07), 'woven'), legM = mat(p.c2 || '#1d1e21', 0.45);
+  const { w, d, h } = p, cl = Math.max(p.cl || 1.31, d + 0.25), cw = Math.min(w * 0.42, 0.90);
+  const leg = 0.04, arm = 0.20, bk = 0.22, seatH = 0.42, x0 = -w / 2, z0 = -d / 2;
+  // low recessed black ABS feet (keeps the grounded lounge silhouette)
+  for (const [lx, lz] of [[x0 + 0.14, z0 + 0.14], [w / 2 - 0.14, z0 + 0.14], [w / 2 - 0.14, d / 2 - 0.14], [x0 + cw + 0.12, d / 2 - 0.14], [x0 + 0.14, z0 + cl - 0.14], [x0 + cw - 0.14, z0 + cl - 0.14]]) {
+    cy(g, 0.024, 0.02, leg, lx, 0, lz, legM, 12);
+  }
+  // continuous grounded base plinths (main sofa + chaise deck)
+  const deckH = seatH - leg - 0.15;
+  cushion(g, w, deckH, d, 0, leg, 0, fs, 0.03);
+  cushion(g, cw, deckH, cl - d + 0.06, x0 + cw / 2, leg, z0 + d + (cl - d) / 2 - 0.03, fs, 0.03);
+  // low contemporary armrests (left chaise arm runs slightly shorter, right arm runs full depth)
+  const armH = Math.min(h - leg - 0.04, 0.56);
+  cushion(g, arm, armH, d - 0.04, w / 2 - arm / 2, leg, 0.01, f, 0.055);
+  cushion(g, arm, armH, Math.min(cl * 0.72, d + 0.06), x0 + arm / 2, leg, z0 + Math.min(cl * 0.72, d + 0.06) / 2 + 0.01, f, 0.055);
+  // integrated low backrest shell (68 cm total height)
+  cushion(g, w, h - leg, bk, 0, leg, z0 + bk / 2, f, 0.055);
+  // plush seat cushions (wide chaise bed + 2 generous main seats)
+  const sy = leg + deckH - 0.01, sh = seatH - sy, sd = d - bk + 0.02;
+  const chInner = cw - arm;
+  cushion(g, chInner + 0.04, sh, cl - bk, x0 + arm + chInner / 2 - 0.01, sy, z0 + bk + (cl - bk) / 2, f, 0.055);
+  const mainStart = x0 + cw, mainW = w / 2 - arm - mainStart, seats = Math.max(2, Math.round(mainW / 0.72));
+  for (let i = 0; i < seats; i++) {
+    const sx = mainStart + (i + 0.5) * mainW / seats;
+    cushion(g, mainW / seats - 0.012, sh, sd, sx, sy, z0 + bk + sd / 2 - 0.01, f, 0.055);
+  }
+  // signature ALLESE vertical channel-tufted / fluted backrest ribs
+  const innerL = x0 + arm + 0.02, innerR = w / 2 - arm - 0.02, span = innerR - innerL;
+  const nCh = Math.max(8, Math.round(span / 0.19)), chW = span / nCh, bh = h - seatH + 0.04;
+  for (let i = 0; i < nCh; i++) {
+    const cx = innerL + (i + 0.5) * chW;
+    cushion(g, chW - 0.012, bh, 0.13, cx, seatH - 0.04, z0 + bk + 0.035, f, 0.045);
+  }
+  // subtle vertical channel ribs on the front seat apron for authentic fluted tailoring
+  const apronRibs = Math.max(6, Math.round(mainW / 0.22));
+  for (let i = 0; i < apronRibs; i++) {
+    const rx = mainStart + (i + 0.5) * mainW / apronRibs;
+    bx(g, mainW / apronRibs - 0.014, deckH - 0.03, 0.016, rx, leg + 0.015, d / 2 - 0.004, f, { r: 0.008 });
+  }
+  // coordinating soft corner cushions
+  if (p.c3) {
+    const pm = fab(p.c3, 'linen');
+    pillow(g, 0.44, 0.38, 0.14, x0 + arm + 0.24, seatH - 0.01, z0 + bk + 0.16, pm, -0.22, 0.08, 0.35);
+    pillow(g, 0.44, 0.38, 0.14, w / 2 - arm - 0.24, seatH - 0.01, z0 + bk + 0.16, pm, -0.22, -0.08, -0.35);
+  }
+  if (p.side === 'R') g.scale.x = -1;
+  return g;
+}
+
+// ---- Modular chaise longue builder (IKEA SÖDERHAMN, KIVIK, VIMLE, ESKILSTUNA, JYSK VEJLBY, MORA) ----
+function sofaChaise(p, style) {
+  const g = G(), f = fab(p.c1), l = woodOr(p.c2 || '#222426', 0.4);
+  const { w, d, h } = p, cl = Math.max(p.cl || 1.51, d + 0.3);
+  const cw = style === 'mora' ? 0.68 : style === 'vejlby' ? 0.84 : 0.93;
+  const x0 = -w / 2, z0 = -d / 2;
+  const isSod = style === 'soderhamn', isKiv = style === 'kivik', isMora = style === 'mora';
+  const isVim = style === 'vimle', isEsk = style === 'eskilstuna', isVej = style === 'vejlby';
+  const leg = isSod ? 0.14 : isMora ? 0.16 : isVej ? 0.08 : 0.05;
+  const arm = isKiv ? 0.24 : isMora ? 0.05 : isVim ? 0.16 : isEsk ? 0.15 : isVej ? 0.14 : 0.10;
+  const bk = isSod ? 0.11 : isMora ? 0.06 : isEsk ? 0.20 : 0.17;
+  const baseH = isSod ? 0.12 : isMora ? 0.10 : isVej ? 0.24 : 0.22;
+  const sy = leg + baseH;
+
+  if (isMora) { // slim black steel outdoor frame + cushions
+    const fm = mat(p.c2 || '#242628', 0.45, 0.5);
+    bx(g, w, 0.05, d, 0, leg, 0, fm, { r: 0.008 });
+    bx(g, cw, 0.05, cl - d, x0 + cw / 2, leg, z0 + d + (cl - d) / 2, fm, { r: 0.008 });
+    bx(g, w, h - leg - 0.1, 0.04, 0, leg + 0.05, z0 + 0.02, fm, { r: 0.008 });
+    for (const s of [-1, 1]) bx(g, 0.04, 0.34, d - 0.04, s * (w / 2 - 0.02), leg + 0.05, 0, fm, { r: 0.006 });
+    for (const [lx, lz] of [[x0 + 0.04, z0 + 0.04], [w / 2 - 0.04, z0 + 0.04], [w / 2 - 0.04, d / 2 - 0.04], [x0 + cw, d / 2 - 0.04], [x0 + 0.04, z0 + cl - 0.04], [x0 + cw - 0.04, z0 + cl - 0.04]]) {
+      bx(g, 0.035, leg, 0.035, lx, 0, lz, fm, { r: 0.004 });
+    }
+    cushion(g, cw - 0.06, 0.12, cl - 0.1, x0 + cw / 2 + 0.01, leg + 0.05, z0 + 0.06 + (cl - 0.1) / 2, f, 0.035);
+    cushion(g, w - cw - 0.06, 0.12, d - 0.1, x0 + cw + (w - cw) / 2 - 0.02, leg + 0.05, 0.02, f, 0.035);
+    const nb = 3, bw = (w - 0.1) / nb;
+    for (let i = 0; i < nb; i++) cushion(g, bw - 0.02, h - leg - 0.2, 0.13, x0 + 0.05 + (i + 0.5) * bw, leg + 0.17, z0 + 0.11, f, 0.045);
+  } else {
+    // base decks
+    cushion(g, w, baseH, d, 0, leg, 0, f, isVim ? 0.04 : 0.02);
+    cushion(g, cw, baseH, cl - d + 0.02, x0 + cw / 2, leg, z0 + d + (cl - d) / 2 - 0.01, f, isVim ? 0.04 : 0.02);
+    // backrest
+    cushion(g, w, (isSod ? 0.55 : h - leg - (isEsk ? 0.12 : 0.06)), bk, 0, leg, z0 + bk / 2, f, 0.04);
+    // arms
+    const armH = isKiv ? 0.50 : isVim || isVej ? 0.58 : isEsk ? 0.56 : 0.42;
+    cushion(g, arm, armH, d, w / 2 - arm / 2, leg, 0, f, isVim ? 0.065 : 0.04);
+    if (!isSod) cushion(g, arm, armH, isVej ? Math.min(cl * 0.7, d + 0.04) : d, x0 + arm / 2, leg, 0, f, isVim ? 0.065 : 0.04);
+    // seat cushions
+    const sh = isSod ? 0.14 : isVim ? 0.19 : 0.18;
+    const chW = isSod ? cw - 0.02 : cw - arm;
+    cushion(g, chW, sh, cl - bk - 0.02, x0 + (isSod ? 0.01 : arm) + chW / 2, sy, z0 + bk + (cl - bk) / 2, f, isVim ? 0.065 : 0.05);
+    const mStart = x0 + cw, mW = w / 2 - arm - mStart, n = Math.max(2, Math.round(mW / 0.85));
+    for (let i = 0; i < n; i++) {
+      const sx = mStart + (i + 0.5) * mW / n;
+      cushion(g, mW / n - 0.012, sh, d - bk - 0.02, sx, sy, z0 + bk + (d - bk) / 2, f, isVim ? 0.065 : 0.05);
+    }
+    // back cushions
+    const bSpan = w - (isSod ? arm + 0.06 : 2 * arm), bn = Math.max(3, Math.round(bSpan / 0.78)), bw = bSpan / bn;
+    for (let i = 0; i < bn; i++) {
+      const bx0 = x0 + (isSod ? 0.04 : arm) + (i + 0.5) * bw;
+      if (isSod) {
+        pillow(g, bw - 0.04, 0.50, 0.20, bx0, sy + sh - 0.04, z0 + bk + 0.15, f, -0.22);
+        pillow(g, 0.44, 0.40, 0.14, bx0 + 0.05, sy + sh - 0.03, z0 + bk + 0.28, fab(p.c3 || tone(p.c1, -0.08), 'linen'), -0.28);
+      } else if (isEsk) {
+        // tall split lumbar + upper headrest bolster
+        const bh = h - sy - sh + 0.06;
+        cushion(g, bw - 0.02, bh * 0.55, 0.20, bx0, sy + sh - 0.03, z0 + bk + 0.11, f, 0.07);
+        cushion(g, bw - 0.025, bh * 0.48, 0.18, bx0, sy + sh + bh * 0.50, z0 + bk + 0.09, f, 0.075);
+      } else {
+        cushion(g, bw - 0.018, h - sy - sh + 0.04, 0.18, bx0, sy + sh - 0.04, z0 + bk + 0.10, f, isVim ? 0.075 : 0.06);
+      }
+    }
+    // legs
+    const legR = isSod ? 0.011 : isVej ? 0.020 : 0.024;
+    for (const [lx, lz] of [[x0 + 0.08, z0 + 0.08], [w / 2 - 0.08, z0 + 0.08], [w / 2 - 0.08, d / 2 - 0.08], [x0 + cw, d / 2 - 0.08], [x0 + 0.08, z0 + cl - 0.08], [x0 + cw - 0.08, z0 + cl - 0.08]]) {
+      cy(g, legR, legR * 0.85, leg, lx, 0, lz, isSod ? CHROME : l, 12);
+    }
+  }
+  if (p.side === 'R') g.scale.x = -1;
+  return g;
+}
+
+// ---- Classic slipcovered rolled-arm sofa (IKEA EKTORP 218 x 88 x 88 cm) ----
+function sofaEktorp(p) {
+  const g = G(), f = fab(p.c1, 'linen'), fs = fab(tone(p.c1, -0.05), 'linen');
+  const { w, d, h } = p, arm = 0.20, bk = 0.20, sy = 0.28, sh = 0.17;
+  // tailored pleated floor-length skirt + base
+  bx(g, w, sy, d, 0, 0.012, 0, fs, { r: 0.014 });
+  bx(g, w + 0.012, 0.17, d + 0.012, 0, 0.01, 0, f, { r: 0.01 });
+  // backrest shell
+  cushion(g, w - 0.06, h - 0.14, bk, 0, 0.14, -d / 2 + bk / 2, f, 0.06);
+  // signature rolled arms (rounded body + cylindrical roll cap)
+  for (const s of [-1, 1]) {
+    const ax = s * (w / 2 - arm / 2);
+    cushion(g, arm, 0.48, d - 0.04, ax, 0.14, 0.01, f, 0.06);
+    const roll = cy(g, arm * 0.52, arm * 0.52, d - 0.06, 0, 0, 0, f, 20);
+    roll.rotation.x = Math.PI / 2;
+    roll.position.set(ax, 0.59, 0.01);
+  }
+  // 3 deep plump seat cushions + 3 loose back cushions
+  const inner = w - 2 * arm, n = 3, cw = inner / n;
+  for (let i = 0; i < n; i++) {
+    const cx = -inner / 2 + (i + 0.5) * cw;
+    cushion(g, cw - 0.012, sh, d - bk + 0.03, cx, sy, bk / 2 + 0.01, f, 0.07);
+    const bc = new THREE.Group(); bc.position.set(cx, sy + sh - 0.02, -d / 2 + bk + 0.08); bc.rotation.x = -0.14; g.add(bc);
+    cushion(bc, cw - 0.016, h - sy - sh + 0.04, 0.18, 0, 0, 0, f, 0.075);
+  }
+  if (p.c3) {
+    const pm = fab(p.c3, 'linen');
+    for (const s of [-1, 1]) pillow(g, 0.44, 0.40, 0.15, s * (w / 2 - arm - 0.24), sy + sh - 0.01, -d / 2 + bk + 0.24, pm, -0.25, s * 0.12);
+  }
+  return g;
+}
+
+// ---- Styled bookcase / wide bookcase (IKEA BILLY 160, HEMNES, JYSK HORSENS) ----
+function bookcaseStyled(p, style) {
+  const g = G(), m = woodOr(p.c1 || '#F2F1ED', 0.48), { w, d, h } = p;
+  const isCrown = style === 'hemnes';
+  const th = 0.02, plinth = isCrown ? 0.10 : 0.08, topH = isCrown ? 0.05 : 0.022;
+  const R = rng(strHash((p.id || 'bk') + style));
+  // carcass
+  for (const s of [-1, 1]) bx(g, th, h - topH, d, s * (w / 2 - th / 2), 0, 0, m, { r: 0.002, vgrain: true });
+  bx(g, w, plinth, d - 0.02, 0, 0, -0.01, m, { r: 0.002 });
+  bx(g, w, h - topH, 0.008, 0, 0, -d / 2 + 0.004, m);
+  if (isCrown) {
+    slab(g, w + 0.05, d + 0.035, 0.032, 0, h - 0.032, 0.008, m, 0.006, 0.004);
+    bx(g, w + 0.016, 0.026, d + 0.012, 0, h - 0.054, 0.004, m, { r: 0.003 });
+  } else {
+    bx(g, w, topH, d, 0, h - topH, 0, m, { r: 0.002 });
+  }
+  const bays = w > 1.1 ? 2 : 1;
+  if (bays === 2) bx(g, th, h - topH - plinth, d - 0.01, 0, plinth, 0, m, { vgrain: true });
+  const shelves = Math.max(4, Math.round((h - plinth - topH) / 0.34));
+  const bayW = (w - (bays + 1) * th) / bays;
+  for (let i = 0; i < shelves; i++) {
+    const y = plinth + i * (h - plinth - topH) / shelves;
+    bx(g, w - 2 * th, 0.018, d - 0.016, 0, y, 0.002, m, { r: 0.002 });
+    if (i === 0) continue;
+    for (let b = 0; b < bays; b++) {
+      const x0 = -w / 2 + th + b * (bayW + th), x1 = x0 + bayW;
+      const mode = (i + b) % 3;
+      if (mode === 0) {
+        let x = x0 + 0.025;
+        while (x < x1 - 0.14) {
+          const bw = 0.018 + R() * 0.03, bh = 0.18 + R() * 0.09, bd = d * (0.58 + R() * 0.22);
+          bx(g, bw, bh, bd, x + bw / 2, y + 0.018, -d / 2 + bd / 2 + 0.016, mat(BOOKC[Math.floor(R() * BOOKC.length)], 0.72), { r: 0.002 });
+          x += bw + 0.003; if (R() < 0.14) x += 0.08;
+        }
+      } else if (mode === 1) {
+        bookStack(g, x0 + bayW * 0.3, y + 0.018, 0.0, 3, R);
+        vase(g, x0 + bayW * 0.74, y + 0.018, 0.0, 0.85, mat('#D9D2C4', 0.4), (i + b) % 3);
+      } else {
+        booksUpright(g, x0 + 0.03, y + 0.018, -0.01, Math.min(9, Math.max(4, Math.floor(bayW / 0.045))), R);
+        bowl(g, x1 - 0.12, y + 0.018, 0.01, 0.075, mat('#5C5349', 0.45));
+      }
+    }
+  }
+  return g;
+}
+
+// ---- Glass-door bookcase / vitrine (IKEA BILLY/OXBERG, IKEA HAVSTA, JYSK MARKSKEL) ----
+function vitrineCabinet(p, style) {
+  const g = G(), m = woodOr(p.c1 || '#F2F1ED', 0.46), topM = woodOr(p.c2 || p.c1 || '#F2F1ED', 0.48);
+  const { w, d, h } = p, isMark = style === 'markskel', isHav = style === 'havsta', isBilly = style === 'billy';
+  const lowH = isMark ? 0.62 : isHav ? 0.74 : 0.82, topH = isBilly ? 0.022 : 0.045;
+  const upH = h - lowH - topH, th = 0.022, zF = d / 2 - 0.012;
+  // main box & back
+  for (const s of [-1, 1]) bx(g, th, h - topH, d - 0.01, s * (w / 2 - th / 2), 0, -0.005, m, { r: 0.002, vgrain: true });
+  bx(g, w, h - topH, 0.008, 0, 0, -d / 2 + 0.004, m);
+  bx(g, w - 2 * th, 0.024, d - 0.02, 0, lowH - 0.024, -0.006, isMark ? topM : m);
+  if (isBilly) {
+    bx(g, w, topH, d, 0, h - topH, 0, m, { r: 0.002 });
+  } else {
+    slab(g, w + 0.05, d + 0.035, 0.03, 0, h - 0.03, 0.008, topM, 0.006, 0.004);
+    bx(g, w + 0.018, 0.02, d + 0.012, 0, h - 0.048, 0.004, m, { r: 0.002 });
+  }
+  // lower solid base (drawers for MARKSKEL, framed doors for BILLY/OXBERG & HAVSTA)
+  bx(g, w, 0.08, d - 0.03, 0, 0, -0.012, m);
+  if (isMark) {
+    cabinetFronts(g, w - 0.03, lowH - 0.11, d, 0.09, p.c1 || '#F2F1ED', 1, 2, { kind: 'drawer', knob: 'knob', z: zF });
+  } else {
+    cabinetFronts(g, w - 0.02, lowH - 0.10, d, 0.085, p.c1 || '#F2F1ED', 2, 0, { kind: isHav ? 'panel1' : 'frame3', knob: 'knob', z: zF });
+  }
+  // upper glass-door display section (shelves + plates, glasses, books + warm LED glow)
+  const upG = G(); upG.position.set(0, lowH, 0); g.add(upG);
+  const sub = { id: p.id, w: w - 2 * th, h: upH, d: d - 0.02, c1: p.c1 || '#F2F1ED', knob: 'knob' };
+  glassDoors(upG, sub, 2, zF);
+  return g;
+}
+
+// ---- Industrial black steel & wood shelf (IKEA FJÄLLBO shelf, JYSK TRAPPEDAL) ----
+function shelfIndustrial(p, style) {
+  const g = G(), fm = mat(p.c2 || '#202224', 0.45, 0.55), wm = woodOr(p.c1 || 'wood_oak', 0.55);
+  const { w, d, h } = p, isFj = style === 'fjallbo', R = rng(strHash((p.id || 'sh') + style));
+  const post = 0.022;
+  // 4 steel uprights
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, post, h, post, sx * (w / 2 - post / 2), 0, sz * (d / 2 - post / 2), fm, { r: 0.002 });
+  // shelves
+  const n = isFj ? 4 : 5, startY = isFj ? 0.08 : 0.14;
+  for (let i = 0; i < n; i++) {
+    const y = i === n - 1 ? h - 0.022 : startY + i * ((h - startY - 0.022) / (n - 1));
+    slab(g, w - 0.01, d - 0.01, 0.022, 0, y, 0, i === n - 1 || !isFj ? wm : fm, 0.004, 0.003);
+    if (i < n - 1 && (!isFj || i >= 1)) {
+      if (i % 2 === 1) {
+        booksUpright(g, -w / 2 + 0.06, y + 0.022, -0.01, Math.min(8, Math.floor(w / 0.09)), R);
+        vase(g, w / 2 - 0.14, y + 0.022, 0.0, 0.85, mat('#D8D0C2', 0.45), i % 3);
+      } else {
+        bookStack(g, -w * 0.22, y + 0.022, 0, 3, R);
+        bowl(g, w * 0.22, y + 0.022, 0.01, 0.085, mat('#4D554B', 0.5));
+      }
+    }
+  }
+  if (isFj) { // lower perforated metal mesh doors on bottom bay
+    const doorH = (h - startY - 0.022) / (n - 1) - 0.026;
+    const meshM = mat('#2a2d30', 0.5, 0.6);
+    for (const sx of [-1, 1]) {
+      const dx = sx * (w / 4 - 0.01), dw = w / 2 - 0.036;
+      bx(g, dw, doorH, 0.014, dx, startY + 0.024, d / 2 - 0.012, fm, { r: 0.002 });
+      bx(g, dw - 0.036, doorH - 0.036, 0.016, dx, startY + 0.042, d / 2 - 0.012, meshM);
+      handle(g, 'knob', dx - sx * (dw / 2 - 0.045), startY + doorH * 0.58, d / 2, dw, false, fm);
+    }
+  } else { // slim side diagonal brace bars on TRAPPEDAL
+    for (const s of [-1, 1]) bx(g, 0.012, h - 0.2, 0.012, s * (w / 2 - 0.011), 0.12, -d / 2 + 0.011, fm);
+  }
+  return g;
+}
+
+// ---- Bespoke Nordic TV benches (STOCKHOLM, FJÄLLBO, HEMNES, BESTÅ wall, MARKSKEL) ----
+function tvBenchStyled(p, style) {
+  const g = G(), { w, d, h } = p;
+  if (style === 'stockholm') {
+    const m = woodOr(p.c1 || 'wood_walnut', 0.42), leg = 0.18, bh = h - leg;
+    slab(g, w, d, 0.024, 0, h - 0.024, 0, m, 0.02, 0.004);
+    slab(g, w, d, 0.024, 0, leg, 0, m, 0.02, 0.004);
+    bx(g, w - 0.02, bh - 0.04, d - 0.03, 0, leg + 0.02, -0.01, m, { r: 0.004, vgrain: true });
+    // center slatted sliding panel + solid side doors
+    const n = 18, sw = (w * 0.44) / n;
+    for (let i = 0; i < n; i++) bx(g, sw * 0.65, bh - 0.05, 0.016, -w * 0.22 + (i + 0.5) * sw, leg + 0.025, d / 2 - 0.01, m, { r: 0.002, vgrain: true });
+    for (const s of [-1, 1]) front(g, w * 0.26, bh - 0.05, 0.018, s * (w * 0.36), leg + 0.025, d / 2 - 0.01, p.c1 || 'wood_walnut', 'flat');
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const lg = cy(g, 0.02, 0.013, leg + 0.01, sx * (w / 2 - 0.10), 0, sz * (d / 2 - 0.07), m, 14);
+      lg.rotation.z = -sx * 0.08; lg.rotation.x = sz * 0.05;
+    }
+  } else if (style === 'fjallbo') {
+    const wm = woodOr(p.c1 || 'wood_oak', 0.55), fm = mat(p.c2 || '#202224', 0.45, 0.55), leg = 0.12;
+    slab(g, w, d, 0.026, 0, h - 0.026, 0, wm, 0.004, 0.003);
+    bx(g, w - 0.01, 0.018, d - 0.01, 0, leg, 0, fm);
+    bx(g, w - 0.02, 0.014, d - 0.02, 0, h - 0.17, 0, fm);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.022, h - 0.024, 0.022, sx * (w / 2 - 0.012), 0, sz * (d / 2 - 0.012), fm);
+    const dw = (w - 0.06) / 3, dh = h - leg - 0.19;
+    for (let i = 0; i < 3; i++) {
+      const dx = -w / 2 + 0.03 + (i + 0.5) * dw;
+      bx(g, dw - 0.012, dh, 0.014, dx, leg + 0.018, d / 2 - 0.012, fm);
+      bx(g, dw - 0.044, dh - 0.036, 0.016, dx, leg + 0.036, d / 2 - 0.012, mat('#2d3034', 0.55, 0.6));
+      handle(g, 'knob', dx, leg + dh * 0.72, d / 2, dw, false, fm);
+    }
+  } else if (style === 'hemnes') {
+    const m = woodOr(p.c1 || '#F2F1ED', 0.46), topM = woodOr(p.c2 || 'wood_oak', 0.48), leg = 0.09, openH = 0.16;
+    slab(g, w + 0.03, d + 0.02, 0.028, 0, h - 0.028, 0, topM, 0.006, 0.004);
+    bx(g, w, h - leg - 0.028, d - 0.02, 0, leg, -0.01, m, { r: 0.003 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.045, leg, 0.045, sx * (w / 2 - 0.03), 0, sz * (d / 2 - 0.035), m, { r: 0.003 });
+    // dark recessed open media cubbies under top + 3 classic drawers
+    const cw = (w - 0.06) / 3, drH = h - leg - openH - 0.05;
+    for (let i = 0; i < 3; i++) {
+      const cx = -w / 2 + 0.03 + (i + 0.5) * cw;
+      bx(g, cw - 0.02, openH - 0.02, 0.02, cx, h - 0.028 - openH + 0.01, d / 2 - 0.018, mat('#26282a', 0.8));
+      front(g, cw - 0.012, drH, 0.018, cx, leg + 0.015, d / 2 - 0.008, p.c1 || '#F2F1ED', 'drawer');
+      handle(g, 'knob', cx, leg + 0.015 + drH * 0.55, d / 2 + 0.002, cw, true, BLACKM);
+    }
+  } else if (style === 'wall') {
+    const m = woodOr(p.c1 || '#F1EFEA', 0.44);
+    bx(g, w, h, d - 0.02, 0, 0, -0.01, m, { r: 0.004 });
+    cabinetFronts(g, w - 0.012, h - 0.012, d, 0.006, p.c1 || '#F1EFEA', 3, 0, { kind: 'flat', knob: 'none', z: d / 2 - 0.008 });
+    if (LAMPS_ON.v) { // subtle floating LED strip under cabinet
+      bx(g, w - 0.14, 0.005, 0.012, 0, -0.004, -d / 2 + 0.06, ledMat());
+    }
+  } else { // markskel: white Nordic carcass, natural oak top, 2 side cupboards + open middle shelf + drawer
+    const m = woodOr(p.c1 || '#F3F2EE', 0.46), topM = woodOr(p.c2 || 'wood_oak', 0.48), leg = 0.08;
+    slab(g, w + 0.03, d + 0.02, 0.028, 0, h - 0.028, 0, topM, 0.006, 0.004);
+    bx(g, w, h - leg - 0.028, d - 0.02, 0, leg, -0.01, m, { r: 0.003 });
+    bx(g, w - 0.02, leg, d - 0.04, 0, 0, -0.01, m);
+    const sw = (w - 0.06) / 3, bh = h - leg - 0.05;
+    for (const s of [-1, 1]) {
+      const sx = s * (w / 2 - 0.03 - sw / 2);
+      front(g, sw - 0.01, bh, 0.018, sx, leg + 0.012, d / 2 - 0.008, p.c1 || '#F3F2EE', 'panel1');
+      handle(g, 'knob', sx - s * (sw / 2 - 0.055), leg + bh * 0.55, d / 2 + 0.002, sw, false, BLACKM);
+    }
+    bx(g, sw - 0.02, bh * 0.44, 0.02, 0, leg + bh * 0.52, d / 2 - 0.018, mat('#2a2c2f', 0.8));
+    front(g, sw - 0.012, bh * 0.46, 0.018, 0, leg + 0.012, d / 2 - 0.008, p.c1 || '#F3F2EE', 'drawer');
+    handle(g, 'knob', 0, leg + bh * 0.25, d / 2 + 0.002, sw, true, BLACKM);
+  }
+  return g;
+}
+
+// ---- IKEA STOCKHOLM walnut sideboard (160 x 40 x 81 cm) ----
+function sideboardStockholm(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_walnut', 0.42), { w, d, h } = p, leg = 0.20, bh = h - leg;
+  slab(g, w, d, 0.024, 0, h - 0.024, 0, m, 0.016, 0.004);
+  bx(g, w, bh - 0.024, d - 0.02, 0, leg, -0.01, m, { r: 0.004, vgrain: true });
+  const sideW = w * 0.32, midW = w - 2 * sideW - 0.02;
+  for (const s of [-1, 1]) front(g, sideW - 0.008, bh - 0.032, 0.018, s * (w / 2 - sideW / 2), leg + 0.008, d / 2 - 0.008, p.c1 || 'wood_walnut', 'flat');
+  cabinetFronts(g, midW, bh - 0.032, d, leg + 0.008, p.c1 || 'wood_walnut', 1, 3, { kind: 'flat', knob: 'none', z: d / 2 - 0.008 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.022, 0.014, leg + 0.01, sx * (w / 2 - 0.11), 0, sz * (d / 2 - 0.07), m, 14);
+    lg.rotation.z = -sx * 0.07; lg.rotation.x = sz * 0.05;
+  }
+  if (p.decor) { const R = rng(strHash(p.id || 'stsb')); bookStack(g, -w * 0.22, h, 0, 2, R); bowl(g, 0.05, h, 0.02, 0.11, mat('#E6DFD2', 0.4)); vase(g, w * 0.34, h, -0.04, 1.0, mat('#3E4A40', 0.38), 1); }
+  return g;
+}
+
+// ---- Extendable rectangular dining table (IKEA EKEDALEN 120/180, NORDVIKEN 152/223) ----
+function diningTableExt(p) {
+  const extW = p.extW || p.w * 1.45;
+  return table({ ...p, w: p.extended ? extW : p.w });
+}
+
+// ---- Nordic dining bench (JYSK SKAGEN, IKEA EKEDALEN) ----
+function diningBench(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.48), { w, d, h } = p;
+  slab(g, w, d, 0.034, 0, h - 0.034, 0, m, 0.016, 0.005);
+  bx(g, w - 0.18, 0.045, d - 0.12, 0, h - 0.078, 0, m, { r: 0.003 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.02, 0.014, h - 0.034, sx * (w / 2 - 0.08), 0, sz * (d / 2 - 0.06), m, 14);
+    lg.rotation.z = -sx * 0.06; lg.rotation.x = sz * 0.06;
+  }
+  return g;
+}
+
+// ---- Quilted Nordic dining chair on tapered steel legs (JYSK BISTRUP) ----
+function chairBistrup(p) {
+  const g = G(), f = fab(p.c1 || '#5E6856', 'woven'), l = mat(p.c2 || '#202224', 0.4, 0.55);
+  const { w, d, h } = p, sh = 0.46;
+  cushion(g, w, 0.06, d - 0.06, 0, sh - 0.03, 0.02, f, 0.028);
+  const bk = new THREE.Group(); bk.position.set(0, sh, -d / 2 + 0.07); bk.rotation.x = -0.13; g.add(bk);
+  cushion(bk, w - 0.02, h - sh, 0.055, 0, 0, 0, f, 0.028);
+  // signature subtle vertical stitch channels on backrest
+  for (const sx of [-0.11, 0, 0.11]) bx(bk, 0.006, h - sh - 0.06, 0.008, sx, 0.03, 0.026, fab(tone(p.c1 || '#5E6856', -0.18), 'woven'));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.013, 0.009, sh - 0.01, sx * (w / 2 - 0.06), 0, sz * (d / 2 - 0.07), l, 12);
+    lg.rotation.z = -sx * 0.08; lg.rotation.x = sz * 0.08;
+  }
+  return g;
+}
+
+// ---- Handwoven bamboo lantern pendant (IKEA SINNERLIG Ø50) ----
+function pendantWoven(p) {
+  const g = G(), r = p.w / 2, sh = 0.54, m = woodOr(p.c1 || 'wood_beech', 0.72), cm = mat(p.c2 || '#222222', 0.5);
+  cy(g, 0.003, 0.003, Math.max(0.05, p.h - sh), 0, sh, 0, cm, 8);
+  g.add(new THREE.Mesh(lathe([[0, p.h], [0.055, p.h], [0.055, p.h - 0.02], [0, p.h - 0.025]], 20), cm));
+  // woven bamboo lantern ribs + warm glowing inner shade
+  const body = new THREE.Mesh(lathe([[r * 0.32, sh], [r * 0.76, sh * 0.84], [r, sh * 0.52], [r * 0.92, sh * 0.2], [r * 0.52, 0.01]], 36), shadeMat(p.c1 === 'wood_beech' ? '#CFA674' : (p.c1 || '#CFA674'), true));
+  g.add(body);
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI * 2 / 12;
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(sh * 0.50, 0.006, 6, 28, Math.PI * 0.85), m);
+    rib.position.y = sh * 0.50; rib.rotation.y = a; rib.rotation.z = -Math.PI * 0.42; rib.scale.set(r / (sh * 0.50), 1, 1);
+    g.add(rib);
+  }
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff6e0', emissive: '#ffcf86', emissiveIntensity: 2.2 }) : OPAL);
+  bulb.position.y = sh * 0.45; g.add(bulb);
+  return g;
+}
+
+// ---- Ribbed modular sofa (IKEA JÄTTEBO 240 x 95 x 71 cm) ----
+function sofaJattebo(p) {
+  const g = G(), f = fab(p.c1, 'woven'), { w, d, h } = p, arm = 0.24, bk = 0.24, seatH = 0.46;
+  cushion(g, w, seatH - 0.03, d, 0, 0.03, 0, f, 0.045);
+  cushion(g, w, h - 0.03, bk, 0, 0.03, -d / 2 + bk / 2, f, 0.05);
+  for (const s of [-1, 1]) cushion(g, arm, h - 0.03, d, s * (w / 2 - arm / 2), 0.03, 0, f, 0.05);
+  // subtle vertical corduroy-block module seams (3 modules)
+  const modW = (w - 2 * arm) / 3;
+  for (let i = 0; i < 3; i++) {
+    const mx = -w / 2 + arm + (i + 0.5) * modW;
+    cushion(g, modW - 0.015, 0.16, d - bk + 0.01, mx, seatH - 0.15, bk / 2, f, 0.05);
+    cushion(g, modW - 0.02, h - seatH + 0.06, 0.14, mx, seatH - 0.06, -d / 2 + bk + 0.04, f, 0.05);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cy(g, 0.025, 0.025, 0.03, sx * (w / 2 - 0.12), 0, sz * (d / 2 - 0.12), BLACKM, 10);
+  return g;
+}
+
+// ---- Wingback armchair (IKEA STRANDMON 82 x 96 x 101 cm) ----
+function chairStrandmon(p) {
+  const g = G(), f = fab(p.c1), fb = fab(tone(p.c1, -0.28)), l = woodOr(p.c2 || 'wood_espresso', 0.45);
+  const { w, d, h } = p, leg = 0.19, arm = 0.12;
+  cushion(g, w - 0.04, 0.16, d - 0.12, 0, leg, 0.03, f, 0.03);
+  cushion(g, w - 2 * arm - 0.02, 0.14, d - 0.24, 0, leg + 0.15, 0.08, f, 0.055); // seat cushion
+  for (const s of [-1, 1]) {
+    cushion(g, arm, 0.34, d - 0.14, s * (w / 2 - arm / 2), leg + 0.08, 0.04, f, 0.055);
+    // signature flared side wing ("ear")
+    const wing = cushion(g, 0.09, 0.44, 0.30, s * (w / 2 - 0.06), h - 0.46, -d / 2 + 0.22, f, 0.04);
+    wing.rotation.y = s * -0.18;
+  }
+  // tall reclined tufted backrest
+  const bk = new THREE.Group(); bk.position.set(0, leg + 0.24, -d / 2 + 0.18); bk.rotation.x = -0.16; g.add(bk);
+  cushion(bk, w - 0.14, h - leg - 0.24, 0.16, 0, 0, 0, f, 0.06);
+  tuft(g, fb, -w / 2 + 0.2, w / 2 - 0.2, 0.16, h - leg - 0.38, 0.082, 2, 3, bk);
+  woodLegs(g, w - 0.08, d - 0.16, leg, l, 0.06);
+  return g;
+}
+
+// ---- Ribbed swivel lounge chair (IKEA DYVLINGE 63 x 76 x 68 cm) ----
+function chairDyvlinge(p) {
+  const g = G(), f = fab(p.c1, 'velvet'), { w, d, h } = p;
+  // 5-star chrome swivel spider base
+  cy(g, 0.025, 0.025, 0.14, 0, 0.04, 0, CHROME, 16);
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+    const arm = bx(g, 0.31, 0.018, 0.026, Math.cos(a) * 0.155, 0.035, Math.sin(a) * 0.155, CHROME, { r: 0.005 });
+    arm.rotation.y = -a;
+    cy(g, 0.02, 0.02, 0.035, Math.cos(a) * 0.29, 0, Math.sin(a) * 0.29, BLACKM, 12);
+  }
+  // low reclined ribbed lounge shell
+  const seat = new THREE.Group(); seat.position.set(0, 0.18, 0.04); seat.rotation.x = -0.16; g.add(seat);
+  const segs = 4, sd = (d - 0.14) / segs;
+  for (let i = 0; i < segs; i++) cushion(seat, w, 0.17, sd - 0.01, 0, 0, -d / 2 + 0.18 + (i + 0.5) * sd, f, 0.065);
+  const back = new THREE.Group(); back.position.set(0, 0.24, -d / 2 + 0.22); back.rotation.x = -0.34; g.add(back);
+  for (let i = 0; i < 4; i++) cushion(back, w, 0.125, 0.17, 0, i * 0.118, 0, f, 0.055);
+  return g;
+}
+
+// ---- Plush teddy/bouclé lounge chair (JYSK HUNDESTED 91 x 88 x 98 cm) ----
+function chairHundested(p) {
+  const g = G(), f = fab(p.c1, 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.5), { w, d, h } = p, leg = 0.22;
+  cushion(g, w - 0.06, 0.22, d - 0.08, 0, leg, 0.02, f, 0.08);
+  for (const s of [-1, 1]) cushion(g, 0.18, 0.32, d - 0.14, s * (w / 2 - 0.11), leg + 0.14, 0.03, f, 0.08);
+  const bk = new THREE.Group(); bk.position.set(0, leg + 0.2, -d / 2 + 0.2); bk.rotation.x = -0.15; g.add(bk);
+  cushion(bk, w - 0.14, h - leg - 0.22, 0.20, 0, 0, 0, f, 0.09);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.022, 0.014, leg + 0.02, sx * (w / 2 - 0.14), 0, sz * (d / 2 - 0.14), l, 14);
+    lg.rotation.z = -sx * 0.08; lg.rotation.x = sz * 0.08;
+  }
+  return g;
+}
+
+// ---- JYSK LYNGVIG fluted tambour sideboard / TV bench ----
+function lyngvigUnit(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_oak', 0.5), { w, d, h } = p, leg = h > 0.65 ? 0.20 : 0.16, bh = h - leg;
+  // rounded outer carcass
+  slab(g, w, d, 0.024, 0, h - 0.024, 0, m, 0.08, 0.004);
+  slab(g, w, d, 0.024, 0, leg, 0, m, 0.08, 0.004);
+  bx(g, w - 0.06, bh - 0.04, d - 0.04, 0, leg + 0.02, -0.01, m, { r: 0.02, vgrain: true });
+  // signature vertical tambour slatted front
+  const n = Math.max(24, Math.round(w / 0.022)), sw = (w - 0.08) / n;
+  for (let i = 0; i < n; i++) {
+    const sx = -(w - 0.08) / 2 + (i + 0.5) * sw;
+    bx(g, sw * 0.72, bh - 0.048, 0.014, sx, leg + 0.024, d / 2 - 0.012, m, { r: 0.003, vgrain: true });
+  }
+  // 4 splayed oak legs
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.02, 0.013, leg + 0.01, sx * (w / 2 - 0.12), 0, sz * (d / 2 - 0.08), m, 14);
+    lg.rotation.z = -sx * 0.07; lg.rotation.x = sz * 0.05;
+  }
+  return g;
+}
+
+// ---- IKEA STOCKHOLM oval walnut surfboard coffee table (180 x 59 x 40 cm) ----
+function stockholmCoffee(p) {
+  const g = G(), m = woodOr(p.c1 || 'wood_walnut', 0.42), { w, d, h } = p;
+  const oval = (ww, dd) => {
+    const s = new THREE.Shape();
+    s.absellipse(0, 0, ww / 2, dd / 2, 0, Math.PI * 2, false, 0);
+    return s;
+  };
+  const topGeo = new THREE.ExtrudeGeometry(oval(w, d), { depth: 0.026, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 3, curveSegments: 48 });
+  topGeo.rotateX(-Math.PI / 2); worldUV(topGeo);
+  const top = new THREE.Mesh(topGeo, m); top.position.y = h - 0.031; g.add(top);
+  // lower slatted magazine shelf
+  for (let i = 0; i < 6; i++) {
+    const z = -d * 0.25 + i * (d * 0.5 / 5);
+    bx(g, w * 0.68, 0.014, 0.022, 0, 0.14, z, m, { r: 0.003 });
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.02, 0.013, h - 0.028, sx * (w * 0.34), 0, sz * (d * 0.28), m, 14);
+    lg.rotation.z = -sx * 0.07; lg.rotation.x = sz * 0.06;
+  }
+  return g;
+}
+
+// ---- IKEA KALLAX 4x2 cube shelving unit (77 x 39 x 147 cm, vertical or horizontal) ----
+function kallaxShelf(p) {
+  const g = G(), m = woodOr(p.c1 || '#F2F1ED', 0.45), horiz = p.orient === 'H';
+  const W = horiz ? p.h : p.w, H = horiz ? p.w : p.h, D = p.d, th = 0.036, div = 0.018;
+  const cols = horiz ? 4 : 2, rows = horiz ? 2 : 4;
+  bx(g, W, th, D, 0, 0, 0, m, { r: 0.003 });
+  bx(g, W, th, D, 0, H - th, 0, m, { r: 0.003 });
+  for (const s of [-1, 1]) bx(g, th, H - 2 * th, D, s * (W / 2 - th / 2), th, 0, m, { r: 0.003 });
+  const iw = W - 2 * th, ih = H - 2 * th;
+  for (let c = 1; c < cols; c++) bx(g, div, ih, D - 0.004, -iw / 2 + c * iw / cols, th, 0, m);
+  for (let r = 1; r < rows; r++) bx(g, iw, div, D - 0.004, 0, th + r * ih / rows - div / 2, 0, m);
+  if (p.boxes) { // subtle woven baskets in bottom cubes
+    const bm = fab('#C6B79E', 'woven');
+    for (let c = 0; c < cols; c++) {
+      const cw = iw / cols - div - 0.02, ch = ih / rows - div - 0.02;
+      bx(g, cw, ch, D - 0.04, -iw / 2 + (c + 0.5) * iw / cols, th + 0.005, 0, bm, { r: 0.01 });
+    }
+  }
+  return g;
+}
+
+// ---- Moulded Nordic shell dining chair (JYSK JONSTRUP / IKEA ODGER) ----
+function chairShell(p) {
+  const g = G(), s = fab(p.c1, 'woven'), l = woodOr(p.c2 || 'wood_oak', 0.45), { w, d, h } = p, sh = 0.45;
+  cushion(g, w, 0.055, d - 0.06, 0, sh - 0.03, 0.02, s, 0.025);
+  const bk = new THREE.Group(); bk.position.set(0, sh, -d / 2 + 0.08); bk.rotation.x = -0.14; g.add(bk);
+  cushion(bk, w - 0.02, h - sh, 0.055, 0, 0, 0, s, 0.028);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lg = cy(g, 0.016, 0.011, sh - 0.01, sx * (w / 2 - 0.06), 0, sz * (d / 2 - 0.07), l, 12);
+    lg.rotation.z = -sx * 0.09; lg.rotation.x = sz * 0.09;
+  }
+  return g;
+}
+
+// ---- IKEA HEMNES slim 4-compartment shoe cabinet (107 x 22 x 101 cm) ----
+function shoeCabinet(p) {
+  const g = G(), m = woodOr(p.c1 || '#F3F2EE', 0.45), { w, d, h } = p;
+  slab(g, w + 0.03, d + 0.02, 0.028, 0, h - 0.028, 0, m, 0.006, 0.004);
+  bx(g, w, h - 0.14, d - 0.02, 0, 0.11, -0.01, m, { r: 0.003 });
+  for (const s of [-1, 1]) bx(g, 0.04, 0.12, d - 0.03, s * (w / 2 - 0.03), 0, -0.01, m, { r: 0.003 });
+  const cw = (w - 0.05) / 2, ch = (h - 0.18) / 2;
+  for (let c = 0; c < 2; c++) for (let r = 0; r < 2; r++) {
+    const x = -w / 2 + 0.025 + (c + 0.5) * cw, y = 0.13 + r * ch;
+    front(g, cw - 0.014, ch - 0.014, 0.018, x, y, d / 2 - 0.008, p.c1 || '#F3F2EE', 'drawer');
+    handle(g, 'knob', x, y + ch * 0.62, d / 2 + 0.002, cw, true, BLACKM);
+  }
+  return g;
+}
+
+// ---- IKEA NÄMMARÖ slatted acacia balcony armchair (56 x 62 x 78 cm) ----
+function outdoorArmchair(p) {
+  const g = G(), m = woodOr(p.c2 || 'wood_honey', 0.65), f = fab(p.c1 || '#E6E0D3', 'linen'), { w, d, h } = p, sh = 0.41;
+  for (const s of [-1, 1]) {
+    bx(g, 0.035, sh + 0.22, 0.035, s * (w / 2 - 0.02), 0, d / 2 - 0.04, m, { r: 0.004 });
+    bx(g, 0.035, h, 0.035, s * (w / 2 - 0.02), 0, -d / 2 + 0.04, m, { r: 0.004 });
+    bx(g, 0.04, 0.025, d - 0.04, s * (w / 2 - 0.02), sh + 0.21, 0, m, { r: 0.005 });
+  }
+  for (let i = 0; i < 6; i++) bx(g, w - 0.06, 0.018, 0.055, 0, sh - 0.02, -d / 2 + 0.1 + i * 0.082, m, { r: 0.003 });
+  for (let i = 0; i < 4; i++) bx(g, w - 0.06, 0.055, 0.018, 0, sh + 0.06 + i * 0.078, -d / 2 + 0.04, m, { r: 0.003 });
+  cushion(g, w - 0.08, 0.06, d - 0.14, 0, sh, 0.02, f, 0.025);
+  cushion(g, w - 0.10, 0.34, 0.06, 0, sh + 0.05, -d / 2 + 0.09, f, 0.025);
+  return g;
+}
+
+// ---- JYSK MARSTRAND round / extendable dining table (Ø110 or 110 x 200 cm) ----
+function marstrandTable(p) {
+  const g = G(), m = woodOr(p.c1 || '#F2F1ED', 0.45), { h } = p, ext = !!p.extended;
+  if (!ext) return table({ ...p, w: p.w, d: p.w }, true);
+  slab(g, 2.0, p.w, 0.03, 0, h - 0.03, 0, m, p.w / 2 - 0.02, 0.006);
+  for (const sx of [-0.46, 0.46]) cy(g, 0.06, 0.09, h - 0.04, sx, 0, 0, m, 24);
+  bx(g, 1.0, 0.04, 0.12, 0, 0.15, 0, m, { r: 0.006 });
+  return g;
+}
+
+// =========================================================================
+// JYSK NORWAY CATALOG (24 verified products)
+// =========================================================================
+def('jysk_allese', {
+  name: 'JYSK ALLESE chaise sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  url: 'https://jysk.no/stue/sofaer/sjeselongsofa-allese-venstrevendt-beige-stoff',
+  w: 2.46, d: 0.88, h: 0.68, cl: 1.31, side: 'L', chaise: true, chaiseW: 0.90,
+  c1: '#D6CCB9', c2: '#1d1e21', c3: '#C4B7A2',
+  colors: [['c1', C.fab], ['c3', C.pil], ['c2', C.legs]],
+  params: [SIDE, { k: 'cl', label: 'Chaise depth', type: 'len', min: 1.15, max: 1.65 }],
+  wallSnap: true, build: sofaAllese,
+});
+def('jysk_egedal', {
+  name: 'JYSK EGEDAL 2.5-seat sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  url: 'https://jysk.no/stue/sofaer/sofa-egedal-25-seter-lys-gra',
+  w: 1.70, d: 0.81, h: 0.82, c1: '#BEB9B0', c2: 'wood_oak', c3: '#D9CFC0',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
+  wallSnap: true, build: sofa,
+});
+def('jysk_gedved', {
+  name: 'JYSK GEDVED 3-seat sofa', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  url: 'https://jysk.no/stue/sofaer/sofa-gedved-3-seter-gra',
+  w: 2.10, d: 0.84, h: 0.85, c1: '#8D8F91', c2: 'wood_oak', c3: '#DDD5C8',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
+  wallSnap: true, build: sofa,
+});
+def('jysk_vejlby', {
+  name: 'JYSK VEJLBY chaise sofa bed', brand: 'JYSK', cat: 'Living', sub: 'Sofas',
+  url: 'https://jysk.no/stue/sovesofaer/sovesofa-sjeselong-vejlby-lys-sandfarget',
+  w: 2.43, d: 0.86, h: 0.89, cl: 1.56, side: 'L', chaise: true, chaiseW: 0.84,
+  c1: '#D5CBB9', c2: 'wood_oak',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm']],
+  params: [SIDE, { k: 'cl', label: 'Chaise depth', type: 'len', min: 1.35, max: 1.70 }],
+  wallSnap: true, build: p => sofaChaise(p, 'vejlby'),
+});
+def('jysk_gistrup', {
+  name: 'JYSK GISTRUP 2-seat compact', brand: 'JYSK', cat: 'Living', sub: 'Sofas', rooms: ['Living', 'Bedroom'],
+  url: 'https://jysk.no/stue/sofaer/sofa-gistrup-2-seter-gra',
+  w: 1.37, d: 0.76, h: 0.78, c1: '#A7A39B', c2: 'wood_oak', c3: '#E4DDD0',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
+  wallSnap: true, build: sofa,
+});
+def('jysk_hundested', {
+  name: 'JYSK HUNDESTED armchair', brand: 'JYSK', cat: 'Living', sub: 'Armchairs',
+  url: 'https://jysk.no/stue/lenestoler/lenestol-hundested-off-white-teddystoff-eik',
+  w: 0.91, d: 0.88, h: 0.98, c1: '#EAE4D8', c2: 'wood_oak',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm']],
+  build: chairHundested,
+});
+def('jysk_lyngvig_tv', {
+  name: 'JYSK LYNGVIG TV bench 120', brand: 'JYSK', cat: 'Living', sub: 'TV & media',
+  url: 'https://jysk.no/stue/tv-benker/tv-benk-lyngvig-120-2-sjalusidorer-natur-eik',
+  w: 1.20, d: 0.40, h: 0.50, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], wallSnap: true, build: lyngvigUnit,
+});
+def('jysk_markskel_tv', {
+  name: 'JYSK MARKSKEL TV bench 160', brand: 'JYSK', cat: 'Living', sub: 'TV & media',
+  url: 'https://jysk.no/stue/tv-benker/tv-benk-markskel-2-dorer-1-skuff-hvit-eik',
+  w: 1.60, d: 0.43, h: 0.53, c1: '#F3F2EE', c2: 'wood_oak',
+  colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
+  build: p => tvBenchStyled(p, 'markskel'),
+});
+def('jysk_trappedal', {
+  name: 'JYSK TRAPPEDAL bookcase', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  url: 'https://jysk.no/oppbevaring/bokhyller-og-romdelere/bokhylle-trappedal-5-hyller-eik-svart',
+  w: 0.70, d: 0.30, h: 1.78, c1: 'wood_oak', c2: '#202224',
+  colors: [['c1', 'Shelves', 'm'], ['c2', C.frame]], wallSnap: true,
+  build: p => shelfIndustrial(p, 'trappedal'),
+});
+def('jysk_horsens', {
+  name: 'JYSK HORSENS 5-shelf bookcase', brand: 'JYSK', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  url: 'https://jysk.no/oppbevaring/bokhyller-og-romdelere/bokhylle-horsens-5-hyller-hvit',
+  w: 0.70, d: 0.30, h: 1.97, c1: 'wood_oak',
+  colors: [['c1', C.body, 'm']], wallSnap: true,
+  build: p => bookcaseStyled(p, 'horsens'),
+});
+def('jysk_lyngvig_sb', {
+  name: 'JYSK LYNGVIG sideboard 160', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  url: 'https://jysk.no/spisestue/skjenker-og-vitrineskap/skjenk-lyngvig-160-2-sjalusidorer-natur-eik',
+  w: 1.60, d: 0.40, h: 0.80, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], wallSnap: true, build: lyngvigUnit,
+});
+def('jysk_markskel_vit', {
+  name: 'JYSK MARKSKEL glass vitrine', brand: 'JYSK', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  url: 'https://jysk.no/spisestue/skjenker-og-vitrineskap/vitrineskap-markskel-2-dorer-hvit-eik',
+  w: 0.90, d: 0.43, h: 1.98, c1: '#F3F2EE', c2: 'wood_oak',
+  colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
+  build: p => vitrineCabinet(p, 'markskel'),
+});
+def('jysk_dokkedal', {
+  name: 'JYSK DOKKEDAL coffee table', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables',
+  url: 'https://jysk.no/stue/sofabord-og-hjornebord/sofabord-dokkedal-75x115-betongfarget-svart',
+  w: 1.15, d: 0.75, h: 0.45, c1: 'concrete', c2: '#1f2124',
+  colors: [['c1', C.top, 'm'], ['c2', C.frame]],
+  build: p => { const g = G(), fm = mat(p.c2, 0.4, 0.5); slab(g, p.w, p.d, 0.025, 0, p.h - 0.025, 0, woodOr(p.c1, 0.6), 0.008, 0.003); bx(g, p.w - 0.08, 0.015, p.d - 0.08, 0, 0.14, 0, fm); for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.024, p.h - 0.02, 0.024, sx * (p.w / 2 - 0.03), 0, sz * (p.d / 2 - 0.03), fm); return g; },
+});
+def('jysk_taps', {
+  name: 'JYSK TAPS side table 55', brand: 'JYSK', cat: 'Living', sub: 'Coffee & side tables',
+  url: 'https://jysk.no/stue/sofabord-og-hjornebord/hjornebord-taps-o55-hvit-bambus',
+  w: 0.55, d: 0.55, h: 0.45, c1: '#F2F1ED', c2: 'wood_oak',
+  colors: [['c1', C.top, 'm'], ['c2', C.legs, 'm']],
+  build: p => { const g = G(), r = p.w / 2; cy(g, r, r, 0.022, 0, p.h - 0.022, 0, woodOr(p.c1, 0.45), 40); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; const lg = cy(g, 0.016, 0.011, p.h - 0.01, Math.cos(a) * r * 0.62, 0, Math.sin(a) * r * 0.62, woodOr(p.c2, 0.5), 12); lg.rotation.z = -Math.cos(a) * 0.11; lg.rotation.x = Math.sin(a) * 0.11; } return g; },
+});
+def('jysk_marstrand', {
+  name: 'JYSK MARSTRAND table Ø110', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  url: 'https://jysk.no/spisestue/spisebord/spisebord-marstrand-o110-hvit-2-ileggsplater',
+  w: 1.10, d: 1.10, h: 0.75, extended: false, c1: '#F3F2EE', c2: '#F3F2EE',
+  colors: [['c1', C.main, 'm']],
+  params: [{ k: 'extended', label: 'Extended (200 cm w/ leaves)', type: 'bool' }],
+  build: marstrandTable,
+});
+def('jysk_kalby', {
+  name: 'JYSK KALBY dining table 160', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  url: 'https://jysk.no/spisestue/spisebord/spisebord-kalby-90x160-250-lys-eik',
+  w: 1.60, d: 0.90, h: 0.75, style: 'soft', c1: 'wood_oak', c2: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: p => table(p),
+});
+def('jysk_aabenraa', {
+  name: 'JYSK AABENRAA dining table', brand: 'JYSK', cat: 'Dining', sub: 'Dining tables',
+  url: 'https://jysk.no/spisestue/spisebord/spisebord-aabenraa-80x120-eik-svart',
+  w: 1.20, d: 0.80, h: 0.75, c1: 'wood_oak', c2: '#1f2124',
+  colors: [['c1', C.top, 'm'], ['c2', C.legs]], build: p => table(p),
+});
+def('jysk_jonstrup', {
+  name: 'JYSK JONSTRUP dining chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches',
+  url: 'https://jysk.no/spisestue/spisestoler/spisestol-jonstrup-konjakk-eikefarget',
+  w: 0.45, d: 0.53, h: 0.87, c1: '#A87148', c2: 'wood_oak',
+  colors: [['c1', C.seat], ['c2', C.legs, 'm']], build: chairShell,
+});
+def('jysk_bistrup', {
+  name: 'JYSK BISTRUP dining chair', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches',
+  url: 'https://jysk.no/spisestue/spisestoler/spisestol-bistrup-olivengronn-svart',
+  w: 0.44, d: 0.53, h: 0.87, c1: '#5E6856', c2: '#202224',
+  colors: [['c1', C.seat], ['c2', C.legs]], build: chairBistrup,
+});
+def('jysk_skagen_bench', {
+  name: 'JYSK SKAGEN oak dining bench', brand: 'JYSK', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'],
+  url: 'https://jysk.no/spisestue/spisebordsbenker',
+  w: 1.40, d: 0.38, h: 0.45, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: diningBench,
+});
+def('jysk_vedde', {
+  name: 'JYSK VEDDE 3-drawer chest', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  url: 'https://jysk.no/oppbevaring/kommoder/kommode-vedde-3-skuffer-villeik',
+  w: 0.91, d: 0.43, h: 0.79, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], wallSnap: true,
+  build: p => { const g = G(), m = woodOr(p.c1, 0.5); bx(g, p.w, p.h - 0.04, p.d - 0.02, 0, 0.04, -0.01, m, { r: 0.004 }); cabinetFronts(g, p.w - 0.02, p.h - 0.08, p.d, 0.06, p.c1, 1, 3, { kind: 'flat', knob: 'bar', z: p.d / 2 - 0.01 }); return g; },
+});
+def('jysk_limfjorden', {
+  name: 'JYSK LIMFJORDEN 6-drawer', brand: 'JYSK', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  url: 'https://jysk.no/oppbevaring/kommoder/kommode-limfjorden-33-skuffer-hvit',
+  w: 1.61, d: 0.48, h: 0.79, c1: '#F2F1ED',
+  colors: [['c1', C.main, 'm']], wallSnap: true,
+  build: p => { const g = G(), m = woodOr(p.c1, 0.45); bx(g, p.w, p.h, p.d - 0.02, 0, 0, -0.01, m, { r: 0.003 }); for (const s of [-1, 1]) { const c = G(); c.position.x = s * (p.w / 4); cabinetFronts(c, p.w / 2 - 0.02, p.h - 0.08, p.d, 0.06, p.c1, 1, 3, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.01 }); g.add(c); } return g; },
+});
+def('jysk_gentofte', {
+  name: 'JYSK GENTOFTE wardrobe 143', brand: 'JYSK', cat: 'Bedroom', sub: 'Wardrobes',
+  url: 'https://jysk.no/oppbevaring/garderobeskap/garderobeskap-gentofte-143x220-eik',
+  w: 1.43, d: 0.62, h: 2.20, c1: 'wood_oak', doors: 3, sliding: false, mirror: true, front: 'flat',
+  colors: [['c1', C.front, 'm']],
+  params: [{ k: 'doors', label: 'Doors', type: 'int', min: 2, max: 4 }, { k: 'mirror', label: 'Mirror door', type: 'bool' }],
+  wallSnap: true, build: wardrobe,
+});
+def('jysk_mora', {
+  name: 'JYSK MORA balcony lounge', brand: 'JYSK', cat: 'Outdoor', sub: 'Seating',
+  url: 'https://jysk.no/hage/loungesett/loungesett-mora-4-seter-svart',
+  w: 1.77, d: 0.69, h: 0.76, cl: 1.41, side: 'L', chaise: true, chaiseW: 0.68,
+  c1: '#8D8982', c2: '#232528',
+  colors: [['c1', 'Cushions'], ['c2', C.frame]],
+  params: [SIDE], build: p => sofaChaise(p, 'mora'),
+});
+
+// =========================================================================
+// IKEA NORWAY CATALOG (37 verified products)
+// =========================================================================
+def('ikea_soderhamn', {
+  name: 'IKEA SÖDERHAMN 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  url: 'https://www.ikea.com/no/no/cat/soederhamn-serien-22178/',
+  w: 2.79, d: 0.99, h: 0.83, cl: 1.51, side: 'L', chaise: true, chaiseW: 0.93,
+  c1: '#DDD8CE', c2: '#b9bec2', c3: '#C8C0B2',
+  colors: [['c1', C.fab], ['c3', C.pil]],
+  params: [SIDE, { k: 'cl', label: 'Chaise depth', type: 'len', min: 1.35, max: 1.65 }],
+  wallSnap: true, build: p => sofaChaise(p, 'soderhamn'),
+});
+def('ikea_kivik_ch', {
+  name: 'IKEA KIVIK 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  url: 'https://www.ikea.com/no/no/cat/kivik-serien-18329/',
+  w: 2.80, d: 0.95, h: 0.83, cl: 1.63, side: 'L', chaise: true, chaiseW: 0.93,
+  c1: '#9C988F', c2: '#222426',
+  colors: [['c1', C.fab]],
+  params: [SIDE, { k: 'cl', label: 'Chaise depth', type: 'len', min: 1.45, max: 1.75 }],
+  wallSnap: true, build: p => sofaChaise(p, 'kivik'),
+});
+def('ikea_vimle', {
+  name: 'IKEA VIMLE 3-seat + chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  url: 'https://www.ikea.com/no/no/cat/vimle-serien-37817/',
+  w: 2.52, d: 0.98, h: 0.83, cl: 1.64, side: 'L', chaise: true, chaiseW: 0.93,
+  c1: '#C9C1B4', c2: '#222426',
+  colors: [['c1', C.fab]],
+  params: [SIDE, { k: 'cl', label: 'Chaise depth', type: 'len', min: 1.45, max: 1.75 }],
+  wallSnap: true, build: p => sofaChaise(p, 'vimle'),
+});
+def('ikea_eskilstuna', {
+  name: 'IKEA ESKILSTUNA high-back chaise', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  url: 'https://www.ikea.com/no/no/cat/eskilstuna-serien-55059/',
+  w: 2.68, d: 0.95, h: 1.00, cl: 1.62, side: 'L', chaise: true, chaiseW: 0.93,
+  c1: '#7B7E80', c2: '#202224',
+  colors: [['c1', C.fab]],
+  params: [SIDE, { k: 'cl', label: 'Chaise depth', type: 'len', min: 1.45, max: 1.75 }],
+  wallSnap: true, build: p => sofaChaise(p, 'eskilstuna'),
+});
+def('ikea_jattebo', {
+  name: 'IKEA JÄTTEBO 3-seat modular', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  url: 'https://www.ikea.com/no/no/cat/jaettebo-serien-59636/',
+  w: 2.40, d: 0.95, h: 0.71, c1: '#A5AD9E',
+  colors: [['c1', C.fab]], wallSnap: true, build: sofaJattebo,
+});
+def('ikea_landskrona', {
+  name: 'IKEA LANDSKRONA 3-seat sofa', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  url: 'https://www.ikea.com/no/no/cat/landskrona-serien-30431/',
+  w: 2.04, d: 0.89, h: 0.78, c1: '#7C5A3E', c2: 'wood_oak', c3: '#DDD4C3',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm'], ['c3', C.pil]],
+  wallSnap: true, build: sofa,
+});
+def('ikea_ektorp', {
+  name: 'IKEA EKTORP 3-seat slipcover', brand: 'IKEA', cat: 'Living', sub: 'Sofas',
+  url: 'https://www.ikea.com/no/no/p/ektorp-3-seters-sofa-hallarp-beige-s99320055/',
+  w: 2.18, d: 0.88, h: 0.88, c1: '#E5DFD3', c3: '#BEB39F',
+  colors: [['c1', C.fab], ['c3', C.pil]],
+  wallSnap: true, build: sofaEktorp,
+});
+def('ikea_strandmon', {
+  name: 'IKEA STRANDMON wing chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs',
+  url: 'https://www.ikea.com/no/no/p/strandmon-orelappstol-skiftebo-gul-20361897/',
+  w: 0.82, d: 0.96, h: 1.01, c1: '#3F5D4D', c2: 'wood_espresso',
+  colors: [['c1', C.fab], ['c2', C.legs, 'm']], build: chairStrandmon,
+});
+def('ikea_dyvlinge', {
+  name: 'IKEA DYVLINGE swivel chair', brand: 'IKEA', cat: 'Living', sub: 'Armchairs',
+  url: 'https://www.ikea.com/no/no/p/dyvlinge-svingbar-lenestol-kelinge-gronn-60570831/',
+  w: 0.63, d: 0.76, h: 0.68, c1: '#2D6744',
+  colors: [['c1', C.fab]], build: chairDyvlinge,
+});
+def('ikea_stockholm_ct', {
+  name: 'IKEA STOCKHOLM oval table', brand: 'IKEA', cat: 'Living', sub: 'Coffee & side tables',
+  url: 'https://www.ikea.com/no/no/p/stockholm-sofabord-valnottfiner-70239710/',
+  w: 1.80, d: 0.59, h: 0.40, c1: 'wood_walnut',
+  colors: [['c1', C.main, 'm']], build: stockholmCoffee,
+});
+def('ikea_besta_tv', {
+  name: 'IKEA BESTÅ TV bench 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  url: 'https://www.ikea.com/no/no/cat/bestaa-tv-benker-10810/',
+  w: 1.80, d: 0.42, h: 0.48, c1: '#F1EFEA', c2: 'wood_oak',
+  colors: [['c1', C.front, 'm'], ['c2', C.legs, 'm']], wallSnap: true,
+  build: p => { const g = G(); bx(g, p.w, p.h - 0.10, p.d - 0.02, 0, 0.10, -0.01, woodOr(p.c1, 0.45), { r: 0.004 }); cabinetFronts(g, p.w - 0.02, p.h - 0.12, p.d, 0.11, p.c1, 3, 0, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.01 }); for (const x of [-p.w / 2 + 0.06, 0, p.w / 2 - 0.06]) for (const sz of [-1, 1]) cy(g, 0.014, 0.011, 0.10, x, 0, sz * (p.d / 2 - 0.06), woodOr(p.c2, 0.45), 12); return g; },
+});
+def('ikea_besta_wall_tv', {
+  name: 'IKEA BESTÅ floating TV 180', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  url: 'https://www.ikea.com/no/no/cat/bestaa-tv-benker-10810/',
+  w: 1.80, d: 0.40, h: 0.38, y: 0.22, c1: '#EAE6DF',
+  colors: [['c1', C.front, 'm']], wallSnap: true,
+  build: p => tvBenchStyled(p, 'wall'),
+});
+def('ikea_stockholm_tv', {
+  name: 'IKEA STOCKHOLM TV bench 160', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  url: 'https://www.ikea.com/no/no/p/stockholm-tv-benk-valnottfiner-60239715/',
+  w: 1.60, d: 0.40, h: 0.50, c1: 'wood_walnut',
+  colors: [['c1', C.main, 'm']], wallSnap: true,
+  build: p => tvBenchStyled(p, 'stockholm'),
+});
+def('ikea_fjallbo_tv', {
+  name: 'IKEA FJÄLLBO mesh TV bench', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  url: 'https://www.ikea.com/no/no/p/fjaellbo-tv-benk-svart-90339290/',
+  w: 1.50, d: 0.36, h: 0.54, c1: 'wood_oak', c2: '#202224',
+  colors: [['c1', C.top, 'm'], ['c2', C.frame]], wallSnap: true,
+  build: p => tvBenchStyled(p, 'fjallbo'),
+});
+def('ikea_hemnes_tv', {
+  name: 'IKEA HEMNES TV bench 148', brand: 'IKEA', cat: 'Living', sub: 'TV & media',
+  url: 'https://www.ikea.com/no/no/p/hemnes-tv-benk-hvit-beis-lys-brun-10413528/',
+  w: 1.48, d: 0.47, h: 0.57, c1: '#F3F2EE', c2: 'wood_oak',
+  colors: [['c1', C.body, 'm'], ['c2', C.top, 'm']], wallSnap: true,
+  build: p => tvBenchStyled(p, 'hemnes'),
+});
+def('ikea_billy', {
+  name: 'IKEA BILLY bookcase 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  url: 'https://www.ikea.com/no/no/p/billy-bokhylle-hvit-00263850/',
+  w: 0.80, d: 0.28, h: 2.02, c1: '#F2F1ED',
+  colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'billy'),
+});
+def('ikea_billy_glass', {
+  name: 'IKEA BILLY / OXBERG glass 80', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'],
+  url: 'https://www.ikea.com/no/no/p/billy-oxberg-bokhylle-med-glassdor-hvit-s69017828/',
+  w: 0.80, d: 0.30, h: 2.02, c1: '#F2F1ED',
+  colors: [['c1', C.body, 'm']], wallSnap: true, build: p => vitrineCabinet(p, 'billy'),
+});
+def('ikea_billy_160', {
+  name: 'IKEA BILLY double bookcase 160', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  url: 'https://www.ikea.com/no/no/cat/billy-serien-28102/',
+  w: 1.60, d: 0.28, h: 2.02, c1: '#F2F1ED',
+  colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'billy'),
+});
+def('ikea_hemnes_book', {
+  name: 'IKEA HEMNES bookcase 90', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  url: 'https://www.ikea.com/no/no/p/hemnes-bokhylle-hvit-beis-90371765/',
+  w: 0.90, d: 0.37, h: 1.97, c1: '#F3F2EE',
+  colors: [['c1', C.body, 'm']], wallSnap: true, build: p => bookcaseStyled(p, 'hemnes'),
+});
+def('ikea_fjallbo_shelf', {
+  name: 'IKEA FJÄLLBO steel shelf 100', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Dining', 'Bedroom'],
+  url: 'https://www.ikea.com/no/no/p/fjaellbo-hylle-svart-70339291/',
+  w: 1.00, d: 0.36, h: 1.36, c1: 'wood_oak', c2: '#202224',
+  colors: [['c1', C.top, 'm'], ['c2', C.frame]], wallSnap: true, build: p => shelfIndustrial(p, 'fjallbo'),
+});
+def('ikea_kallax', {
+  name: 'IKEA KALLAX 4×2 shelf', brand: 'IKEA', cat: 'Living', sub: 'Bookshelves', rooms: ['Living', 'Bedroom'],
+  url: 'https://www.ikea.com/no/no/p/kallax-hylle-hvit-80275887/',
+  w: 0.77, d: 0.39, h: 1.47, orient: 'V', boxes: true, c1: '#F2F1ED',
+  colors: [['c1', C.main, 'm']],
+  params: [{ k: 'orient', label: 'Orientation', type: 'select', opts: [['V', 'Vertical (77 × 147)'], ['H', 'Horizontal (147 × 77)']] }, { k: 'boxes', label: 'Storage baskets', type: 'bool' }],
+  wallSnap: true, build: kallaxShelf,
+});
+def('ikea_lohals', {
+  name: 'IKEA LOHALS jute rug 160×230', brand: 'IKEA', cat: 'Living', sub: 'Rugs & textiles', rooms: ['Living', 'Dining', 'Bedroom'],
+  url: 'https://www.ikea.com/no/no/p/lohals-teppe-flatvevd-natur-50277393/',
+  w: 2.30, d: 1.60, h: 0.013, c1: '#C7B08A', c2: '#AD946F', pat: 'jute',
+  colors: [['c1', 'Base'], ['c2', 'Weave']], build: p => { const g = G(); rug(g, p.w, p.d, p); return g; },
+});
+def('ikea_ekedalen', {
+  name: 'IKEA EKEDALEN extendable table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  url: 'https://www.ikea.com/no/no/p/ekedalen-uttrekkbart-bord-eik-70340807/',
+  w: 1.20, d: 0.80, h: 0.75, extW: 1.80, extended: false, c1: 'wood_oak', c2: 'wood_oak',
+  colors: [['c1', C.main, 'm']],
+  params: [{ k: 'extended', label: 'Extended (180 cm w/ leaf)', type: 'bool' }],
+  build: diningTableExt,
+});
+def('ikea_nordviken', {
+  name: 'IKEA NORDVIKEN dining table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  url: 'https://www.ikea.com/no/no/p/nordviken-uttrekkbart-bord-svart-60488545/',
+  w: 1.52, d: 0.95, h: 0.75, extW: 2.23, extended: false, c1: '#232528', c2: '#232528',
+  colors: [['c1', C.main, 'm']],
+  params: [{ k: 'extended', label: 'Extended (223 cm w/ leaf)', type: 'bool' }],
+  build: diningTableExt,
+});
+def('ikea_lisabo', {
+  name: 'IKEA LISABO dining table 140', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  url: 'https://www.ikea.com/no/no/p/lisabo-bord-askefiner-70294339/',
+  w: 1.40, d: 0.78, h: 0.74, style: 'soft', c1: 'wood_beech', c2: 'wood_beech',
+  colors: [['c1', C.main, 'm']], build: p => table(p),
+});
+def('ikea_morbylanga', {
+  name: 'IKEA MÖRBYLÅNGA oak table', brand: 'IKEA', cat: 'Dining', sub: 'Dining tables',
+  url: 'https://www.ikea.com/no/no/p/moerbylaanga-bord-eikefiner-brunbeiset-50386245/',
+  w: 1.40, d: 0.85, h: 0.75, c1: 'wood_oak', c2: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: p => table(p),
+});
+def('ikea_odger', {
+  name: 'IKEA ODGER chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches',
+  url: 'https://www.ikea.com/no/no/p/odger-stol-hvit-beige-60359996/',
+  w: 0.45, d: 0.51, h: 0.81, c1: '#E8E3D9', c2: '#E8E3D9',
+  colors: [['c1', C.seat], ['c2', C.legs]], build: chairShell,
+});
+def('ikea_bergmund', {
+  name: 'IKEA BERGMUND dining chair', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches',
+  url: 'https://www.ikea.com/no/no/p/bergmund-stol-eikeeffekt-gunnared-mellomgra-s49384304/',
+  w: 0.52, d: 0.59, h: 0.95, c1: 'wood_oak', c2: '#D8D1C4',
+  colors: [['c2', C.fab], ['c1', C.legs, 'm']], build: CAT.chair_uph.build,
+});
+def('ikea_ekedalen_bench', {
+  name: 'IKEA EKEDALEN dining bench', brand: 'IKEA', cat: 'Dining', sub: 'Chairs & benches', rooms: ['Dining', 'Decor'],
+  url: 'https://www.ikea.com/no/no/p/ekedalen-benk-eik-40340762/',
+  w: 1.05, d: 0.36, h: 0.45, c1: 'wood_oak',
+  colors: [['c1', C.main, 'm']], build: diningBench,
+});
+def('ikea_stockholm_sb', {
+  name: 'IKEA STOCKHOLM sideboard 160', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  url: 'https://www.ikea.com/no/no/p/stockholm-skjenk-valnottfiner-40239721/',
+  w: 1.60, d: 0.40, h: 0.81, c1: 'wood_walnut', decor: true,
+  colors: [['c1', C.main, 'm']],
+  params: [{ k: 'decor', label: 'Styling (books, bowl, vase)', type: 'bool' }],
+  wallSnap: true, build: sideboardStockholm,
+});
+def('ikea_havsta_vit', {
+  name: 'IKEA HAVSTA glass vitrine', brand: 'IKEA', cat: 'Dining', sub: 'Sideboards & vitrines', rooms: ['Dining', 'Living'],
+  url: 'https://www.ikea.com/no/no/cat/havsta-serien-41911/',
+  w: 0.81, d: 0.37, h: 2.12, c1: '#E9E6DF',
+  colors: [['c1', C.body, 'm']], wallSnap: true,
+  build: p => vitrineCabinet(p, 'havsta'),
+});
+def('ikea_sinnerlig', {
+  name: 'IKEA SINNERLIG bamboo pendant', brand: 'IKEA', cat: 'Dining', sub: 'Lighting', rooms: ['Dining', 'Living'],
+  url: 'https://www.ikea.com/no/no/p/sinnerlig-taklampe-bambus-handlaget-70315030/',
+  w: 0.50, d: 0.50, h: 0.85, hang: true, lamp: true, c1: 'wood_beech', c2: '#222222',
+  colors: [['c1', 'Bamboo shade', 'm'], ['c2', 'Cord']],
+  params: [{ k: 'h', label: 'Drop from ceiling', type: 'len', min: 0.55, max: 1.5 }],
+  build: pendantWoven,
+});
+def('ikea_malm_6', {
+  name: 'IKEA MALM 6-drawer chest', brand: 'IKEA', cat: 'Bedroom', sub: 'Dressers & nightstands',
+  url: 'https://www.ikea.com/no/no/p/malm-kommode-med-6-skuffer-hvit-60403584/',
+  w: 1.60, d: 0.48, h: 0.78, c1: '#F3F2EE',
+  colors: [['c1', C.main, 'm']], wallSnap: true,
+  build: CAT.jysk_limfjorden.build,
+});
+def('ikea_pax', {
+  name: 'IKEA PAX wardrobe 150×236', brand: 'IKEA', cat: 'Bedroom', sub: 'Wardrobes',
+  url: 'https://www.ikea.com/no/no/cat/pax-systemet-19086/',
+  w: 1.50, d: 0.58, h: 2.36, c1: '#F2F1ED', doors: 3, sliding: false, mirror: false, front: 'flat',
+  colors: [['c1', C.front, 'm']],
+  params: [
+    { k: 'doors', label: 'Doors', type: 'int', min: 1, max: 6 },
+    { k: 'sliding', label: 'Sliding doors', type: 'bool' },
+    { k: 'mirror', label: 'Mirror door', type: 'bool' },
+    { k: 'front', label: 'Door style', type: 'select', opts: [['flat', 'FORSAND / Flat'], ['frame3', 'BERGSBO / Framed'], ['panel1', 'TYSSEDAL / Panel']] },
+  ],
+  wallSnap: true, build: wardrobe,
+});
+def('ikea_alex_desk', {
+  name: 'IKEA ALEX desk 132', brand: 'IKEA', cat: 'Bedroom', sub: 'Desks & office',
+  url: 'https://www.ikea.com/no/no/p/alex-skrivebord-hvit-80483438/',
+  w: 1.32, d: 0.58, h: 0.76, c1: '#F3F2EE', c2: '#F3F2EE',
+  colors: [['c1', C.top, 'm'], ['c2', C.legs, 'm']], wallSnap: true,
+  build: p => { const g = G(), m = woodOr(p.c1, 0.45), lm = woodOr(p.c2, 0.4); bx(g, p.w, 0.11, p.d, 0, p.h - 0.11, 0, m, { r: 0.004 }); cabinetFronts(g, p.w - 0.04, 0.09, p.d, p.h - 0.10, p.c1, 2, 0, { kind: 'flat', knob: 'none', z: p.d / 2 - 0.008 }); for (const s of [-1, 1]) { bx(g, 0.025, p.h - 0.11, 0.025, s * (p.w / 2 - 0.05), 0, p.d / 2 - 0.06, lm); bx(g, 0.025, p.h - 0.11, 0.025, s * (p.w / 2 - 0.05), 0, -p.d / 2 + 0.06, lm); bx(g, 0.025, 0.025, p.d - 0.12, s * (p.w / 2 - 0.05), 0.12, 0, lm); } return g; },
+});
+def('ikea_hemnes_shoe', {
+  name: 'IKEA HEMNES shoe cabinet', brand: 'IKEA', cat: 'Decor', sub: 'Hallway',
+  url: 'https://www.ikea.com/no/no/p/hemnes-skoskap-med-4-rom-hvit-60156121/',
+  w: 1.07, d: 0.22, h: 1.01, c1: '#F3F2EE',
+  colors: [['c1', C.main, 'm']], wallSnap: true, build: shoeCabinet,
+});
+def('ikea_nammaro', {
+  name: 'IKEA NÄMMARÖ balcony chair', brand: 'IKEA', cat: 'Outdoor', sub: 'Seating',
+  url: 'https://www.ikea.com/no/no/p/naemmaroe-stol-med-armlener-utendors-lys-brunbeiset-20510302/',
+  w: 0.56, d: 0.62, h: 0.78, c1: '#E6E0D3', c2: 'wood_honey',
+  colors: [['c1', 'Cushion'], ['c2', C.frame, 'm']], build: outdoorArmchair,
+});
 
 // ---------- default state: Mor Smes veg 11C as surveyed (Anticimex sketch + photos) ----------
 // Plan coordinates in metres: x to the right, z down the plan. Top of plan (-z) faces east (balcony, lake).
@@ -2551,9 +3713,9 @@ function pointHitsItem(px, pz, maxY) {
     const a = (it.rot || 0) * DEG, dx = px - it.x, dz = pz - it.z;
     const lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a);
     if (Math.abs(lx) < it.w / 2 + 0.02 && Math.abs(lz) < it.d / 2 + 0.02) return it;
-    if (it.type === 'sofa_l') {
-      const cl = it.cl || 1.8, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + it.d / 2), cz = -it.d / 2 + cl / 2;
-      if (Math.abs(lx - cx) < it.d / 2 + 0.02 && Math.abs(lz - cz) < cl / 2 + 0.02) return it;
+    if (it.type === 'sofa_l' || CAT[it.type]?.chaise) {
+      const cl = it.cl || 1.5, cw = CAT[it.type]?.chaiseW || it.d, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + cw / 2), cz = -it.d / 2 + cl / 2;
+      if (Math.abs(lx - cx) < cw / 2 + 0.02 && Math.abs(lz - cz) < cl / 2 + 0.02) return it;
     }
   }
   return null;
@@ -2803,16 +3965,44 @@ function endHandleDrag() { if (!ptr.moved) return; syncRooms(); rebuild({ walls:
 
 // ---------- placing new items ----------
 let ghost = null;
+function ghostFootprint(it, d) {
+  const fg = new THREE.Group(), acc = ACCENT();
+  const padMat = new THREE.MeshBasicMaterial({ color: acc, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+  const addFoot = (w, dp, ox, oz) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06, dp + 0.06), padMat);
+    p.rotation.x = -Math.PI / 2; p.position.set(ox, 0.014, oz); p.renderOrder = 994; p.userData.noAO = true; fg.add(p);
+    const l = boxLines(w + 0.06, 0.02, dp + 0.06); l.position.set(ox, 0.02, oz); l.renderOrder = 995; fg.add(l);
+  };
+  addFoot(it.w, it.d, 0, 0);
+  if (it.type === 'sofa_l' || d.chaise) {
+    const cl = it.cl || 1.5, cw = d.chaiseW || it.d, sx = it.side === 'R' ? -1 : 1;
+    addFoot(cw, cl - it.d, sx * (-it.w / 2 + cw / 2), it.d / 2 + (cl - it.d) / 2);
+  }
+  return fg;
+}
+function syncGhostLabel() {
+  if (!placing || !ghost) return;
+  const it = placing.item, d = CAT[it.type];
+  toolLabels.length = 0;
+  toolLabels.push({ p: new THREE.Vector3(it.x, itemY(it) + it.h + 0.18, it.z), text: `${cm(it.w)} × ${cm(it.d)} cm · click to place`, hot: true });
+}
+function rotateGhost90() {
+  if (!placing || !ghost) return;
+  placing.item.rot = (placing.item.rot + 90) % 360;
+  ghost.rotation.y = placing.item.rot * DEG;
+  syncGhostLabel(); markDirty();
+}
 function startPlacing(type) {
   cancelTools(); const d = CAT[type]; placing = { type };
   if (!view.furniture && !isFixture({ type })) setFurniture(true);
   const it = newItem(type, CENTER.x, CENTER.z); placing.item = it;
-  ghost = makeItemObj(it); ghost.traverse(m => { if (m.isMesh) { m.material = Array.isArray(m.material) ? m.material : m.material; m.castShadow = false; } });
+  ghost = makeItemObj(it); ghost.traverse(m => { if (m.isMesh) { m.castShadow = false; } });
+  ghost.add(ghostFootprint(it, d));
   groups.helpers.add(ghost);
   const c = floorHit({ clientX: canvas.getBoundingClientRect().left + canvas.clientWidth / 2, clientY: canvas.getBoundingClientRect().top + canvas.clientHeight / 2 }, 0);
   if (c) { it.x = c[0]; it.z = c[1]; ghost.position.set(it.x, itemY(it), it.z); }
-  renderHint(); markDirty(); if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
-  toast(`Click the floor to place: ${d.name}`);
+  syncGhostLabel(); renderHint(); markDirty(); if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
+  toast(`Click floor to place ${d.name} · R to rotate`);
 }
 function newItem(type, x, z) {
   const d = CAT[type];
@@ -2822,16 +4012,17 @@ function updateGhost(e) {
   const it = placing.item, d = CAT[it.type], f = floorHit(e, 0); if (!f) return;
   it.x = snapV(f[0], e); it.z = snapV(f[1], e);
   if (d.wallSnap && !e.altKey) { const s = wallSnapItem(it, d, it.x, it.z); if (s) { it.x = s.x; it.z = s.z; it.rot = Math.round(s.rot); } }
-  ghost.position.set(it.x, itemY(it), it.z); ghost.rotation.y = it.rot * DEG; markDirty();
+  ghost.position.set(it.x, itemY(it), it.z); ghost.rotation.y = it.rot * DEG; syncGhostLabel(); markDirty();
 }
 function placeAt(e) {
   updateGhost(e); const it = { ...placing.item, id: uid('i') };
   state.items.push(it); rebuildItem(it); commit();
   if (e.shiftKey) { placing.item = { ...placing.item }; return; }
   cancelTools(); select({ kind: 'item', id: it.id });
+  toast(`Placed ${CAT[it.type].name} · drag to adjust or R to rotate`);
 }
 function cancelTools() {
-  if (ghost) { groups.helpers.remove(ghost); ghost = null; }
+  if (ghost) { groups.helpers.remove(ghost); ghost.traverse(m => m.geometry?.dispose()); ghost = null; }
   placing = null; wallStart = null; measureStart = null; cursorPt = null; drawToolPreview(); renderHint();
 }
 
@@ -3046,6 +4237,7 @@ function setTool(t) {
   $$('#toolSeg button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   if (t !== 'select') select(null);
   canvas.style.cursor = t === 'select' ? '' : 'crosshair'; renderHint();
+  if (typeof syncToolsDot === 'function') syncToolsDot();
 }
 
 // ---------- walk mode ----------
@@ -3069,7 +4261,7 @@ function walkBoxes() { // furniture you cannot walk through, as turned boxes (ru
     const d = CAT[it.type]; if (!d || !itemShown(it) || d.hang || it.type.startsWith('rug') || it.h < 0.3 || (it.y || 0) > 1.2 || it.type === 'shower') continue;
     const r = (it.rot || 0) * DEG, c = Math.cos(r), s = Math.sin(r);
     out.push({ x: it.x, z: it.z, c, s, hw: it.w / 2, hd: it.d / 2 });
-    if (it.type === 'sofa_l') { const cl = it.cl || 1.8, lx = (it.side === 'R' ? -1 : 1) * (-it.w / 2 + it.d / 2), lz = -it.d / 2 + cl / 2; out.push({ x: it.x + lx * c + lz * s, z: it.z - lx * s + lz * c, c, s, hw: it.d / 2, hd: cl / 2 }); }
+    if (it.type === 'sofa_l' || CAT[it.type]?.chaise) { const cl = it.cl || 1.5, cw = CAT[it.type]?.chaiseW || it.d, lx = (it.side === 'R' ? -1 : 1) * (-it.w / 2 + cw / 2), lz = -it.d / 2 + cl / 2; out.push({ x: it.x + lx * c + lz * s, z: it.z - lx * s + lz * c, c, s, hw: cw / 2, hd: cl / 2 }); }
   }
   return out;
 }
@@ -3140,7 +4332,7 @@ function itemBlocked(p, pad = 0.12) {
     const d = CAT[it.type]; if (!d || !itemShown(it) || d.hang || it.type.startsWith('rug') || it.h < 0.3 || (it.y || 0) > 1.2 || it.type === 'shower') continue;
     const a = (it.rot || 0) * DEG, dx = p[0] - it.x, dz = p[1] - it.z, lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a);
     if (Math.abs(lx) < it.w / 2 + pad && Math.abs(lz) < it.d / 2 + pad) return true;
-    if (it.type === 'sofa_l') { const cl = it.cl || 1.8, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + it.d / 2), cz = -it.d / 2 + cl / 2; if (Math.abs(lx - cx) < it.d / 2 + pad && Math.abs(lz - cz) < cl / 2 + pad) return true; }
+    if (it.type === 'sofa_l' || CAT[it.type]?.chaise) { const cl = it.cl || 1.5, cw = CAT[it.type]?.chaiseW || it.d, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + cw / 2), cz = -it.d / 2 + cl / 2; if (Math.abs(lx - cx) < cw / 2 + pad && Math.abs(lz - cz) < cl / 2 + pad) return true; }
   }
   return false;
 }
@@ -3280,7 +4472,7 @@ addEventListener('keydown', e => {
     if (k === 'q' || k === 'e') { it.rot = ((it.rot + (k === 'q' ? 15 : -15)) % 360 + 360) % 360; moveItemObj(it); refreshSelection(); commit(); renderInspector(); return; }
     if (k.startsWith('arrow')) { e.preventDefault(); const st = e.shiftKey ? 0.1 : 0.01; if (k === 'arrowleft') it.x -= st; if (k === 'arrowright') it.x += st; if (k === 'arrowup') it.z -= st; if (k === 'arrowdown') it.z += st; moveItemObj(it); refreshSelection(); commit(); return; }
   }
-  if (placing && k === 'r') { placing.item.rot = (placing.item.rot + 90) % 360; ghost.rotation.y = placing.item.rot * DEG; markDirty(); return; }
+  if (placing && k === 'r') { rotateGhost90(); return; }
   if (k === 'delete' || k === 'backspace') { deleteSelection(); return; }
   if (mod) return;
   if (k === 'v') setTool('select'); else if (k === 'w') setTool('wall'); else if (k === 'm') setTool('measure');
@@ -3298,19 +4490,22 @@ $$('#walkpad button').forEach(b => {
 function setLock(on) {
   view.lock = on; const b = $('#lockBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   LS.set(PFX + 'lock', on ? '1' : '0'); hoverCursor = ''; canvas.style.cursor = '';
+  if (typeof syncToolsDot === 'function') syncToolsDot();
 }
 function setFurniture(on) {
   view.furniture = on; const b = $('#furnBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   applyFurniture();
   if (view.sel?.kind === 'item') { const it = findItem(view.sel.id); if (it && !itemShown(it)) select(null); }
+  if (typeof syncToolsDot === 'function') syncToolsDot();
 }
 function setShadows(on) {
   const S = state.settings; S.shadows = on;
   if (on) S.hour = goldenHour(S.season);
   updateSun(); commit(); if (curTab === 'build') renderLeft();
+  if (typeof syncToolsDot === 'function') syncToolsDot();
   if (on) { const h = Math.floor(S.hour), m = Math.round((S.hour - h) * 60); toast('Golden hour, ' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ' (' + S.season + ')'); }
 }
-function toggleLow() { view.low = !view.low; $('#lowBtn').classList.toggle('on', view.low); $('#lowBtn').setAttribute('aria-pressed', view.low); rebuild({ walls: true }); }
+function toggleLow() { view.low = !view.low; $('#lowBtn').classList.toggle('on', view.low); $('#lowBtn').setAttribute('aria-pressed', view.low); rebuild({ walls: true }); if (typeof syncToolsDot === 'function') syncToolsDot(); }
 
 // ---------- renovation film: the living room as listed turned into "Oppussing", stage by stage, from the viewpoint of listing photo 03 ----------
 const FILM = { on: false, rec: false, t: 0, T: 56, t0: 0, stage: 0, capA: 0, mats: [], progress: 0 };
@@ -3595,7 +4790,7 @@ function commit() {
 }
 function undo() { if (!history.length) return; future.push(lastSnap); lastSnap = history.pop(); state = JSON.parse(lastSnap); afterReplace(); }
 function redo() { if (!future.length) return; history.push(lastSnap); lastSnap = future.pop(); state = JSON.parse(lastSnap); afterReplace(); }
-function afterReplace() { validSel(); updateSun(); rebuild({ all: true }); renderLeft(); renderInspector(); updateUndo(); scheduleSave(); }
+function afterReplace() { validSel(); updateSun(); rebuild({ all: true }); renderLeft(); renderInspector(); renderHint(); updateUndo(); scheduleSave(); if (typeof syncToolsDot === 'function') syncToolsDot(); }
 function updateUndo() { $('#undoBtn').disabled = !history.length; $('#redoBtn').disabled = !future.length; }
 function validSel() {
   const s = view.sel; if (!s) return;
@@ -3617,7 +4812,13 @@ function swGrid(id, keys, cur, o = {}) {
 }
 function bindSw(root, id, fn) {
   const g = root.querySelector(`[data-sw="${id}"]`); if (!g) return;
+  const nm = root.querySelector('#' + id + '-name'), orig = nm ? nm.textContent : '';
   g.addEventListener('click', e => { const b = e.target.closest('button[data-key]'); if (b) fn(b.dataset.key || null, false); });
+  if (nm) {
+    const curText = () => { const on = g.querySelector('button.on'); return on ? (on.dataset.key ? matName(on.dataset.key) : 'Room default') : orig; };
+    g.addEventListener('pointerover', e => { const b = e.target.closest('button[data-key]'); if (b) nm.textContent = b.dataset.key ? matName(b.dataset.key) : 'Room default'; });
+    g.addEventListener('pointerleave', () => { nm.textContent = curText(); });
+  }
   const c = root.querySelector('#' + id + '-custom'); if (c) { c.addEventListener('input', () => fn(c.value, true)); c.addEventListener('change', () => fn(c.value, false)); }
 }
 const wallKeys = () => [...PAINTS.map(p => p[0]), ...matKeys('w').filter(k => !k.startsWith('paint_'))];
@@ -3659,28 +4860,43 @@ function sideRooms(w, s) {
 }
 function itemPanel(it) {
   if (!it) return ''; const d = CAT[it.type];
-  let h = head(esc(d.name), d.cat) + '<div class="pbody">';
-  h += `<div class="sec"><h4>Size (cm)</h4><div class="grid3">
-    <label class="field"><span>Width</span><input type="number" id="it-w" min="5" step="1" value="${cm(it.w)}"></label>
-    <label class="field"><span>Depth</span><input type="number" id="it-d" min="1" step="1" value="${cm(it.d)}"></label>
-    <label class="field"><span>${d.hang ? 'Drop' : 'Height'}</span><input type="number" id="it-h" min="1" step="1" value="${cm(it.h)}"></label></div>
-    ${d.hang ? '' : `<label class="field"><span>Height above floor (cm)</span><input type="number" id="it-y" min="0" step="1" value="${cm(it.y || 0)}"></label>`}</div>`;
-  h += `<div class="sec"><h4>Rotation</h4><div class="row"><input type="range" id="it-rot" min="0" max="359" step="1" value="${Math.round(it.rot)}" style="flex:1"><span class="kbd" id="it-rotv">${Math.round(it.rot)}°</span><button class="btn" id="it-r90">+90°</button></div></div>`;
+  const dims = d.chaise && it.cl ? `${cm(it.w)} × ${cm(it.d)}/${cm(it.cl)} cm` : `${cm(it.w)} × ${cm(it.d)} cm`;
+  let h = head(esc(d.name), `${d.brand ? d.brand + ' · ' : ''}${itemSub(d)} · ${dims}`) + '<div class="pbody">';
+  if (d.url) h += `<a class="item-link" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">View ${esc(d.brand || '')} product page ↗</a>`;
+  h += `<div class="qbar">
+    <button class="btn" id="it-r90" title="Rotate 90° (R)">↻ +90°</button>
+    <button class="btn" id="it-swap" title="Browse similar items in this category">Swap</button>
+    <button class="btn" id="it-dup" title="Duplicate (Ctrl+D)">Duplicate</button>
+    <button class="btn danger" id="it-del" title="Remove (Del)">Remove</button>
+  </div>`;
   for (const [k, label, cat] of d.colors) {
     h += `<div class="sec"><h4>${esc(label)}</h4>`;
     if (cat) h += swGrid('itc-' + k, cat === 'w' ? wallKeys() : cat === 'm' ? [...matKeys('m'), ...QUICK] : matKeys(cat), it[k], { custom: true });
-    else h += `<div class="sw-grid" data-sw="itc-${k}">${QUICK.map(c => `<button class="sw${c === it[k] ? ' on' : ''}" data-key="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="itc-${k}-custom" value="${it[k] && it[k][0] === '#' ? it[k] : '#888888'}" aria-label="Custom colour"></div>`;
+    else h += `<div class="sw-grid" data-sw="itc-${k}">${QUICK.map(c => `<button class="sw${c === it[k] ? ' on' : ''}" data-key="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="itc-${k}-custom" value="${it[k] && it[k][0] === '#' ? it[k] : '#888888'}" aria-label="Custom colour"></div>`;
     h += '</div>';
   }
-  for (const p of d.params || []) {
-    if (p.k === 'h') continue;
-    const v = it[p.k] ?? d[p.k];
-    if (p.type === 'select') h += `<label class="field"><span>${p.label}</span><select id="itp-${p.k}">${p.opts.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
-    else if (p.type === 'bool') h += `<label class="check"><input type="checkbox" id="itp-${p.k}"${v ? ' checked' : ''}> ${p.label}</label>`;
-    else if (p.type === 'int') h += `<label class="field"><span>${p.label}</span><input type="number" id="itp-${p.k}" min="${p.min}" max="${p.max}" step="1" value="${v || Math.max(1, Math.round(it.w / 0.9))}"></label>`;
-    else if (p.type === 'len') h += `<label class="field"><span>${p.label} (cm)</span><input type="number" id="itp-${p.k}" min="${cm(p.min)}" max="${cm(p.max)}" step="1" value="${cm(v)}"></label>`;
+  const params = (d.params || []).filter(p => p.k !== 'h');
+  if (params.length) {
+    h += '<div class="sec"><h4>Options</h4>';
+    for (const p of params) {
+      const v = it[p.k] ?? d[p.k];
+      if (p.type === 'select') h += `<label class="field"><span>${p.label}</span><select id="itp-${p.k}">${p.opts.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
+      else if (p.type === 'bool') h += `<label class="check"><input type="checkbox" id="itp-${p.k}"${v ? ' checked' : ''}> ${p.label}</label>`;
+      else if (p.type === 'int') h += `<label class="field"><span>${p.label}</span><input type="number" id="itp-${p.k}" min="${p.min}" max="${p.max}" step="1" value="${v || Math.max(1, Math.round(it.w / 0.9))}"></label>`;
+      else if (p.type === 'len') h += `<label class="field"><span>${p.label} (cm)</span><input type="number" id="itp-${p.k}" min="${cm(p.min)}" max="${cm(p.max)}" step="1" value="${cm(v)}"></label>`;
+    }
+    h += '</div>';
   }
-  h += `<div class="row"><button class="btn" id="it-dup">Duplicate</button><button class="btn danger" id="it-del">Remove</button></div></div>`;
+  h += `<details class="acc"><summary>Size, height &amp; fine rotation</summary><div class="acc-body">
+    <div class="grid3">
+      <label class="field"><span>Width (cm)</span><input type="number" id="it-w" min="5" step="1" value="${cm(it.w)}"></label>
+      <label class="field"><span>Depth (cm)</span><input type="number" id="it-d" min="1" step="1" value="${cm(it.d)}"></label>
+      <label class="field"><span>${d.hang ? 'Drop (cm)' : 'Height (cm)'}</span><input type="number" id="it-h" min="1" step="1" value="${cm(it.h)}"></label>
+    </div>
+    ${d.hang ? '' : `<label class="field"><span>Height above floor (cm)</span><input type="number" id="it-y" min="0" step="1" value="${cm(it.y || 0)}"></label>`}
+    <label class="field"><span>Angle: <b id="it-rotv">${Math.round(it.rot)}°</b></span><input type="range" id="it-rot" min="0" max="359" step="1" value="${Math.round(it.rot)}"></label>
+    <p class="note">Drag on the floor to move · <b>R</b> rotates 90° · Arrow keys nudge 1 cm · Hold <b>Alt</b> to disable wall snap.</p>
+  </div></details></div>`;
   return h;
 }
 const wire = {
@@ -3690,6 +4906,7 @@ const wire = {
     const y = $('#it-y', insp); if (y) { const f = live(t => { it.y = Math.max(0, parseFloat(t.value) || 0) / 100; }, false); y.addEventListener('input', f); y.addEventListener('change', f); }
     const r = $('#it-rot', insp), f = live(t => { it.rot = +t.value; $('#it-rotv', insp).textContent = it.rot + '°'; }, false); r.addEventListener('input', f); r.addEventListener('change', f);
     $('#it-r90', insp).onclick = () => { it.rot = (it.rot + 90) % 360; moveItemObj(it); refreshSelection(); commit(); renderInspector(); };
+    $('#it-swap', insp).onclick = () => swapItemCategory(it);
     for (const [k] of d.colors) bindSw(insp, 'itc-' + k, (v, isLive) => { it[k] = v; rebuildItem(it); refreshSelection(); if (!isLive) { commit(); renderInspector(); } });
     for (const p of d.params || []) {
       const el = $('#itp-' + p.k, insp); if (!el) continue;
@@ -3726,6 +4943,23 @@ const wire = {
     const r = findRoom(s.id);
     const nm = $('#rm-name', insp); nm.addEventListener('change', () => { r.name = nm.value.trim() || r.name; commit(); markDirty(); renderLeft(); });
     nm.addEventListener('input', () => { r.name = nm.value; markDirty(); });
+    $('#rm-furnish', insp)?.addEventListener('click', () => furnishForRoom(r.id));
+    $$('[data-pal]', insp).forEach(b => b.onclick = () => {
+      const list = r.id === 'r_bath' ? ROOM_PALETTES.bath : ROOM_PALETTES.dry;
+      const p = list[+b.dataset.pal]; if (!p) return;
+      r.floor = p.floor; r.wall = p.wall; r.ceil = p.ceil;
+      if (r.id === 'r_bath') {
+        for (const it of state.items) {
+          if (it.type === 'box' && it.x < 2.2 && it.z > 2.2 && it.z < 4.3) it.c1 = p.wall;
+          if (it.type === 'shower') it.c1 = p.floor;
+        }
+        rebuild({ walls: true, items: true });
+      } else {
+        buildWalls(); buildFloors();
+      }
+      commit(); renderInspector(); renderLeft();
+      toast(`Applied “${p.name}” to ${r.name}`);
+    });
     bindSw(insp, 'rf', (v) => { r.floor = v; buildFloors(); commit(); renderInspector(); renderLeft(); });
     bindSw(insp, 'rw', (v, isLive) => { r.wall = v; buildWalls(); if (!isLive) { commit(); renderInspector(); } });
     bindSw(insp, 'rc', (v, isLive) => { r.ceil = v; buildFloors(); if (!isLive) { commit(); renderInspector(); } });
@@ -3783,20 +5017,41 @@ function openingPanel(w, o) {
   h += `<div class="row"><button class="btn" id="op-wall">Edit the wall</button><button class="btn danger" id="op-del">Remove</button></div></div>`;
   return h;
 }
+const ROOM_PALETTES = {
+  dry: [
+    { name: 'Budget Plan', sub: 'Gerflor oak · warm white', floor: 'gerflor_herring', wall: 'paint_warm', ceil: 'paint_white', dots: ['#C6A378', '#EEE7DA', '#F3F1EA'] },
+    { name: 'Warm Nordic', sub: 'Natural oak · soft beige', floor: 'oak_natural', wall: 'paint_beige', ceil: 'paint_white', dots: ['#D0AC7C', '#CBBDA6', '#F3F1EA'] },
+    { name: 'Cozy Walnut', sub: 'Warm herring · taupe', floor: 'herring_warm', wall: 'paint_taupe', ceil: 'paint_white', dots: ['#85562F', '#806E5D', '#F3F1EA'] },
+    { name: 'Crisp Sage', sub: 'White oak · sage walls', floor: 'oak_white', wall: 'paint_sage', ceil: 'paint_white', dots: ['#E2D4BD', '#A8B49F', '#F3F1EA'] },
+  ],
+  bath: [
+    { name: 'Budget Tile', sub: 'Terra · Dove · oak slats', floor: 'mosaic_terra', wall: 'tile_dove_60', ceil: 'slats_oak', dots: ['#CBBFA9', '#CFCBC2', '#CFAF85'] },
+    { name: 'Original 2019', sub: 'Greige stone · white ceil', floor: 'tile_greige', wall: 'tile_greige', ceil: 'paint_white', dots: ['#C3B6A8', '#C3B6A8', '#F3F1EA'] },
+    { name: 'Dark Spa', sub: 'Dark stone · slats', floor: 'tile_dark', wall: 'microcement', ceil: 'slats_oak', dots: ['#4A4C4E', '#D2CDC4', '#CFAF85'] },
+    { name: 'Light Spa', sub: 'Seamless microcement', floor: 'microcement', wall: 'microcement', ceil: 'paint_white', dots: ['#D2CDC4', '#D2CDC4', '#F3F1EA'] },
+  ],
+};
 function roomPanel(r, s) {
   if (!r) return ''; const f = FACES.find(x => x.room.id === r.id);
+  const pals = r.id === 'r_bath' ? ROOM_PALETTES.bath : ROOM_PALETTES.dry;
   let h = `<div class="ihead"><h3 style="display:flex;flex-direction:column;gap:2px"><input type="text" id="rm-name" value="${esc(r.name)}" aria-label="Room name" style="font:700 15px var(--font-display)"><small>${f ? fmtA(f.face.innerArea) + ' inside walls' : ''}</small></h3><button class="btn icon-only" id="inspClose" aria-label="Close">✕</button></div><div class="pbody">`;
-  if (f) h += dimsSection(f.face.inner, r.ref, r.refNote, r);
-  if (typeof roomCostHtml === 'function') h += roomCostHtml(r);
+  h += `<div class="cta-row"><button class="btn primary" id="rm-furnish">🛋 Furnish room</button><button class="btn" id="rm-walk">👀 Walk inside</button></div>`;
+  h += `<div class="sec"><h4>Quick Nordic styles</h4><div class="palettes">${pals.map((p, i) => `<button class="pal-btn" data-pal="${i}" type="button"><span class="pal-dots">${p.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></button>`).join('')}</div></div>`;
   h += `<div class="sec"><h4>Floor</h4>${swGrid('rf', matKeys('f'), r.floor)}</div>`;
   h += `<div class="sec"><h4>Walls</h4>${swGrid('rw', wallKeys(), r.wall, { custom: true })}</div>`;
+  h += `<div class="sec"><h4>Ceiling</h4>${swGrid('rc', matKeys('c'), r.ceil, { custom: true })}${r.id === 'r_entry' ? `<div class="sec"><h4>Hallway ceiling (Gang til bad)</h4>${swGrid('rhc', matKeys('c'), r.hallCeil || null, { def: true, custom: true })}</div>` : ''}</div>`;
+  if (typeof roomCostHtml === 'function') h += roomCostHtml(r);
+  if (f) h += `<details class="acc"><summary>Dimensions &amp; wall lengths</summary><div class="acc-body">${dimsSection(f.face.inner, r.ref, r.refNote, r)}<button class="btn" id="rm-plan" style="justify-content:center">Measure in floor plan</button></div></details>`;
   const pw = f ? [...new Set(f.face.ws)].filter(w => w && !w.open && (w.openings || []).some(o => o.type === 'window' || o.type === 'balcony')) : [], ip = f ? interiorPoint(f.face.poly) : [0, 0];
   const compass = w => { const m = [(w.a[0] + w.b[0]) / 2 - ip[0], (w.a[1] + w.b[1]) / 2 - ip[1]]; return Math.abs(m[0]) > Math.abs(m[1]) ? (m[0] > 0 ? 'south' : 'north') : (m[1] > 0 ? 'west' : 'east'); };
   const pocketSel = pw.length || r.pocket ? `<label class="field"><span>Curtain pocket</span><select id="rm-pocket">${[['', 'None'], ...pw.map(w => [w.id, 'Along the ' + compass(w) + ' windows'])].map(([k, v]) => `<option value="${k}"${(r.pocket || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : '';
-  h += `<div class="sec"><h4>Ceiling</h4>${swGrid('rc', matKeys('c'), r.ceil, { custom: true })}${r.id === 'r_entry' ? `<div class="sec"><h4>Hallway ceiling (Gang til bad)</h4>${swGrid('rhc', matKeys('c'), r.hallCeil || null, { def: true, custom: true })}</div>` : ''}<label class="field"><span>Lowered ceiling (cm below main ceiling)</span><input type="number" id="rm-drop" min="0" max="80" step="1" value="${cm(r.drop || 0)}"></label>${pocketSel}</div>`;
-  h += `<label class="check"><input type="checkbox" id="rm-skirt"${r.skirt !== false ? ' checked' : ''}> Skirting boards</label>`;
-  h += `<label class="field"><span>Wall panelling (mouldings in the wall colour)</span><select id="rm-panels">${[['', 'None'], ['tall', 'Tall frame panels'], ['dado', 'Dado rail with panels above and below']].map(([k, v]) => `<option value="${k}"${(r.panels || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
-  h += `<div class="row"><button class="btn primary" id="rm-plan">Measure in plan</button><button class="btn" id="rm-walk">Walk here</button><button class="btn" id="rm-allfloor">Use floor everywhere</button><button class="btn" id="rm-clear">Reset wall faces</button></div>`;
+  h += `<details class="acc"><summary>Ceiling height, trim &amp; panelling</summary><div class="acc-body">
+    <label class="field"><span>Lowered ceiling (cm below main ceiling)</span><input type="number" id="rm-drop" min="0" max="80" step="1" value="${cm(r.drop || 0)}"></label>
+    ${pocketSel}
+    <label class="check"><input type="checkbox" id="rm-skirt"${r.skirt !== false ? ' checked' : ''}> Skirting boards</label>
+    <label class="field"><span>Wall panelling</span><select id="rm-panels">${[['', 'None'], ['tall', 'Tall frame panels'], ['dado', 'Dado rail with panels above and below']].map(([k, v]) => `<option value="${k}"${(r.panels || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+    <div class="row"><button class="btn" id="rm-allfloor">Use floor everywhere</button><button class="btn" id="rm-clear">Reset wall faces</button></div>
+  </div></details>`;
   const ph = photosOk ? PHOTOS.map((p, i) => [p, i]).filter(([p]) => p[1] === r.name) : [];
   const rr = RENDERS.map((p, i) => [p, i]).filter(([p]) => p[1] === r.name);
   if (rr.length) h += `<div class="sec"><h4>Renovated</h4><div class="photos renders">${rr.map(([p, i]) => `<button data-render="${i}" aria-label="${esc(p[2])}"><img src="${RENDER_BASE}${p[0]}.webp" alt="${esc(p[2])}" loading="lazy"></button>`).join('')}</div></div>`;
@@ -3830,50 +5085,218 @@ function roofPanel() {
 // ---------- hint bar ----------
 function renderHint() {
   const h = $('#hint'); let txt = '', extra = '';
-  if (placing) txt = `Placing ${CAT[placing.type].name}`;
-  else if (view.tool === 'wall') { txt = 'Drawing walls'; extra = '<button class="btn" id="hintDone">Done</button>'; }
-  else if (view.tool === 'measure') { txt = 'Measuring'; if (measures.length) extra = '<button class="btn" id="hintClear">Clear</button>'; }
-  else if (view.mode === 'walk') { extra = `<select id="hintRoom" aria-label="Go to room"><option value="">Go to room…</option>${FACES.filter(f => f.room.id).map(f => `<option value="${f.room.id}">${esc(f.room.name)}</option>`).join('')}</select>`; }
-  else if (view.mode === 'plan') {
+  const sel = view.sel;
+  if (placing) {
+    const pd = CAT[placing.type];
+    txt = `Placing <b>${esc(pd.name)}</b>`;
+    extra = '<button class="btn primary" id="hintRot">↻ 90° (R)</button><button class="btn" id="hintCancel">Cancel</button>';
+  } else if (view.tool === 'wall') {
+    txt = 'Click floor to draw walls · Double-click to finish';
+    extra = '<button class="btn primary" id="hintDone">Done</button>';
+  } else if (view.tool === 'measure') {
+    txt = 'Click two points to measure';
+    if (measures.length) extra = '<button class="btn" id="hintClear">Clear</button>';
+    extra += '<button class="btn primary" id="hintDone">Done</button>';
+  } else if (view.mode === 'walk') {
+    txt = '<span class="only-wide">Click floor to walk · Drag to look</span>';
+    extra = `<select id="hintRoom" aria-label="Go to room"><option value="">Go to room…</option>${FACES.filter(f => f.room.id).map(f => `<option value="${f.room.id}">${esc(f.room.name)}</option>`).join('')}</select>`;
+  } else if (view.mode === 'plan') {
     extra = `<label class="check" style="font-size:12px"><input type="checkbox" id="hintClearances"${view.clearances ? ' checked' : ''}> Door swings &amp; clashes</label>`;
     if (UNDER.ok) extra += `<label class="check" style="font-size:12px"><input type="checkbox" id="hintUnder"${view.underlay ? ' checked' : ''}> Original plan</label>`;
+  } else if (sel?.kind === 'item') {
+    const it = findItem(sel.id), d = it && CAT[it.type];
+    if (d) {
+      txt = `<b>${esc(d.name)}</b>`;
+      extra = '<button class="btn" id="hintItRot">↻ 90°</button><button class="btn" id="hintItSwap">Swap</button><button class="btn danger" id="hintItDel">Remove</button>';
+    }
+  } else if (sel?.kind === 'room') {
+    const r = findRoom(sel.id);
+    if (r) {
+      txt = `<b>${esc(r.name)}</b>`;
+      extra = '<button class="btn primary" id="hintRmFurn">🛋 Furnish</button><button class="btn" id="hintRmWalk">👀 Walk</button><button class="btn" id="hintRmPlan">Plan</button>';
+    }
+  } else {
+    txt = 'Click a room or item to edit';
+    extra = '<button class="btn primary" id="hintAddFurn">🛋 Add furniture</button>';
   }
   h.innerHTML = txt || extra ? `${txt ? `<span class="txt">${txt}</span>` : ''}${extra}` : '';
+  $('#hintRot')?.addEventListener('click', () => { if (typeof rotateGhost90 === 'function') rotateGhost90(); });
+  $('#hintCancel')?.addEventListener('click', cancelTools);
   $('#hintDone')?.addEventListener('click', () => setTool('select'));
   $('#hintClearances')?.addEventListener('change', e => { view.clearances = e.target.checked; buildPlanGuides(); markDirty(); });
   $('#hintClear')?.addEventListener('click', () => { measures.length = 0; drawToolPreview(); renderHint(); });
   $('#hintRoom')?.addEventListener('change', e => { if (e.target.value) goToRoom(e.target.value); e.target.value = ''; e.target.blur(); canvas.focus({ preventScroll: true }); });
   $('#hintUnder')?.addEventListener('change', e => { view.underlay = e.target.checked; FLOORT.clear(); updateSky(); rebuild({ all: true }); updateUnderlay(); });
+  $('#hintItRot')?.addEventListener('click', () => { const it = sel?.kind === 'item' && findItem(sel.id); if (!it) return; it.rot = (it.rot + 90) % 360; moveItemObj(it); refreshSelection(); commit(); renderInspector(); });
+  $('#hintItSwap')?.addEventListener('click', () => { const it = sel?.kind === 'item' && findItem(sel.id); if (it) swapItemCategory(it); });
+  $('#hintItDup')?.addEventListener('click', () => { const it = sel?.kind === 'item' && findItem(sel.id); if (it) duplicateItem(it); });
+  $('#hintItDel')?.addEventListener('click', deleteSelection);
+  $('#hintRmFurn')?.addEventListener('click', () => { if (sel?.kind === 'room') furnishForRoom(sel.id); });
+  $('#hintRmWalk')?.addEventListener('click', () => { if (sel?.kind === 'room') goToRoom(sel.id); });
+  $('#hintRmPlan')?.addEventListener('click', () => { if (sel?.kind === 'room') { setView('plan'); frameRoom(sel.id); } });
+  $('#hintAddFurn')?.addEventListener('click', () => { openTab('furnish'); if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open'); });
 }
 
 // ---------- left panel ----------
-let curTab = 'rooms', furnCat = 'All', furnQ = '';
+let curTab = 'rooms', furnCat = 'All', furnSub = 'All', furnBrand = 'All', furnQ = '', furnContext = '';
 try { curTab = localStorage.getItem('msv11c.tab') || 'rooms'; } catch { }
+function openTab(tab) {
+  curTab = tab;
+  try { localStorage.setItem('msv11c.tab', curTab); } catch { }
+  renderLeft();
+}
+const SUB_ORDER = [
+  'Sofas', 'Armchairs', 'TV & media', 'Bookshelves', 'Coffee & side tables',
+  'Dining tables', 'Chairs & benches', 'Sideboards & vitrines',
+  'Rugs & textiles', 'Lighting', 'Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office',
+  'Cabinets & islands', 'Wall cabinets', 'Appliances', 'Backsplash',
+  'Vanity & storage', 'Shower & tub', 'Seating', 'Tables & grill',
+  'Wall & mirrors', 'Hallway', 'Fixtures', 'Architectural',
+];
+const ROOM_SUB_ORDER = {
+  Dining: ['Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Lighting', 'Rugs & textiles', 'Bookshelves', 'Wall & mirrors', 'Fixtures'],
+  Bedroom: ['Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office', 'Bookshelves', 'Sofas', 'Rugs & textiles', 'Lighting', 'Wall & mirrors', 'Fixtures'],
+  Decor: ['Hallway', 'Lighting', 'Wall & mirrors', 'Chairs & benches', 'Wardrobes'],
+};
+function subOrderFor(cat) { return ROOM_SUB_ORDER[cat] || SUB_ORDER; }
+const STD_META = {
+  sofa: ['Sofas'], sofa2: ['Sofas'], sofa_l: ['Sofas'],
+  armchair: ['Armchairs'], footstool: ['Armchairs'], pouf: ['Armchairs'],
+  coffee: ['Coffee & side tables'], coffee_round: ['Coffee & side tables'], coffee_block: ['Coffee & side tables'], side_drum: ['Coffee & side tables'],
+  tvbench: ['TV & media'], tv: ['TV & media'],
+  bookshelf: ['Bookshelves', ['Living', 'Bedroom']], display: ['Bookshelves', ['Living', 'Dining']],
+  sideboard: ['Sideboards & vitrines', ['Dining', 'Living']], sideboard_fluted: ['Sideboards & vitrines', ['Dining', 'Living']],
+  rug: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], rug_round: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], curtain: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']],
+  floorlamp: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']], sconce: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']],
+  pendant: ['Lighting', ['Dining', 'Living', 'Decor']], petal: ['Lighting', ['Dining', 'Living', 'Decor']], track: ['Lighting', ['Dining', 'Kitchen', 'Decor']],
+  tablelamp: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], lamp_ceramic: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], spots: ['Lighting', ['Decor', 'Kitchen', 'Dining', 'Bath']],
+  radiator: ['Fixtures', ['Living', 'Dining', 'Bedroom']],
+  dining: ['Dining tables'], dining_round: ['Dining tables'],
+  chair: ['Chairs & benches'], chair_uph: ['Chairs & benches'], stool: ['Chairs & benches', ['Dining', 'Kitchen']], bench: ['Chairs & benches', ['Dining', 'Decor']],
+  bed_double: ['Beds'], bed_single: ['Beds'],
+  wardrobe: ['Wardrobes', ['Bedroom', 'Decor']], closet: ['Wardrobes', ['Bedroom', 'Decor']],
+  dresser: ['Dressers & nightstands'], nightstand: ['Dressers & nightstands'],
+  desk: ['Desks & office'], office_chair: ['Desks & office'],
+  base: ['Cabinets & islands'], sink: ['Cabinets & islands'], counter_open: ['Cabinets & islands'], island: ['Cabinets & islands'], tall_cab: ['Cabinets & islands'],
+  upper: ['Wall cabinets'], upper_open: ['Wall cabinets'], spice: ['Wall cabinets'],
+  oven: ['Appliances'], dishwasher: ['Appliances'], fridge: ['Appliances'], hood: ['Appliances'],
+  backsplash: ['Backsplash'],
+  vanity: ['Vanity & storage'], tall_bath: ['Vanity & storage'], mirror_led: ['Vanity & storage'],
+  shower: ['Shower & tub'], bathtub: ['Shower & tub'],
+  toilet: ['Fixtures'], washer: ['Fixtures'], towel: ['Fixtures'],
+  lounger: ['Seating'], grill: ['Tables & grill'], side_table: ['Tables & grill'],
+  art: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom']], shelf: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom']], mirror: ['Wall & mirrors', ['Decor', 'Bedroom', 'Living']],
+  box: ['Architectural'], column: ['Architectural'],
+};
+const itemSub = d => d.sub || STD_META[d.type]?.[0] || d.cat;
+const itemRooms = d => d.rooms || STD_META[d.type]?.[1] || [d.cat];
+const shortItemName = d => d.brand && d.name.startsWith(d.brand + ' ') ? d.name.slice(d.brand.length + 1) : d.name;
+
+const ROOM_TO_CAT = { r_living: 'Living', r_dining: 'Dining', r_kitchen: 'Kitchen', r_bed1: 'Bedroom', r_bed2: 'Bedroom', r_bath: 'Bath', r_entry: 'Decor', balcony: 'Outdoor' };
+function furnishForRoom(roomId) {
+  const r = roomId === 'balcony' ? { name: 'Balkong' } : findRoom(roomId);
+  furnCat = ROOM_TO_CAT[roomId] || 'All';
+  furnSub = 'All';
+  furnBrand = 'All';
+  furnQ = '';
+  furnContext = r ? `Showing ${furnCat} pieces for ${r.name}` : '';
+  openTab('furnish');
+  if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open');
+}
+function swapItemCategory(it) {
+  const d = CAT[it.type]; if (!d) return;
+  furnCat = d.cat; furnSub = itemSub(d); furnBrand = 'All'; furnQ = '';
+  furnContext = `Swap ${shortItemName(d)} (${furnSub})`;
+  openTab('furnish');
+  if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open');
+  toast(`Browsing ${furnSub} — click a piece to place, then remove the old one`);
+}
 function renderLeft() {
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === curTab));
   const el = $('#leftBody'); el.innerHTML = ({ rooms: roomsTab, furnish: furnishTab, build: buildTab, listing: listingTab }[curTab])();
   ({ rooms: wireRooms, furnish: wireFurnish, build: wireBuild, listing: wireListing }[curTab])(el);
 }
 function renderLeftLight() { if (curTab === 'rooms') renderLeft(); }
-$$('.tabs button').forEach(b => b.onclick = () => { curTab = b.dataset.tab; try { localStorage.setItem('msv11c.tab', curTab); } catch { } renderLeft(); });
+$$('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 function roomsTab() {
   const fs = FACES.filter(f => f.room.id);
-  return `<div class="sec"><h4>Rooms</h4><div class="list">${fs.map(f => `<button class="li${view.sel?.kind === 'room' && view.sel.id === f.room.id ? ' on' : ''}" data-room="${f.room.id}"><span class="chip" style="${swatchCss(f.room.floor)}"></span><span class="nm">${esc(f.room.name)}</span><span class="val">${fmtA(f.face.innerArea)}</span></button>`).join('')}
-    <button class="li${view.sel?.kind === 'balcony' ? ' on' : ''}" data-balc="1"><span class="chip" style="${swatchCss(state.settings.balconyFloor)}"></span><span class="nm">Balkong</span><span class="val">7.9 m²</span></button></div></div>`;
+  return `<p class="room-intro">Click any room to change floors, paint or try a 1-click palette. Double-click to walk inside.</p>
+    <div class="sec"><h4>Rooms</h4><div class="list">${fs.map(f => `<button class="li${view.sel?.kind === 'room' && view.sel.id === f.room.id ? ' on' : ''}" data-room="${f.room.id}"><span class="chip" style="${swatchCss(f.room.floor)}"></span><span class="nm">${esc(f.room.name)}</span><span class="val">${fmtA(f.face.innerArea)}</span></button>`).join('')}
+    <button class="li${view.sel?.kind === 'balcony' ? ' on' : ''}" data-balc="1"><span class="chip" style="${swatchCss(state.settings.balconyFloor)}"></span><span class="nm">Balkong</span><span class="val">7.9 m²</span></button></div></div>
+    <button class="btn primary" id="roomsToFurnish" style="justify-content:center;padding:8px 10px">🛋 Browse IKEA &amp; JYSK furniture →</button>`;
 }
 function wireRooms(el) {
   $$('[data-room]', el).forEach(b => { b.onclick = () => { select({ kind: 'room', id: b.dataset.room }); frameRoom(b.dataset.room); }; b.ondblclick = () => goToRoom(b.dataset.room); });
   $('[data-balc]', el).onclick = () => { select({ kind: 'balcony' }); frameRoom('balcony'); };
+  $('#roomsToFurnish', el)?.addEventListener('click', () => openTab('furnish'));
 }
 function furnishTab() {
-  const q = furnQ.toLowerCase(), list = Object.values(CAT).filter(d => (furnCat === 'All' || d.cat === furnCat) && (!q || d.name.toLowerCase().includes(q)));
-  return `<input type="search" id="furnQ" placeholder="Search furniture" value="${esc(furnQ)}" aria-label="Search furniture">
-    <div class="chips">${['All', ...CATS].map(c => `<button data-cat="${c}" class="${c === furnCat ? 'on' : ''}">${c}</button>`).join('')}</div>
-    <div class="cards">${list.map(d => `<button class="card" data-type="${d.type}"><img alt="" data-thumb="${d.type}" ${THUMBS.has(d.type) ? `src="${THUMBS.get(d.type)}"` : ''}><b>${esc(d.name)}</b><small>${cm(d.w)} × ${cm(d.d)} cm</small></button>`).join('') || '<p class="note">Nothing matches.</p>'}</div>`;
+  const allItems = Object.values(CAT), q = furnQ.trim().toLowerCase();
+  const qNorm = q
+    .replace(/sjeselong/g, 'chaise').replace(/spisebord/g, 'dining table').replace(/sofabord/g, 'coffee table')
+    .replace(/kommode/g, 'drawer').replace(/lenestol/g, 'chair').replace(/skjenk/g, 'sideboard')
+    .replace(/garderobe/g, 'wardrobe').replace(/bokhylle/g, 'bookcase').replace(/hylle/g, 'shelf')
+    .replace(/tv[- ]?benk|mediabenk/g, 'tv bench').replace(/vitrineskap/g, 'vitrine')
+    .replace(/spisestol/g, 'dining chair').replace(/benk/g, 'bench').replace(/taklampe|lampe/g, 'lamp')
+    .replace(/teppe/g, 'rug').replace(/seng/g, 'bed').replace(/skrivebord/g, 'desk');
+  const brandMatch = d => furnBrand === 'All' || (furnBrand === 'Standard' ? !d.brand : d.brand === furnBrand);
+  const roomMatch = d => furnCat === 'All' || itemRooms(d).includes(furnCat);
+  const qMatch = d => {
+    if (!q) return true;
+    const hay = `${d.name} ${d.brand || ''} ${d.cat} ${itemSub(d)} ${itemRooms(d).join(' ')}`.toLowerCase();
+    return hay.includes(q) || hay.includes(qNorm);
+  };
+  const jyskN = allItems.filter(d => d.brand === 'JYSK').length, ikeaN = allItems.filter(d => d.brand === 'IKEA').length;
+  const inRoomBrand = allItems.filter(d => brandMatch(d) && roomMatch(d) && qMatch(d));
+  const subCounts = new Map();
+  for (const d of inRoomBrand) { const s = itemSub(d); subCounts.set(s, (subCounts.get(s) || 0) + 1); }
+  const ord = subOrderFor(furnCat);
+  const availSubs = [...subCounts.keys()].sort((a, b) => {
+    const ia = ord.indexOf(a), ib = ord.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  if (furnSub !== 'All' && !subCounts.has(furnSub)) furnSub = 'All';
+  const sortItems = arr => [...arr].sort((a, b) => (b.brand ? 1 : 0) - (a.brand ? 1 : 0));
+  const list = sortItems(inRoomBrand.filter(d => furnSub === 'All' || itemSub(d) === furnSub));
+  const brandChips = [['All', 'All brands'], ['JYSK', `JYSK (${jyskN})`], ['IKEA', `IKEA (${ikeaN})`], ['Standard', 'Standard']];
+  const dimsText = d => d.chaise && d.cl ? `${cm(d.w)} × ${cm(d.d)}/${cm(d.cl)} cm` : `${cm(d.w)} × ${cm(d.d)} cm`;
+  const cardHtml = d => `<button class="card" data-type="${d.type}" title="${esc(d.name)}"><span class="card-thumb"><img alt="" data-thumb="${d.type}" ${THUMBS.has(d.type) ? `src="${THUMBS.get(d.type)}"` : ''}>${d.brand ? `<span class="brand-tag ${d.brand.toLowerCase()}">${d.brand}</span>` : ''}</span><b>${esc(shortItemName(d))}</b><small>${dimsText(d)}</small></button>`;
+  const tipHtml = furnContext
+    ? `<div class="furn-tip"><span><b>${esc(furnContext)}</b></span><button class="btn" id="furnClearCtx" style="padding:2px 7px;font-size:11px">Reset</button></div>`
+    : `<div class="furn-tip"><span><b>Click a piece</b>, then click the floor to place. Press <b>R</b> to rotate.</span></div>`;
+
+  let bodyHtml = '';
+  if (!list.length) {
+    bodyHtml = '<p class="note">Nothing matches — try clearing a filter.</p>';
+  } else if (furnSub === 'All' && !q && availSubs.length > 1) {
+    bodyHtml = availSubs.map(sub => {
+      const grp = sortItems(inRoomBrand.filter(d => itemSub(d) === sub));
+      return `<div class="cat-group"><div class="cat-gh"><h4>${esc(sub)}</h4><button class="cat-more" data-sub="${esc(sub)}" type="button">${grp.length} ${grp.length === 1 ? 'item' : 'items'} ▸</button></div><div class="cards">${grp.map(cardHtml).join('')}</div></div>`;
+    }).join('');
+  } else {
+    bodyHtml = `<div class="cards">${list.map(cardHtml).join('')}</div>`;
+  }
+
+  const TOP_ALL_SUBS = ['Sofas', 'TV & media', 'Bookshelves', 'Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Coffee & side tables', 'Beds'];
+  const shownSubs = furnCat === 'All'
+    ? availSubs.filter(s => TOP_ALL_SUBS.includes(s) || s === furnSub)
+    : availSubs;
+
+  return `${tipHtml}
+    <div class="furn-filters">
+      <input type="search" id="furnQ" placeholder="Search sofa, bokhylle, TV bench, dining, JYSK, IKEA…" value="${esc(furnQ)}" aria-label="Search furniture">
+      <div class="furn-row"><div class="fsec-lbl">Room</div><div class="chips" role="group" aria-label="Room">${['All', ...CATS].map(c => `<button data-cat="${c}" class="${c === furnCat ? 'on' : ''}">${c}</button>`).join('')}</div></div>
+      ${shownSubs.length > 1 ? `<div class="furn-row"><div class="fsec-lbl">Type</div><div class="chips subchips" role="group" aria-label="Furniture type"><button data-sub="All" class="${furnSub === 'All' ? 'on' : ''}">All<span class="cnt">${inRoomBrand.length}</span></button>${shownSubs.map(s => `<button data-sub="${esc(s)}" class="${s === furnSub ? 'on' : ''}">${esc(s)}<span class="cnt">${subCounts.get(s)}</span></button>`).join('')}</div></div>` : ''}
+      <div class="furn-row"><div class="fsec-lbl">Brand</div><div class="chips" role="group" aria-label="Brand">${brandChips.map(([k, l]) => `<button data-brand="${k}" class="${k === furnBrand ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    </div>
+    ${bodyHtml}`;
 }
 function wireFurnish(el) {
   const q = $('#furnQ', el); q.addEventListener('input', () => { furnQ = q.value; const pos = q.selectionStart; renderLeft(); const n = $('#furnQ'); n.focus(); n.setSelectionRange(pos, pos); });
-  $$('[data-cat]', el).forEach(b => b.onclick = () => { furnCat = b.dataset.cat; renderLeft(); });
+  $('#furnClearCtx', el)?.addEventListener('click', () => { furnContext = ''; furnCat = 'All'; furnSub = 'All'; furnBrand = 'All'; furnQ = ''; renderLeft(); });
+  $$('[data-brand]', el).forEach(b => b.onclick = () => { furnBrand = b.dataset.brand; renderLeft(); });
+  $$('[data-cat]', el).forEach(b => b.onclick = () => { furnCat = b.dataset.cat; furnSub = 'All'; furnContext = ''; renderLeft(); });
+  $$('[data-sub]', el).forEach(b => b.onclick = () => { furnSub = b.dataset.sub; renderLeft(); });
   $$('[data-type]', el).forEach(b => b.onclick = () => startPlacing(b.dataset.type));
   const imgs = $$('img[data-thumb]:not([src])', el); let i = 0;
   const step = () => { if (i >= imgs.length) return; const im = imgs[i++]; if (im.isConnected) im.src = thumbFor(im.dataset.thumb); setTimeout(step, 0); }; step();
@@ -3892,28 +5315,33 @@ function thumbFor(type) {
 }
 function buildTab() {
   const S = state.settings, hh = Math.floor(S.hour), mm = Math.round((S.hour - hh) * 60);
-  return `<div class="sec"><h4>Ceiling and roof</h4>
+  return `<details class="acc" open><summary>Daylight &amp; lamps</summary><div class="acc-body">
+    <label class="field"><span>Time of day: <b id="b-hrv">${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b></span><input type="range" id="b-hr" min="5" max="22" step="0.25" value="${S.hour}"></label>
+    <label class="field"><span>Season</span><select id="b-season">${[['winter', 'Winter (Dec)'], ['spring', 'Spring (Mar)'], ['summer', 'Summer (Jun)'], ['autumn', 'Autumn (Sep)']].map(([k, v]) => `<option value="${k}"${k === S.season ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label class="check"><input type="checkbox" id="b-lamps"${S.lamps ? ' checked' : ''}> Lamps on</label>
+  </div></details>
+  <details class="acc" open><summary>Ceiling, roof &amp; trim</summary><div class="acc-body">
     <div class="seg" role="group"><button id="b-flat" class="${S.ceilMode === 'flat' ? 'on' : ''}">Flat ceiling</button><button id="b-vault" class="${S.ceilMode === 'vaulted' ? 'on' : ''}">Open to roof</button></div>
     <label class="field"><span>${S.ceilMode === 'vaulted' ? 'Height at low side' : 'Ceiling height'}: <b id="b-chv">${S.ceilH.toFixed(2)} m</b></span><input type="range" id="b-ch" min="2.0" max="3.4" step="0.01" value="${S.ceilH}"></label>
     <div class="cal-note"><span>Synced with Kostnader budget</span><span class="cal-pill">${Math.abs(S.ceilH - 2.4) > 0.005 ? 'Calibrated' : 'Assumed 2.40 m'}</span></div>
     ${S.ceilMode === 'vaulted' ? `<label class="field"><span>Height at high side: <b id="b-hhv">${S.ceilHigh.toFixed(2)} m</b></span><input type="range" id="b-hh" min="2.5" max="4.5" step="0.01" value="${S.ceilHigh}"></label>` : ''}
     <label class="field"><span>Roof slopes down toward</span><select id="b-low"><option value="east"${S.lowSide === 'east' ? ' selected' : ''}>East (balcony side)</option><option value="west"${S.lowSide === 'west' ? ' selected' : ''}>West (living room side)</option></select></label>
-    <label class="check"><input type="checkbox" id="b-roof"${S.showRoof ? ' checked' : ''}> Show the roof from outside</label>
+    <label class="check"><input type="checkbox" id="b-roof"${S.showRoof ? ' checked' : ''}> Show roof from outside</label>
     <label class="check"><input type="checkbox" id="b-corn"${S.cornice ? ' checked' : ''}> Ceiling mouldings</label>
-    <label class="field"><span>Moulding style</span><select id="b-trim"><option value="simple"${S.trim !== 'classic' ? ' selected' : ''}>Simple: low skirting, small cove (as listed)</option><option value="classic"${S.trim === 'classic' ? ' selected' : ''}>Classic: 12 cm skirting, crown moulding</option></select></label></div>
-    <div class="sec"><h4>Walls</h4><div class="row"><button class="btn" id="b-draw">Draw a new wall</button><label class="field" style="flex:1"><span>New wall thickness</span><select id="b-wt">${[0.07, 0.1, 0.15, 0.2].map(v => `<option value="${v}"${v === S.wallT ? ' selected' : ''}>${cm(v)} cm</option>`).join('')}</select></label></div>
-    <h4>Skirting boards</h4><div class="sw-grid" data-sw="b-sk">${['#EEEDE8', '#FFFFFF', '#C4864A', '#D0AC7C', '#5D4231', '#2B2B2B'].map(c => `<button class="sw${c === S.skirting ? ' on' : ''}" data-key="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="b-sk-custom" value="${S.skirting}" aria-label="Custom colour"></div>
-    <h4>Outside cladding</h4>${swGrid('b-ext', matKeys('x'), S.extFinish)}</div>
-    <div class="sec"><h4>Daylight</h4>
-    <label class="field"><span>Time of day: <b id="b-hrv">${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b></span><input type="range" id="b-hr" min="5" max="22" step="0.25" value="${S.hour}"></label>
-    <label class="field"><span>Season</span><select id="b-season">${[['winter', 'Winter (Dec)'], ['spring', 'Spring (Mar)'], ['summer', 'Summer (Jun)'], ['autumn', 'Autumn (Sep)']].map(([k, v]) => `<option value="${k}"${k === S.season ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label class="check"><input type="checkbox" id="b-lamps"${S.lamps ? ' checked' : ''}> Lamps on</label></div>
-    <div class="sec"><h4>View</h4>
-    <label class="check"><input type="checkbox" id="b-hq"${QUALITY.high ? ' checked' : ''}> High-quality rendering (soft shadows in corners and under furniture)</label>
-    <label class="check"><input type="checkbox" id="b-labels"${S.labels ? ' checked' : ''}> Room names and areas</label>
-    <label class="check"><input type="checkbox" id="b-ctx"${S.context ? ' checked' : ''}> Building and surroundings</label>
-    <label class="field"><span>Snap to grid</span><select id="b-snap">${[[0, 'Off'], [0.01, '1 cm'], [0.05, '5 cm'], [0.1, '10 cm']].map(([v, l]) => `<option value="${v}"${v === S.snap ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <div class="sec"><h4>Start over</h4><button class="btn danger" id="b-reset">Reset this design to the listing</button></div>`;
+    <label class="field"><span>Moulding style</span><select id="b-trim"><option value="simple"${S.trim !== 'classic' ? ' selected' : ''}>Simple (as listed)</option><option value="classic"${S.trim === 'classic' ? ' selected' : ''}>Classic (12 cm skirting &amp; crown)</option></select></label>
+  </div></details>
+  <details class="acc"><summary>Walls &amp; exterior</summary><div class="acc-body">
+    <div class="row"><button class="btn" id="b-draw">Draw a new wall</button><label class="field" style="flex:1"><span>Thickness</span><select id="b-wt">${[0.07, 0.1, 0.15, 0.2].map(v => `<option value="${v}"${v === S.wallT ? ' selected' : ''}>${cm(v)} cm</option>`).join('')}</select></label></div>
+    <div class="sec"><h4>Skirting boards</h4><div class="sw-grid" data-sw="b-sk">${['#EEEDE8', '#FFFFFF', '#C4864A', '#D0AC7C', '#5D4231', '#2B2B2B'].map(c => `<button class="sw${c === S.skirting ? ' on' : ''}" data-key="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="b-sk-custom" value="${S.skirting}" aria-label="Custom colour"></div></div>
+    <div class="sec"><h4>Outside cladding</h4>${swGrid('b-ext', matKeys('x'), S.extFinish)}</div>
+  </div></details>
+  <details class="acc"><summary>Display, snapping &amp; reset</summary><div class="acc-body">
+    <label class="check"><input type="checkbox" id="b-hq"${QUALITY.high ? ' checked' : ''}> High-quality soft shadows (AO)</label>
+    <label class="check"><input type="checkbox" id="b-labels"${S.labels ? ' checked' : ''}> Room names &amp; areas</label>
+    <label class="check"><input type="checkbox" id="b-ctx"${S.context ? ' checked' : ''}> Building &amp; surroundings</label>
+    <label class="field"><span>Snap to grid</span><select id="b-snap">${[[0, 'Off'], [0.01, '1 cm'], [0.05, '5 cm'], [0.1, '10 cm']].map(([v, l]) => `<option value="${v}"${v === S.snap ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <button class="btn danger" id="b-reset">Reset this design to the listing</button>
+  </div></details>`;
 }
 function wireBuild(el) {
   const S = state.settings, all = () => { rebuild({ all: true }); };
@@ -3979,6 +5407,7 @@ const store = { db: null, uid: null, designs: [], active: null, status: 'This br
 function readIndex() { try { return JSON.parse(LS.get(PFX + 'index') || '[]'); } catch { return []; } }
 function writeIndex() { LS.set(PFX + 'index', JSON.stringify(store.designs)); LS.set(PFX + 'active', store.active); }
 function activeDesign() { return store.designs.find(d => d.id === store.active); }
+function syncDesignLabel() { const el = $('#activeDesignLabel'); if (el) el.textContent = activeDesign()?.name || 'Designs'; }
 function normalize(s) {
   if (!s || !Array.isArray(s.walls) || !Array.isArray(s.items) || !Array.isArray(s.rooms)) return null;
   s.settings = { ...SETTINGS, ...(s.settings || {}) }; s.items = s.items.filter(i => CAT[i.type]);
@@ -4058,14 +5487,14 @@ async function cloudInit() {
     if (savedSeeds.includes(store.active)) switchDesign(store.active, true);
     else if (!history.length && newest && newest.id !== store.active && cloud.some(c => c.id === newest.id) && vOf(newest.id) >= STATE_VERSION) switchDesign(newest.id, true);
     for (const d of store.designs) if (!cloud.some(c => c.id === d.id)) { const j = d.id === store.active ? JSON.stringify(state) : LS.get(PFX + 'd.' + d.id); if (j) cloudWrite(d, j); }
-    writeIndex(); setStatus('Saved to your Claude account'); renderDesigns();
+    writeIndex(); setStatus('Saved to your Claude account'); syncDesignLabel(); renderDesigns();
   } catch { }
 }
 function switchDesign(id, quiet) {
   let s = null; try { s = normalize(JSON.parse(LS.get(PFX + 'd.' + id))); } catch { }
   if (!s) { toast('That design could not be opened'); return; }
   store.active = id; writeIndex(); state = s; history = []; future = []; lastSnap = JSON.stringify(state); view.sel = null;
-  LAMPS_ON.v = !!state.settings.lamps; afterReplace(); if (typeof compareOnSwitch === 'function') compareOnSwitch(); if (!quiet) toast('Opened “' + activeDesign().name + '”');
+  LAMPS_ON.v = !!state.settings.lamps; syncDesignLabel(); afterReplace(); if (typeof compareOnSwitch === 'function') compareOnSwitch(); if (!quiet) toast('Opened “' + activeDesign().name + '”');
 }
 function newDesign(name, s) {
   saveNow(); const d = { id: uid('d'), name, updatedAt: Date.now() }; store.designs.push(d);
@@ -4090,7 +5519,7 @@ function renderDesigns() {
   $('#dClose').onclick = () => { menu.hidden = true; };
   $$('[data-open]', menu).forEach(b => b.onclick = () => { if (b.dataset.open !== store.active) { saveNow(); switchDesign(b.dataset.open); } renderDesigns(); });
   $$('[data-del]', menu).forEach(b => confirmBtn(b, '✕', () => deleteDesign(b.dataset.del)));
-  $('#dName').onchange = e => { const d = activeDesign(); if (d) { d.name = e.target.value.trim() || d.name; saveNow(); renderDesigns(); } };
+  $('#dName').onchange = e => { const d = activeDesign(); if (d) { d.name = e.target.value.trim() || d.name; syncDesignLabel(); saveNow(); renderDesigns(); } };
   $('#dDup').onclick = () => newDesign((activeDesign()?.name || 'Design') + ' copy', JSON.parse(JSON.stringify(state)));
   $('#dNew').onclick = () => { const s = defaultState(); newDesign('Idea ' + (store.designs.length + 1), s); };
   $('#dBudget').onclick = () => newDesign('Budsjett ' + (store.designs.length + 1), budgetState());
@@ -4147,7 +5576,7 @@ if (/[?&]record\b/.test(location.search) || SHOTS) { // headless video export (f
     try { await filmPlay(); for (const t of SHOTS.split(',')) await filmShot(+t, 'shot-' + t + '.jpg', /[?&]overlay\b/.test(location.search) ? 0.5 : 0); await fetch('/__film/shots-done.txt', { method: 'POST', body: 'ok' }); } catch (e) { say('fail ' + e.stack); }
   }, 4000);
 }
-makeControls(); renderLeft(); renderHint(); updateUndo();
+makeControls(); syncDesignLabel(); renderLeft(); renderHint(); updateUndo();
 // build the scene after the loading note has painted (wood, fabric and tile textures are generated on first use)
 setTimeout(() => { updateSun(); rebuild({ all: true }); onResize(); renderLeft(); saveNow(); requestAnimationFrame(frame); }, 60);
 { const p = new Image(); p.onload = () => { photosOk = true; if (curTab === 'listing') renderLeft(); }; p.src = PHOTO_BASE + '01.jpg'; }
@@ -4604,10 +6033,84 @@ function renderViewsMenu() {
 $('#viewsBtn')?.addEventListener('click', () => {
   const vm = $('#viewsMenu');
   if (!$('#designsMenu').hidden) $('#designsMenu').hidden = true;
+  if (!$('#toolsMenu').hidden) closeToolsMenu();
   vm.hidden = !vm.hidden;
   renderViewsMenu();
 });
-$('#designsBtn')?.addEventListener('click', () => { const vm = $('#viewsMenu'); if (vm) vm.hidden = true; }, true);
+$('#designsBtn')?.addEventListener('click', () => {
+  const vm = $('#viewsMenu'); if (vm) vm.hidden = true;
+  if (!$('#toolsMenu').hidden) closeToolsMenu();
+}, true);
+
+// ---------- 4b. Tools popover & first-time Welcome Card ----------
+function closeToolsMenu() {
+  const tm = $('#toolsMenu'), tb = $('#toolsBtn');
+  if (tm) tm.hidden = true;
+  if (tb) tb.setAttribute('aria-expanded', 'false');
+}
+function syncToolsDot() {
+  const active = view.tool !== 'select' || view.low || view.lock || !view.furniture || !!state?.settings?.shadows;
+  const dot = $('#toolsDot'), btn = $('#toolsBtn');
+  if (dot) dot.hidden = !active;
+  if (btn) btn.classList.toggle('on', active);
+}
+$('#toolsBtn')?.addEventListener('click', () => {
+  const tm = $('#toolsMenu'), tb = $('#toolsBtn');
+  if (!$('#designsMenu').hidden) $('#designsMenu').hidden = true;
+  if (!$('#viewsMenu').hidden) $('#viewsMenu').hidden = true;
+  tm.hidden = !tm.hidden;
+  tb.setAttribute('aria-expanded', String(!tm.hidden));
+});
+$('#toolsClose')?.addEventListener('click', closeToolsMenu);
+for (const id of ['#sunInfoBtn', '#photosBtn', '#filmBtn', '#shotBtn', '#tWall', '#tMeasure']) {
+  $(id)?.addEventListener('click', closeToolsMenu);
+}
+// Close open top-bar popovers when clicking outside them
+document.addEventListener('pointerdown', e => {
+  const t = e.target;
+  if (t.closest('.menu, #designsBtn, #viewsBtn, #toolsBtn')) return;
+  if (!$('#designsMenu').hidden) $('#designsMenu').hidden = true;
+  if (!$('#viewsMenu').hidden) $('#viewsMenu').hidden = true;
+  if (!$('#toolsMenu').hidden) closeToolsMenu();
+});
+
+const ONBOARD_KEY = 'msv11c.onboarded';
+function openWelcome() {
+  if (!$('#designsMenu').hidden) $('#designsMenu').hidden = true;
+  if (!$('#viewsMenu').hidden) $('#viewsMenu').hidden = true;
+  if (!$('#toolsMenu').hidden) closeToolsMenu();
+  const wc = $('#welcomeCard'); if (!wc) return;
+  wc.hidden = false;
+  $('#welcomeGo')?.focus();
+}
+function closeWelcome(remember = true) {
+  const wc = $('#welcomeCard'); if (!wc || wc.hidden) return;
+  wc.hidden = true;
+  if (remember) LS.set(ONBOARD_KEY, '1');
+}
+$('#helpBtn')?.addEventListener('click', openWelcome);
+$('#welcomeClose')?.addEventListener('click', () => closeWelcome(true));
+$('#welcomeGo')?.addEventListener('click', () => closeWelcome(true));
+$('#welcomeCard')?.addEventListener('click', e => { if (e.target === $('#welcomeCard')) closeWelcome(true); });
+$('#wStartFurnish')?.addEventListener('click', () => { closeWelcome(true); furnishForRoom('r_living'); frameRoom('r_living'); });
+$('#wStartStyle')?.addEventListener('click', () => { closeWelcome(true); openTab('rooms'); select({ kind: 'room', id: 'r_living' }); frameRoom('r_living'); });
+$('#wStartWalk')?.addEventListener('click', () => { closeWelcome(true); goToRoom('r_living'); });
+
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const wc = $('#welcomeCard');
+  if (wc && !wc.hidden) { e.stopImmediatePropagation(); closeWelcome(true); return; }
+  if (!$('#toolsMenu').hidden) { e.stopImmediatePropagation(); closeToolsMenu(); return; }
+  if (!$('#viewsMenu').hidden) { e.stopImmediatePropagation(); $('#viewsMenu').hidden = true; return; }
+  if (!$('#designsMenu').hidden) { e.stopImmediatePropagation(); $('#designsMenu').hidden = true; return; }
+}, true);
+
+syncToolsDot();
+{
+  const sp = new URLSearchParams(location.search);
+  const autoSkip = sp.has('record') || sp.has('shots') || sp.has('room') || location.hash.startsWith('#design=');
+  if (!autoSkip && !LS.get(ONBOARD_KEY)) setTimeout(() => { if (!FILM.on) openWelcome(); }, 280);
+}
 
 // ---------- 5. Zero-backend Shareable Design Links (#design=...) ----------
 function bytesToB64Url(bytes) {
@@ -4697,7 +6200,7 @@ addEventListener('storage', e => {
 });
 
 // Expose tools for console & automated testing
-Object.assign(window.__planner, { compareOpen, compareClose, compareKey, COMPARE, goCameraView, CAMERA_VIEWS, copyShareLink, roomBudgetEstimate, openCostsModal, buildPlanGuides, planLabels });
+Object.assign(window.__planner, { compareOpen, compareClose, compareKey, COMPARE, goCameraView, CAMERA_VIEWS, copyShareLink, roomBudgetEstimate, openCostsModal, buildPlanGuides, planLabels, openWelcome, closeWelcome, furnishForRoom, swapItemCategory, syncToolsDot });
 
 </script>
 </body></html>

@@ -21,6 +21,8 @@ Vercel runs all three steps automatically via `vercel.json`.
 ## 3D Planner features
 
 - **Design presets:** `As listed`, `Planlagt oppussing (budsjett)` (matching the exact budgeted Gerflor herringbone vinyl, rehab walls, Genesis Dove 60×60 + Terra Chiaro 5×5 bathroom, Deco HDPS light-oak `spiletak` in bathroom + hallway, and IKEA METOD + Noremax + SÄLJAN U-kitchen), `Oppussing`, and `Renovated`.
+- **JYSK & IKEA Norway catalog:** 61 real-dimensioned JYSK (24) and IKEA (37) Norway furniture pieces — including sofas & chaise longues (ALLESE, EGEDAL, GEDVED, VEJLBY, SÖDERHAMN, KIVIK, VIMLE, ESKILSTUNA, EKTORP), bookshelves & vitrines (BILLY, BILLY/OXBERG, HEMNES, KALLAX, FJÄLLBO, TRAPPEDAL, HORSENS, HAVSTA, MARKSKEL), TV benches (LYNGVIG, MARKSKEL, BESTÅ, STOCKHOLM, FJÄLLBO, HEMNES), and dining tables, chairs, benches & lighting — organized by **Room**, **Furniture type** (with grouped sections & live counts), **Brand**, and Norwegian/English search.
+- **First-time decorator UX:** Guided Welcome Card with starter actions, decluttered single-row top bar + grouped `Tools` popover, decorator-first Room Inspector with 1-click Nordic palettes, live placement footprint guide, and contextual action bar.
 - **Before / After Compare (`B`):** Real-time 3D split-screen wipe slider or full-screen peek against `As listed` or any preset/saved design from any 3D or Walk angle.
 - **Plan clearances:** Architectural 2D 90° door-swing arcs in Plan view with live furniture clash detection.
 - **Camera views:** Curated room viewpoints (`Views`) matching the apartment's key sightlines and listing angles.

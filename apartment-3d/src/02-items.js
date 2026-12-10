@@ -3,7 +3,7 @@
 const CAT = {};
 const CATS = ['Living', 'Dining', 'Bedroom', 'Kitchen', 'Bath', 'Outdoor', 'Decor', 'Structure'];
 function def(type, o) { CAT[type] = Object.assign({ type, colors: [], params: [], wallSnap: false, y: 0 }, o); }
-const META = new Set(['type', 'name', 'cat', 'colors', 'params', 'wallSnap', 'build', 'hang', 'lamp', 'y', 'w', 'd', 'h']);
+const META = new Set(['type', 'name', 'cat', 'sub', 'rooms', 'brand', 'url', 'chaise', 'chaiseW', 'colors', 'params', 'wallSnap', 'build', 'hang', 'lamp', 'y', 'w', 'd', 'h']);
 function itemDefaults(d) { const o = {}; for (const k in d) if (!META.has(k)) o[k] = d[k]; return o; }
 const G = () => new THREE.Group();
 const LAMPS_ON = { v: false };

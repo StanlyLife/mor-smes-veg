@@ -171,16 +171,44 @@ function endHandleDrag() { if (!ptr.moved) return; syncRooms(); rebuild({ walls:
 
 // ---------- placing new items ----------
 let ghost = null;
+function ghostFootprint(it, d) {
+  const fg = new THREE.Group(), acc = ACCENT();
+  const padMat = new THREE.MeshBasicMaterial({ color: acc, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+  const addFoot = (w, dp, ox, oz) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06, dp + 0.06), padMat);
+    p.rotation.x = -Math.PI / 2; p.position.set(ox, 0.014, oz); p.renderOrder = 994; p.userData.noAO = true; fg.add(p);
+    const l = boxLines(w + 0.06, 0.02, dp + 0.06); l.position.set(ox, 0.02, oz); l.renderOrder = 995; fg.add(l);
+  };
+  addFoot(it.w, it.d, 0, 0);
+  if (it.type === 'sofa_l' || d.chaise) {
+    const cl = it.cl || 1.5, cw = d.chaiseW || it.d, sx = it.side === 'R' ? -1 : 1;
+    addFoot(cw, cl - it.d, sx * (-it.w / 2 + cw / 2), it.d / 2 + (cl - it.d) / 2);
+  }
+  return fg;
+}
+function syncGhostLabel() {
+  if (!placing || !ghost) return;
+  const it = placing.item, d = CAT[it.type];
+  toolLabels.length = 0;
+  toolLabels.push({ p: new THREE.Vector3(it.x, itemY(it) + it.h + 0.18, it.z), text: `${cm(it.w)} × ${cm(it.d)} cm · click to place`, hot: true });
+}
+function rotateGhost90() {
+  if (!placing || !ghost) return;
+  placing.item.rot = (placing.item.rot + 90) % 360;
+  ghost.rotation.y = placing.item.rot * DEG;
+  syncGhostLabel(); markDirty();
+}
 function startPlacing(type) {
   cancelTools(); const d = CAT[type]; placing = { type };
   if (!view.furniture && !isFixture({ type })) setFurniture(true);
   const it = newItem(type, CENTER.x, CENTER.z); placing.item = it;
-  ghost = makeItemObj(it); ghost.traverse(m => { if (m.isMesh) { m.material = Array.isArray(m.material) ? m.material : m.material; m.castShadow = false; } });
+  ghost = makeItemObj(it); ghost.traverse(m => { if (m.isMesh) { m.castShadow = false; } });
+  ghost.add(ghostFootprint(it, d));
   groups.helpers.add(ghost);
   const c = floorHit({ clientX: canvas.getBoundingClientRect().left + canvas.clientWidth / 2, clientY: canvas.getBoundingClientRect().top + canvas.clientHeight / 2 }, 0);
   if (c) { it.x = c[0]; it.z = c[1]; ghost.position.set(it.x, itemY(it), it.z); }
-  renderHint(); markDirty(); if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
-  toast(`Click the floor to place: ${d.name}`);
+  syncGhostLabel(); renderHint(); markDirty(); if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
+  toast(`Click floor to place ${d.name} · R to rotate`);
 }
 function newItem(type, x, z) {
   const d = CAT[type];
@@ -190,16 +218,17 @@ function updateGhost(e) {
   const it = placing.item, d = CAT[it.type], f = floorHit(e, 0); if (!f) return;
   it.x = snapV(f[0], e); it.z = snapV(f[1], e);
   if (d.wallSnap && !e.altKey) { const s = wallSnapItem(it, d, it.x, it.z); if (s) { it.x = s.x; it.z = s.z; it.rot = Math.round(s.rot); } }
-  ghost.position.set(it.x, itemY(it), it.z); ghost.rotation.y = it.rot * DEG; markDirty();
+  ghost.position.set(it.x, itemY(it), it.z); ghost.rotation.y = it.rot * DEG; syncGhostLabel(); markDirty();
 }
 function placeAt(e) {
   updateGhost(e); const it = { ...placing.item, id: uid('i') };
   state.items.push(it); rebuildItem(it); commit();
   if (e.shiftKey) { placing.item = { ...placing.item }; return; }
   cancelTools(); select({ kind: 'item', id: it.id });
+  toast(`Placed ${CAT[it.type].name} · drag to adjust or R to rotate`);
 }
 function cancelTools() {
-  if (ghost) { groups.helpers.remove(ghost); ghost = null; }
+  if (ghost) { groups.helpers.remove(ghost); ghost.traverse(m => m.geometry?.dispose()); ghost = null; }
   placing = null; wallStart = null; measureStart = null; cursorPt = null; drawToolPreview(); renderHint();
 }
 
@@ -414,6 +443,7 @@ function setTool(t) {
   $$('#toolSeg button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   if (t !== 'select') select(null);
   canvas.style.cursor = t === 'select' ? '' : 'crosshair'; renderHint();
+  if (typeof syncToolsDot === 'function') syncToolsDot();
 }
 
 // ---------- walk mode ----------
@@ -437,7 +467,7 @@ function walkBoxes() { // furniture you cannot walk through, as turned boxes (ru
     const d = CAT[it.type]; if (!d || !itemShown(it) || d.hang || it.type.startsWith('rug') || it.h < 0.3 || (it.y || 0) > 1.2 || it.type === 'shower') continue;
     const r = (it.rot || 0) * DEG, c = Math.cos(r), s = Math.sin(r);
     out.push({ x: it.x, z: it.z, c, s, hw: it.w / 2, hd: it.d / 2 });
-    if (it.type === 'sofa_l') { const cl = it.cl || 1.8, lx = (it.side === 'R' ? -1 : 1) * (-it.w / 2 + it.d / 2), lz = -it.d / 2 + cl / 2; out.push({ x: it.x + lx * c + lz * s, z: it.z - lx * s + lz * c, c, s, hw: it.d / 2, hd: cl / 2 }); }
+    if (it.type === 'sofa_l' || CAT[it.type]?.chaise) { const cl = it.cl || 1.5, cw = CAT[it.type]?.chaiseW || it.d, lx = (it.side === 'R' ? -1 : 1) * (-it.w / 2 + cw / 2), lz = -it.d / 2 + cl / 2; out.push({ x: it.x + lx * c + lz * s, z: it.z - lx * s + lz * c, c, s, hw: cw / 2, hd: cl / 2 }); }
   }
   return out;
 }
@@ -508,7 +538,7 @@ function itemBlocked(p, pad = 0.12) {
     const d = CAT[it.type]; if (!d || !itemShown(it) || d.hang || it.type.startsWith('rug') || it.h < 0.3 || (it.y || 0) > 1.2 || it.type === 'shower') continue;
     const a = (it.rot || 0) * DEG, dx = p[0] - it.x, dz = p[1] - it.z, lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a);
     if (Math.abs(lx) < it.w / 2 + pad && Math.abs(lz) < it.d / 2 + pad) return true;
-    if (it.type === 'sofa_l') { const cl = it.cl || 1.8, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + it.d / 2), cz = -it.d / 2 + cl / 2; if (Math.abs(lx - cx) < it.d / 2 + pad && Math.abs(lz - cz) < cl / 2 + pad) return true; }
+    if (it.type === 'sofa_l' || CAT[it.type]?.chaise) { const cl = it.cl || 1.5, cw = CAT[it.type]?.chaiseW || it.d, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + cw / 2), cz = -it.d / 2 + cl / 2; if (Math.abs(lx - cx) < cw / 2 + pad && Math.abs(lz - cz) < cl / 2 + pad) return true; }
   }
   return false;
 }
@@ -648,7 +678,7 @@ addEventListener('keydown', e => {
     if (k === 'q' || k === 'e') { it.rot = ((it.rot + (k === 'q' ? 15 : -15)) % 360 + 360) % 360; moveItemObj(it); refreshSelection(); commit(); renderInspector(); return; }
     if (k.startsWith('arrow')) { e.preventDefault(); const st = e.shiftKey ? 0.1 : 0.01; if (k === 'arrowleft') it.x -= st; if (k === 'arrowright') it.x += st; if (k === 'arrowup') it.z -= st; if (k === 'arrowdown') it.z += st; moveItemObj(it); refreshSelection(); commit(); return; }
   }
-  if (placing && k === 'r') { placing.item.rot = (placing.item.rot + 90) % 360; ghost.rotation.y = placing.item.rot * DEG; markDirty(); return; }
+  if (placing && k === 'r') { rotateGhost90(); return; }
   if (k === 'delete' || k === 'backspace') { deleteSelection(); return; }
   if (mod) return;
   if (k === 'v') setTool('select'); else if (k === 'w') setTool('wall'); else if (k === 'm') setTool('measure');
@@ -666,16 +696,19 @@ $$('#walkpad button').forEach(b => {
 function setLock(on) {
   view.lock = on; const b = $('#lockBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   LS.set(PFX + 'lock', on ? '1' : '0'); hoverCursor = ''; canvas.style.cursor = '';
+  if (typeof syncToolsDot === 'function') syncToolsDot();
 }
 function setFurniture(on) {
   view.furniture = on; const b = $('#furnBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   applyFurniture();
   if (view.sel?.kind === 'item') { const it = findItem(view.sel.id); if (it && !itemShown(it)) select(null); }
+  if (typeof syncToolsDot === 'function') syncToolsDot();
 }
 function setShadows(on) {
   const S = state.settings; S.shadows = on;
   if (on) S.hour = goldenHour(S.season);
   updateSun(); commit(); if (curTab === 'build') renderLeft();
+  if (typeof syncToolsDot === 'function') syncToolsDot();
   if (on) { const h = Math.floor(S.hour), m = Math.round((S.hour - h) * 60); toast('Golden hour, ' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ' (' + S.season + ')'); }
 }
-function toggleLow() { view.low = !view.low; $('#lowBtn').classList.toggle('on', view.low); $('#lowBtn').setAttribute('aria-pressed', view.low); rebuild({ walls: true }); }
+function toggleLow() { view.low = !view.low; $('#lowBtn').classList.toggle('on', view.low); $('#lowBtn').setAttribute('aria-pressed', view.low); rebuild({ walls: true }); if (typeof syncToolsDot === 'function') syncToolsDot(); }

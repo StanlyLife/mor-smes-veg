@@ -321,10 +321,84 @@ function renderViewsMenu() {
 $('#viewsBtn')?.addEventListener('click', () => {
   const vm = $('#viewsMenu');
   if (!$('#designsMenu').hidden) $('#designsMenu').hidden = true;
+  if (!$('#toolsMenu').hidden) closeToolsMenu();
   vm.hidden = !vm.hidden;
   renderViewsMenu();
 });
-$('#designsBtn')?.addEventListener('click', () => { const vm = $('#viewsMenu'); if (vm) vm.hidden = true; }, true);
+$('#designsBtn')?.addEventListener('click', () => {
+  const vm = $('#viewsMenu'); if (vm) vm.hidden = true;
+  if (!$('#toolsMenu').hidden) closeToolsMenu();
+}, true);
+
+// ---------- 4b. Tools popover & first-time Welcome Card ----------
+function closeToolsMenu() {
+  const tm = $('#toolsMenu'), tb = $('#toolsBtn');
+  if (tm) tm.hidden = true;
+  if (tb) tb.setAttribute('aria-expanded', 'false');
+}
+function syncToolsDot() {
+  const active = view.tool !== 'select' || view.low || view.lock || !view.furniture || !!state?.settings?.shadows;
+  const dot = $('#toolsDot'), btn = $('#toolsBtn');
+  if (dot) dot.hidden = !active;
+  if (btn) btn.classList.toggle('on', active);
+}
+$('#toolsBtn')?.addEventListener('click', () => {
+  const tm = $('#toolsMenu'), tb = $('#toolsBtn');
+  if (!$('#designsMenu').hidden) $('#designsMenu').hidden = true;
+  if (!$('#viewsMenu').hidden) $('#viewsMenu').hidden = true;
+  tm.hidden = !tm.hidden;
+  tb.setAttribute('aria-expanded', String(!tm.hidden));
+});
+$('#toolsClose')?.addEventListener('click', closeToolsMenu);
+for (const id of ['#sunInfoBtn', '#photosBtn', '#filmBtn', '#shotBtn', '#tWall', '#tMeasure']) {
+  $(id)?.addEventListener('click', closeToolsMenu);
+}
+// Close open top-bar popovers when clicking outside them
+document.addEventListener('pointerdown', e => {
+  const t = e.target;
+  if (t.closest('.menu, #designsBtn, #viewsBtn, #toolsBtn')) return;
+  if (!$('#designsMenu').hidden) $('#designsMenu').hidden = true;
+  if (!$('#viewsMenu').hidden) $('#viewsMenu').hidden = true;
+  if (!$('#toolsMenu').hidden) closeToolsMenu();
+});
+
+const ONBOARD_KEY = 'msv11c.onboarded';
+function openWelcome() {
+  if (!$('#designsMenu').hidden) $('#designsMenu').hidden = true;
+  if (!$('#viewsMenu').hidden) $('#viewsMenu').hidden = true;
+  if (!$('#toolsMenu').hidden) closeToolsMenu();
+  const wc = $('#welcomeCard'); if (!wc) return;
+  wc.hidden = false;
+  $('#welcomeGo')?.focus();
+}
+function closeWelcome(remember = true) {
+  const wc = $('#welcomeCard'); if (!wc || wc.hidden) return;
+  wc.hidden = true;
+  if (remember) LS.set(ONBOARD_KEY, '1');
+}
+$('#helpBtn')?.addEventListener('click', openWelcome);
+$('#welcomeClose')?.addEventListener('click', () => closeWelcome(true));
+$('#welcomeGo')?.addEventListener('click', () => closeWelcome(true));
+$('#welcomeCard')?.addEventListener('click', e => { if (e.target === $('#welcomeCard')) closeWelcome(true); });
+$('#wStartFurnish')?.addEventListener('click', () => { closeWelcome(true); furnishForRoom('r_living'); frameRoom('r_living'); });
+$('#wStartStyle')?.addEventListener('click', () => { closeWelcome(true); openTab('rooms'); select({ kind: 'room', id: 'r_living' }); frameRoom('r_living'); });
+$('#wStartWalk')?.addEventListener('click', () => { closeWelcome(true); goToRoom('r_living'); });
+
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const wc = $('#welcomeCard');
+  if (wc && !wc.hidden) { e.stopImmediatePropagation(); closeWelcome(true); return; }
+  if (!$('#toolsMenu').hidden) { e.stopImmediatePropagation(); closeToolsMenu(); return; }
+  if (!$('#viewsMenu').hidden) { e.stopImmediatePropagation(); $('#viewsMenu').hidden = true; return; }
+  if (!$('#designsMenu').hidden) { e.stopImmediatePropagation(); $('#designsMenu').hidden = true; return; }
+}, true);
+
+syncToolsDot();
+{
+  const sp = new URLSearchParams(location.search);
+  const autoSkip = sp.has('record') || sp.has('shots') || sp.has('room') || location.hash.startsWith('#design=');
+  if (!autoSkip && !LS.get(ONBOARD_KEY)) setTimeout(() => { if (!FILM.on) openWelcome(); }, 280);
+}
 
 // ---------- 5. Zero-backend Shareable Design Links (#design=...) ----------
 function bytesToB64Url(bytes) {
@@ -414,4 +488,4 @@ addEventListener('storage', e => {
 });
 
 // Expose tools for console & automated testing
-Object.assign(window.__planner, { compareOpen, compareClose, compareKey, COMPARE, goCameraView, CAMERA_VIEWS, copyShareLink, roomBudgetEstimate, openCostsModal, buildPlanGuides, planLabels });
+Object.assign(window.__planner, { compareOpen, compareClose, compareKey, COMPARE, goCameraView, CAMERA_VIEWS, copyShareLink, roomBudgetEstimate, openCostsModal, buildPlanGuides, planLabels, openWelcome, closeWelcome, furnishForRoom, swapItemCategory, syncToolsDot });

@@ -550,9 +550,9 @@ function pointHitsItem(px, pz, maxY) {
     const a = (it.rot || 0) * DEG, dx = px - it.x, dz = pz - it.z;
     const lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a);
     if (Math.abs(lx) < it.w / 2 + 0.02 && Math.abs(lz) < it.d / 2 + 0.02) return it;
-    if (it.type === 'sofa_l') {
-      const cl = it.cl || 1.8, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + it.d / 2), cz = -it.d / 2 + cl / 2;
-      if (Math.abs(lx - cx) < it.d / 2 + 0.02 && Math.abs(lz - cz) < cl / 2 + 0.02) return it;
+    if (it.type === 'sofa_l' || CAT[it.type]?.chaise) {
+      const cl = it.cl || 1.5, cw = CAT[it.type]?.chaiseW || it.d, sx = it.side === 'R' ? -1 : 1, cx = sx * (-it.w / 2 + cw / 2), cz = -it.d / 2 + cl / 2;
+      if (Math.abs(lx - cx) < cw / 2 + 0.02 && Math.abs(lz - cz) < cl / 2 + 0.02) return it;
     }
   }
   return null;

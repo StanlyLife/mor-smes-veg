@@ -7,7 +7,7 @@ function commit() {
 }
 function undo() { if (!history.length) return; future.push(lastSnap); lastSnap = history.pop(); state = JSON.parse(lastSnap); afterReplace(); }
 function redo() { if (!future.length) return; history.push(lastSnap); lastSnap = future.pop(); state = JSON.parse(lastSnap); afterReplace(); }
-function afterReplace() { validSel(); updateSun(); rebuild({ all: true }); renderLeft(); renderInspector(); updateUndo(); scheduleSave(); }
+function afterReplace() { validSel(); updateSun(); rebuild({ all: true }); renderLeft(); renderInspector(); renderHint(); updateUndo(); scheduleSave(); if (typeof syncToolsDot === 'function') syncToolsDot(); }
 function updateUndo() { $('#undoBtn').disabled = !history.length; $('#redoBtn').disabled = !future.length; }
 function validSel() {
   const s = view.sel; if (!s) return;
@@ -29,7 +29,13 @@ function swGrid(id, keys, cur, o = {}) {
 }
 function bindSw(root, id, fn) {
   const g = root.querySelector(`[data-sw="${id}"]`); if (!g) return;
+  const nm = root.querySelector('#' + id + '-name'), orig = nm ? nm.textContent : '';
   g.addEventListener('click', e => { const b = e.target.closest('button[data-key]'); if (b) fn(b.dataset.key || null, false); });
+  if (nm) {
+    const curText = () => { const on = g.querySelector('button.on'); return on ? (on.dataset.key ? matName(on.dataset.key) : 'Room default') : orig; };
+    g.addEventListener('pointerover', e => { const b = e.target.closest('button[data-key]'); if (b) nm.textContent = b.dataset.key ? matName(b.dataset.key) : 'Room default'; });
+    g.addEventListener('pointerleave', () => { nm.textContent = curText(); });
+  }
   const c = root.querySelector('#' + id + '-custom'); if (c) { c.addEventListener('input', () => fn(c.value, true)); c.addEventListener('change', () => fn(c.value, false)); }
 }
 const wallKeys = () => [...PAINTS.map(p => p[0]), ...matKeys('w').filter(k => !k.startsWith('paint_'))];
@@ -71,28 +77,43 @@ function sideRooms(w, s) {
 }
 function itemPanel(it) {
   if (!it) return ''; const d = CAT[it.type];
-  let h = head(esc(d.name), d.cat) + '<div class="pbody">';
-  h += `<div class="sec"><h4>Size (cm)</h4><div class="grid3">
-    <label class="field"><span>Width</span><input type="number" id="it-w" min="5" step="1" value="${cm(it.w)}"></label>
-    <label class="field"><span>Depth</span><input type="number" id="it-d" min="1" step="1" value="${cm(it.d)}"></label>
-    <label class="field"><span>${d.hang ? 'Drop' : 'Height'}</span><input type="number" id="it-h" min="1" step="1" value="${cm(it.h)}"></label></div>
-    ${d.hang ? '' : `<label class="field"><span>Height above floor (cm)</span><input type="number" id="it-y" min="0" step="1" value="${cm(it.y || 0)}"></label>`}</div>`;
-  h += `<div class="sec"><h4>Rotation</h4><div class="row"><input type="range" id="it-rot" min="0" max="359" step="1" value="${Math.round(it.rot)}" style="flex:1"><span class="kbd" id="it-rotv">${Math.round(it.rot)}°</span><button class="btn" id="it-r90">+90°</button></div></div>`;
+  const dims = d.chaise && it.cl ? `${cm(it.w)} × ${cm(it.d)}/${cm(it.cl)} cm` : `${cm(it.w)} × ${cm(it.d)} cm`;
+  let h = head(esc(d.name), `${d.brand ? d.brand + ' · ' : ''}${itemSub(d)} · ${dims}`) + '<div class="pbody">';
+  if (d.url) h += `<a class="item-link" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">View ${esc(d.brand || '')} product page ↗</a>`;
+  h += `<div class="qbar">
+    <button class="btn" id="it-r90" title="Rotate 90° (R)">↻ +90°</button>
+    <button class="btn" id="it-swap" title="Browse similar items in this category">Swap</button>
+    <button class="btn" id="it-dup" title="Duplicate (Ctrl+D)">Duplicate</button>
+    <button class="btn danger" id="it-del" title="Remove (Del)">Remove</button>
+  </div>`;
   for (const [k, label, cat] of d.colors) {
     h += `<div class="sec"><h4>${esc(label)}</h4>`;
     if (cat) h += swGrid('itc-' + k, cat === 'w' ? wallKeys() : cat === 'm' ? [...matKeys('m'), ...QUICK] : matKeys(cat), it[k], { custom: true });
-    else h += `<div class="sw-grid" data-sw="itc-${k}">${QUICK.map(c => `<button class="sw${c === it[k] ? ' on' : ''}" data-key="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="itc-${k}-custom" value="${it[k] && it[k][0] === '#' ? it[k] : '#888888'}" aria-label="Custom colour"></div>`;
+    else h += `<div class="sw-grid" data-sw="itc-${k}">${QUICK.map(c => `<button class="sw${c === it[k] ? ' on' : ''}" data-key="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="itc-${k}-custom" value="${it[k] && it[k][0] === '#' ? it[k] : '#888888'}" aria-label="Custom colour"></div>`;
     h += '</div>';
   }
-  for (const p of d.params || []) {
-    if (p.k === 'h') continue;
-    const v = it[p.k] ?? d[p.k];
-    if (p.type === 'select') h += `<label class="field"><span>${p.label}</span><select id="itp-${p.k}">${p.opts.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
-    else if (p.type === 'bool') h += `<label class="check"><input type="checkbox" id="itp-${p.k}"${v ? ' checked' : ''}> ${p.label}</label>`;
-    else if (p.type === 'int') h += `<label class="field"><span>${p.label}</span><input type="number" id="itp-${p.k}" min="${p.min}" max="${p.max}" step="1" value="${v || Math.max(1, Math.round(it.w / 0.9))}"></label>`;
-    else if (p.type === 'len') h += `<label class="field"><span>${p.label} (cm)</span><input type="number" id="itp-${p.k}" min="${cm(p.min)}" max="${cm(p.max)}" step="1" value="${cm(v)}"></label>`;
+  const params = (d.params || []).filter(p => p.k !== 'h');
+  if (params.length) {
+    h += '<div class="sec"><h4>Options</h4>';
+    for (const p of params) {
+      const v = it[p.k] ?? d[p.k];
+      if (p.type === 'select') h += `<label class="field"><span>${p.label}</span><select id="itp-${p.k}">${p.opts.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
+      else if (p.type === 'bool') h += `<label class="check"><input type="checkbox" id="itp-${p.k}"${v ? ' checked' : ''}> ${p.label}</label>`;
+      else if (p.type === 'int') h += `<label class="field"><span>${p.label}</span><input type="number" id="itp-${p.k}" min="${p.min}" max="${p.max}" step="1" value="${v || Math.max(1, Math.round(it.w / 0.9))}"></label>`;
+      else if (p.type === 'len') h += `<label class="field"><span>${p.label} (cm)</span><input type="number" id="itp-${p.k}" min="${cm(p.min)}" max="${cm(p.max)}" step="1" value="${cm(v)}"></label>`;
+    }
+    h += '</div>';
   }
-  h += `<div class="row"><button class="btn" id="it-dup">Duplicate</button><button class="btn danger" id="it-del">Remove</button></div></div>`;
+  h += `<details class="acc"><summary>Size, height &amp; fine rotation</summary><div class="acc-body">
+    <div class="grid3">
+      <label class="field"><span>Width (cm)</span><input type="number" id="it-w" min="5" step="1" value="${cm(it.w)}"></label>
+      <label class="field"><span>Depth (cm)</span><input type="number" id="it-d" min="1" step="1" value="${cm(it.d)}"></label>
+      <label class="field"><span>${d.hang ? 'Drop (cm)' : 'Height (cm)'}</span><input type="number" id="it-h" min="1" step="1" value="${cm(it.h)}"></label>
+    </div>
+    ${d.hang ? '' : `<label class="field"><span>Height above floor (cm)</span><input type="number" id="it-y" min="0" step="1" value="${cm(it.y || 0)}"></label>`}
+    <label class="field"><span>Angle: <b id="it-rotv">${Math.round(it.rot)}°</b></span><input type="range" id="it-rot" min="0" max="359" step="1" value="${Math.round(it.rot)}"></label>
+    <p class="note">Drag on the floor to move · <b>R</b> rotates 90° · Arrow keys nudge 1 cm · Hold <b>Alt</b> to disable wall snap.</p>
+  </div></details></div>`;
   return h;
 }
 const wire = {
@@ -102,6 +123,7 @@ const wire = {
     const y = $('#it-y', insp); if (y) { const f = live(t => { it.y = Math.max(0, parseFloat(t.value) || 0) / 100; }, false); y.addEventListener('input', f); y.addEventListener('change', f); }
     const r = $('#it-rot', insp), f = live(t => { it.rot = +t.value; $('#it-rotv', insp).textContent = it.rot + '°'; }, false); r.addEventListener('input', f); r.addEventListener('change', f);
     $('#it-r90', insp).onclick = () => { it.rot = (it.rot + 90) % 360; moveItemObj(it); refreshSelection(); commit(); renderInspector(); };
+    $('#it-swap', insp).onclick = () => swapItemCategory(it);
     for (const [k] of d.colors) bindSw(insp, 'itc-' + k, (v, isLive) => { it[k] = v; rebuildItem(it); refreshSelection(); if (!isLive) { commit(); renderInspector(); } });
     for (const p of d.params || []) {
       const el = $('#itp-' + p.k, insp); if (!el) continue;
@@ -138,6 +160,23 @@ const wire = {
     const r = findRoom(s.id);
     const nm = $('#rm-name', insp); nm.addEventListener('change', () => { r.name = nm.value.trim() || r.name; commit(); markDirty(); renderLeft(); });
     nm.addEventListener('input', () => { r.name = nm.value; markDirty(); });
+    $('#rm-furnish', insp)?.addEventListener('click', () => furnishForRoom(r.id));
+    $$('[data-pal]', insp).forEach(b => b.onclick = () => {
+      const list = r.id === 'r_bath' ? ROOM_PALETTES.bath : ROOM_PALETTES.dry;
+      const p = list[+b.dataset.pal]; if (!p) return;
+      r.floor = p.floor; r.wall = p.wall; r.ceil = p.ceil;
+      if (r.id === 'r_bath') {
+        for (const it of state.items) {
+          if (it.type === 'box' && it.x < 2.2 && it.z > 2.2 && it.z < 4.3) it.c1 = p.wall;
+          if (it.type === 'shower') it.c1 = p.floor;
+        }
+        rebuild({ walls: true, items: true });
+      } else {
+        buildWalls(); buildFloors();
+      }
+      commit(); renderInspector(); renderLeft();
+      toast(`Applied “${p.name}” to ${r.name}`);
+    });
     bindSw(insp, 'rf', (v) => { r.floor = v; buildFloors(); commit(); renderInspector(); renderLeft(); });
     bindSw(insp, 'rw', (v, isLive) => { r.wall = v; buildWalls(); if (!isLive) { commit(); renderInspector(); } });
     bindSw(insp, 'rc', (v, isLive) => { r.ceil = v; buildFloors(); if (!isLive) { commit(); renderInspector(); } });
@@ -195,20 +234,41 @@ function openingPanel(w, o) {
   h += `<div class="row"><button class="btn" id="op-wall">Edit the wall</button><button class="btn danger" id="op-del">Remove</button></div></div>`;
   return h;
 }
+const ROOM_PALETTES = {
+  dry: [
+    { name: 'Budget Plan', sub: 'Gerflor oak · warm white', floor: 'gerflor_herring', wall: 'paint_warm', ceil: 'paint_white', dots: ['#C6A378', '#EEE7DA', '#F3F1EA'] },
+    { name: 'Warm Nordic', sub: 'Natural oak · soft beige', floor: 'oak_natural', wall: 'paint_beige', ceil: 'paint_white', dots: ['#D0AC7C', '#CBBDA6', '#F3F1EA'] },
+    { name: 'Cozy Walnut', sub: 'Warm herring · taupe', floor: 'herring_warm', wall: 'paint_taupe', ceil: 'paint_white', dots: ['#85562F', '#806E5D', '#F3F1EA'] },
+    { name: 'Crisp Sage', sub: 'White oak · sage walls', floor: 'oak_white', wall: 'paint_sage', ceil: 'paint_white', dots: ['#E2D4BD', '#A8B49F', '#F3F1EA'] },
+  ],
+  bath: [
+    { name: 'Budget Tile', sub: 'Terra · Dove · oak slats', floor: 'mosaic_terra', wall: 'tile_dove_60', ceil: 'slats_oak', dots: ['#CBBFA9', '#CFCBC2', '#CFAF85'] },
+    { name: 'Original 2019', sub: 'Greige stone · white ceil', floor: 'tile_greige', wall: 'tile_greige', ceil: 'paint_white', dots: ['#C3B6A8', '#C3B6A8', '#F3F1EA'] },
+    { name: 'Dark Spa', sub: 'Dark stone · slats', floor: 'tile_dark', wall: 'microcement', ceil: 'slats_oak', dots: ['#4A4C4E', '#D2CDC4', '#CFAF85'] },
+    { name: 'Light Spa', sub: 'Seamless microcement', floor: 'microcement', wall: 'microcement', ceil: 'paint_white', dots: ['#D2CDC4', '#D2CDC4', '#F3F1EA'] },
+  ],
+};
 function roomPanel(r, s) {
   if (!r) return ''; const f = FACES.find(x => x.room.id === r.id);
+  const pals = r.id === 'r_bath' ? ROOM_PALETTES.bath : ROOM_PALETTES.dry;
   let h = `<div class="ihead"><h3 style="display:flex;flex-direction:column;gap:2px"><input type="text" id="rm-name" value="${esc(r.name)}" aria-label="Room name" style="font:700 15px var(--font-display)"><small>${f ? fmtA(f.face.innerArea) + ' inside walls' : ''}</small></h3><button class="btn icon-only" id="inspClose" aria-label="Close">✕</button></div><div class="pbody">`;
-  if (f) h += dimsSection(f.face.inner, r.ref, r.refNote, r);
-  if (typeof roomCostHtml === 'function') h += roomCostHtml(r);
+  h += `<div class="cta-row"><button class="btn primary" id="rm-furnish">🛋 Furnish room</button><button class="btn" id="rm-walk">👀 Walk inside</button></div>`;
+  h += `<div class="sec"><h4>Quick Nordic styles</h4><div class="palettes">${pals.map((p, i) => `<button class="pal-btn" data-pal="${i}" type="button"><span class="pal-dots">${p.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></button>`).join('')}</div></div>`;
   h += `<div class="sec"><h4>Floor</h4>${swGrid('rf', matKeys('f'), r.floor)}</div>`;
   h += `<div class="sec"><h4>Walls</h4>${swGrid('rw', wallKeys(), r.wall, { custom: true })}</div>`;
+  h += `<div class="sec"><h4>Ceiling</h4>${swGrid('rc', matKeys('c'), r.ceil, { custom: true })}${r.id === 'r_entry' ? `<div class="sec"><h4>Hallway ceiling (Gang til bad)</h4>${swGrid('rhc', matKeys('c'), r.hallCeil || null, { def: true, custom: true })}</div>` : ''}</div>`;
+  if (typeof roomCostHtml === 'function') h += roomCostHtml(r);
+  if (f) h += `<details class="acc"><summary>Dimensions &amp; wall lengths</summary><div class="acc-body">${dimsSection(f.face.inner, r.ref, r.refNote, r)}<button class="btn" id="rm-plan" style="justify-content:center">Measure in floor plan</button></div></details>`;
   const pw = f ? [...new Set(f.face.ws)].filter(w => w && !w.open && (w.openings || []).some(o => o.type === 'window' || o.type === 'balcony')) : [], ip = f ? interiorPoint(f.face.poly) : [0, 0];
   const compass = w => { const m = [(w.a[0] + w.b[0]) / 2 - ip[0], (w.a[1] + w.b[1]) / 2 - ip[1]]; return Math.abs(m[0]) > Math.abs(m[1]) ? (m[0] > 0 ? 'south' : 'north') : (m[1] > 0 ? 'west' : 'east'); };
   const pocketSel = pw.length || r.pocket ? `<label class="field"><span>Curtain pocket</span><select id="rm-pocket">${[['', 'None'], ...pw.map(w => [w.id, 'Along the ' + compass(w) + ' windows'])].map(([k, v]) => `<option value="${k}"${(r.pocket || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : '';
-  h += `<div class="sec"><h4>Ceiling</h4>${swGrid('rc', matKeys('c'), r.ceil, { custom: true })}${r.id === 'r_entry' ? `<div class="sec"><h4>Hallway ceiling (Gang til bad)</h4>${swGrid('rhc', matKeys('c'), r.hallCeil || null, { def: true, custom: true })}</div>` : ''}<label class="field"><span>Lowered ceiling (cm below main ceiling)</span><input type="number" id="rm-drop" min="0" max="80" step="1" value="${cm(r.drop || 0)}"></label>${pocketSel}</div>`;
-  h += `<label class="check"><input type="checkbox" id="rm-skirt"${r.skirt !== false ? ' checked' : ''}> Skirting boards</label>`;
-  h += `<label class="field"><span>Wall panelling (mouldings in the wall colour)</span><select id="rm-panels">${[['', 'None'], ['tall', 'Tall frame panels'], ['dado', 'Dado rail with panels above and below']].map(([k, v]) => `<option value="${k}"${(r.panels || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
-  h += `<div class="row"><button class="btn primary" id="rm-plan">Measure in plan</button><button class="btn" id="rm-walk">Walk here</button><button class="btn" id="rm-allfloor">Use floor everywhere</button><button class="btn" id="rm-clear">Reset wall faces</button></div>`;
+  h += `<details class="acc"><summary>Ceiling height, trim &amp; panelling</summary><div class="acc-body">
+    <label class="field"><span>Lowered ceiling (cm below main ceiling)</span><input type="number" id="rm-drop" min="0" max="80" step="1" value="${cm(r.drop || 0)}"></label>
+    ${pocketSel}
+    <label class="check"><input type="checkbox" id="rm-skirt"${r.skirt !== false ? ' checked' : ''}> Skirting boards</label>
+    <label class="field"><span>Wall panelling</span><select id="rm-panels">${[['', 'None'], ['tall', 'Tall frame panels'], ['dado', 'Dado rail with panels above and below']].map(([k, v]) => `<option value="${k}"${(r.panels || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+    <div class="row"><button class="btn" id="rm-allfloor">Use floor everywhere</button><button class="btn" id="rm-clear">Reset wall faces</button></div>
+  </div></details>`;
   const ph = photosOk ? PHOTOS.map((p, i) => [p, i]).filter(([p]) => p[1] === r.name) : [];
   const rr = RENDERS.map((p, i) => [p, i]).filter(([p]) => p[1] === r.name);
   if (rr.length) h += `<div class="sec"><h4>Renovated</h4><div class="photos renders">${rr.map(([p, i]) => `<button data-render="${i}" aria-label="${esc(p[2])}"><img src="${RENDER_BASE}${p[0]}.webp" alt="${esc(p[2])}" loading="lazy"></button>`).join('')}</div></div>`;
@@ -242,50 +302,218 @@ function roofPanel() {
 // ---------- hint bar ----------
 function renderHint() {
   const h = $('#hint'); let txt = '', extra = '';
-  if (placing) txt = `Placing ${CAT[placing.type].name}`;
-  else if (view.tool === 'wall') { txt = 'Drawing walls'; extra = '<button class="btn" id="hintDone">Done</button>'; }
-  else if (view.tool === 'measure') { txt = 'Measuring'; if (measures.length) extra = '<button class="btn" id="hintClear">Clear</button>'; }
-  else if (view.mode === 'walk') { extra = `<select id="hintRoom" aria-label="Go to room"><option value="">Go to room…</option>${FACES.filter(f => f.room.id).map(f => `<option value="${f.room.id}">${esc(f.room.name)}</option>`).join('')}</select>`; }
-  else if (view.mode === 'plan') {
+  const sel = view.sel;
+  if (placing) {
+    const pd = CAT[placing.type];
+    txt = `Placing <b>${esc(pd.name)}</b>`;
+    extra = '<button class="btn primary" id="hintRot">↻ 90° (R)</button><button class="btn" id="hintCancel">Cancel</button>';
+  } else if (view.tool === 'wall') {
+    txt = 'Click floor to draw walls · Double-click to finish';
+    extra = '<button class="btn primary" id="hintDone">Done</button>';
+  } else if (view.tool === 'measure') {
+    txt = 'Click two points to measure';
+    if (measures.length) extra = '<button class="btn" id="hintClear">Clear</button>';
+    extra += '<button class="btn primary" id="hintDone">Done</button>';
+  } else if (view.mode === 'walk') {
+    txt = '<span class="only-wide">Click floor to walk · Drag to look</span>';
+    extra = `<select id="hintRoom" aria-label="Go to room"><option value="">Go to room…</option>${FACES.filter(f => f.room.id).map(f => `<option value="${f.room.id}">${esc(f.room.name)}</option>`).join('')}</select>`;
+  } else if (view.mode === 'plan') {
     extra = `<label class="check" style="font-size:12px"><input type="checkbox" id="hintClearances"${view.clearances ? ' checked' : ''}> Door swings &amp; clashes</label>`;
     if (UNDER.ok) extra += `<label class="check" style="font-size:12px"><input type="checkbox" id="hintUnder"${view.underlay ? ' checked' : ''}> Original plan</label>`;
+  } else if (sel?.kind === 'item') {
+    const it = findItem(sel.id), d = it && CAT[it.type];
+    if (d) {
+      txt = `<b>${esc(d.name)}</b>`;
+      extra = '<button class="btn" id="hintItRot">↻ 90°</button><button class="btn" id="hintItSwap">Swap</button><button class="btn danger" id="hintItDel">Remove</button>';
+    }
+  } else if (sel?.kind === 'room') {
+    const r = findRoom(sel.id);
+    if (r) {
+      txt = `<b>${esc(r.name)}</b>`;
+      extra = '<button class="btn primary" id="hintRmFurn">🛋 Furnish</button><button class="btn" id="hintRmWalk">👀 Walk</button><button class="btn" id="hintRmPlan">Plan</button>';
+    }
+  } else {
+    txt = 'Click a room or item to edit';
+    extra = '<button class="btn primary" id="hintAddFurn">🛋 Add furniture</button>';
   }
   h.innerHTML = txt || extra ? `${txt ? `<span class="txt">${txt}</span>` : ''}${extra}` : '';
+  $('#hintRot')?.addEventListener('click', () => { if (typeof rotateGhost90 === 'function') rotateGhost90(); });
+  $('#hintCancel')?.addEventListener('click', cancelTools);
   $('#hintDone')?.addEventListener('click', () => setTool('select'));
   $('#hintClearances')?.addEventListener('change', e => { view.clearances = e.target.checked; buildPlanGuides(); markDirty(); });
   $('#hintClear')?.addEventListener('click', () => { measures.length = 0; drawToolPreview(); renderHint(); });
   $('#hintRoom')?.addEventListener('change', e => { if (e.target.value) goToRoom(e.target.value); e.target.value = ''; e.target.blur(); canvas.focus({ preventScroll: true }); });
   $('#hintUnder')?.addEventListener('change', e => { view.underlay = e.target.checked; FLOORT.clear(); updateSky(); rebuild({ all: true }); updateUnderlay(); });
+  $('#hintItRot')?.addEventListener('click', () => { const it = sel?.kind === 'item' && findItem(sel.id); if (!it) return; it.rot = (it.rot + 90) % 360; moveItemObj(it); refreshSelection(); commit(); renderInspector(); });
+  $('#hintItSwap')?.addEventListener('click', () => { const it = sel?.kind === 'item' && findItem(sel.id); if (it) swapItemCategory(it); });
+  $('#hintItDup')?.addEventListener('click', () => { const it = sel?.kind === 'item' && findItem(sel.id); if (it) duplicateItem(it); });
+  $('#hintItDel')?.addEventListener('click', deleteSelection);
+  $('#hintRmFurn')?.addEventListener('click', () => { if (sel?.kind === 'room') furnishForRoom(sel.id); });
+  $('#hintRmWalk')?.addEventListener('click', () => { if (sel?.kind === 'room') goToRoom(sel.id); });
+  $('#hintRmPlan')?.addEventListener('click', () => { if (sel?.kind === 'room') { setView('plan'); frameRoom(sel.id); } });
+  $('#hintAddFurn')?.addEventListener('click', () => { openTab('furnish'); if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open'); });
 }
 
 // ---------- left panel ----------
-let curTab = 'rooms', furnCat = 'All', furnQ = '';
+let curTab = 'rooms', furnCat = 'All', furnSub = 'All', furnBrand = 'All', furnQ = '', furnContext = '';
 try { curTab = localStorage.getItem('msv11c.tab') || 'rooms'; } catch { }
+function openTab(tab) {
+  curTab = tab;
+  try { localStorage.setItem('msv11c.tab', curTab); } catch { }
+  renderLeft();
+}
+const SUB_ORDER = [
+  'Sofas', 'Armchairs', 'TV & media', 'Bookshelves', 'Coffee & side tables',
+  'Dining tables', 'Chairs & benches', 'Sideboards & vitrines',
+  'Rugs & textiles', 'Lighting', 'Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office',
+  'Cabinets & islands', 'Wall cabinets', 'Appliances', 'Backsplash',
+  'Vanity & storage', 'Shower & tub', 'Seating', 'Tables & grill',
+  'Wall & mirrors', 'Hallway', 'Fixtures', 'Architectural',
+];
+const ROOM_SUB_ORDER = {
+  Dining: ['Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Lighting', 'Rugs & textiles', 'Bookshelves', 'Wall & mirrors', 'Fixtures'],
+  Bedroom: ['Beds', 'Wardrobes', 'Dressers & nightstands', 'Desks & office', 'Bookshelves', 'Sofas', 'Rugs & textiles', 'Lighting', 'Wall & mirrors', 'Fixtures'],
+  Decor: ['Hallway', 'Lighting', 'Wall & mirrors', 'Chairs & benches', 'Wardrobes'],
+};
+function subOrderFor(cat) { return ROOM_SUB_ORDER[cat] || SUB_ORDER; }
+const STD_META = {
+  sofa: ['Sofas'], sofa2: ['Sofas'], sofa_l: ['Sofas'],
+  armchair: ['Armchairs'], footstool: ['Armchairs'], pouf: ['Armchairs'],
+  coffee: ['Coffee & side tables'], coffee_round: ['Coffee & side tables'], coffee_block: ['Coffee & side tables'], side_drum: ['Coffee & side tables'],
+  tvbench: ['TV & media'], tv: ['TV & media'],
+  bookshelf: ['Bookshelves', ['Living', 'Bedroom']], display: ['Bookshelves', ['Living', 'Dining']],
+  sideboard: ['Sideboards & vitrines', ['Dining', 'Living']], sideboard_fluted: ['Sideboards & vitrines', ['Dining', 'Living']],
+  rug: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], rug_round: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']], curtain: ['Rugs & textiles', ['Living', 'Dining', 'Bedroom']],
+  floorlamp: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']], sconce: ['Lighting', ['Living', 'Dining', 'Bedroom', 'Decor']],
+  pendant: ['Lighting', ['Dining', 'Living', 'Decor']], petal: ['Lighting', ['Dining', 'Living', 'Decor']], track: ['Lighting', ['Dining', 'Kitchen', 'Decor']],
+  tablelamp: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], lamp_ceramic: ['Lighting', ['Decor', 'Living', 'Dining', 'Bedroom']], spots: ['Lighting', ['Decor', 'Kitchen', 'Dining', 'Bath']],
+  radiator: ['Fixtures', ['Living', 'Dining', 'Bedroom']],
+  dining: ['Dining tables'], dining_round: ['Dining tables'],
+  chair: ['Chairs & benches'], chair_uph: ['Chairs & benches'], stool: ['Chairs & benches', ['Dining', 'Kitchen']], bench: ['Chairs & benches', ['Dining', 'Decor']],
+  bed_double: ['Beds'], bed_single: ['Beds'],
+  wardrobe: ['Wardrobes', ['Bedroom', 'Decor']], closet: ['Wardrobes', ['Bedroom', 'Decor']],
+  dresser: ['Dressers & nightstands'], nightstand: ['Dressers & nightstands'],
+  desk: ['Desks & office'], office_chair: ['Desks & office'],
+  base: ['Cabinets & islands'], sink: ['Cabinets & islands'], counter_open: ['Cabinets & islands'], island: ['Cabinets & islands'], tall_cab: ['Cabinets & islands'],
+  upper: ['Wall cabinets'], upper_open: ['Wall cabinets'], spice: ['Wall cabinets'],
+  oven: ['Appliances'], dishwasher: ['Appliances'], fridge: ['Appliances'], hood: ['Appliances'],
+  backsplash: ['Backsplash'],
+  vanity: ['Vanity & storage'], tall_bath: ['Vanity & storage'], mirror_led: ['Vanity & storage'],
+  shower: ['Shower & tub'], bathtub: ['Shower & tub'],
+  toilet: ['Fixtures'], washer: ['Fixtures'], towel: ['Fixtures'],
+  lounger: ['Seating'], grill: ['Tables & grill'], side_table: ['Tables & grill'],
+  art: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom']], shelf: ['Wall & mirrors', ['Decor', 'Living', 'Dining', 'Bedroom']], mirror: ['Wall & mirrors', ['Decor', 'Bedroom', 'Living']],
+  box: ['Architectural'], column: ['Architectural'],
+};
+const itemSub = d => d.sub || STD_META[d.type]?.[0] || d.cat;
+const itemRooms = d => d.rooms || STD_META[d.type]?.[1] || [d.cat];
+const shortItemName = d => d.brand && d.name.startsWith(d.brand + ' ') ? d.name.slice(d.brand.length + 1) : d.name;
+
+const ROOM_TO_CAT = { r_living: 'Living', r_dining: 'Dining', r_kitchen: 'Kitchen', r_bed1: 'Bedroom', r_bed2: 'Bedroom', r_bath: 'Bath', r_entry: 'Decor', balcony: 'Outdoor' };
+function furnishForRoom(roomId) {
+  const r = roomId === 'balcony' ? { name: 'Balkong' } : findRoom(roomId);
+  furnCat = ROOM_TO_CAT[roomId] || 'All';
+  furnSub = 'All';
+  furnBrand = 'All';
+  furnQ = '';
+  furnContext = r ? `Showing ${furnCat} pieces for ${r.name}` : '';
+  openTab('furnish');
+  if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open');
+}
+function swapItemCategory(it) {
+  const d = CAT[it.type]; if (!d) return;
+  furnCat = d.cat; furnSub = itemSub(d); furnBrand = 'All'; furnQ = '';
+  furnContext = `Swap ${shortItemName(d)} (${furnSub})`;
+  openTab('furnish');
+  if (matchMedia('(max-width:860px)').matches) $('#left').classList.add('open');
+  toast(`Browsing ${furnSub} — click a piece to place, then remove the old one`);
+}
 function renderLeft() {
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === curTab));
   const el = $('#leftBody'); el.innerHTML = ({ rooms: roomsTab, furnish: furnishTab, build: buildTab, listing: listingTab }[curTab])();
   ({ rooms: wireRooms, furnish: wireFurnish, build: wireBuild, listing: wireListing }[curTab])(el);
 }
 function renderLeftLight() { if (curTab === 'rooms') renderLeft(); }
-$$('.tabs button').forEach(b => b.onclick = () => { curTab = b.dataset.tab; try { localStorage.setItem('msv11c.tab', curTab); } catch { } renderLeft(); });
+$$('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 function roomsTab() {
   const fs = FACES.filter(f => f.room.id);
-  return `<div class="sec"><h4>Rooms</h4><div class="list">${fs.map(f => `<button class="li${view.sel?.kind === 'room' && view.sel.id === f.room.id ? ' on' : ''}" data-room="${f.room.id}"><span class="chip" style="${swatchCss(f.room.floor)}"></span><span class="nm">${esc(f.room.name)}</span><span class="val">${fmtA(f.face.innerArea)}</span></button>`).join('')}
-    <button class="li${view.sel?.kind === 'balcony' ? ' on' : ''}" data-balc="1"><span class="chip" style="${swatchCss(state.settings.balconyFloor)}"></span><span class="nm">Balkong</span><span class="val">7.9 m²</span></button></div></div>`;
+  return `<p class="room-intro">Click any room to change floors, paint or try a 1-click palette. Double-click to walk inside.</p>
+    <div class="sec"><h4>Rooms</h4><div class="list">${fs.map(f => `<button class="li${view.sel?.kind === 'room' && view.sel.id === f.room.id ? ' on' : ''}" data-room="${f.room.id}"><span class="chip" style="${swatchCss(f.room.floor)}"></span><span class="nm">${esc(f.room.name)}</span><span class="val">${fmtA(f.face.innerArea)}</span></button>`).join('')}
+    <button class="li${view.sel?.kind === 'balcony' ? ' on' : ''}" data-balc="1"><span class="chip" style="${swatchCss(state.settings.balconyFloor)}"></span><span class="nm">Balkong</span><span class="val">7.9 m²</span></button></div></div>
+    <button class="btn primary" id="roomsToFurnish" style="justify-content:center;padding:8px 10px">🛋 Browse IKEA &amp; JYSK furniture →</button>`;
 }
 function wireRooms(el) {
   $$('[data-room]', el).forEach(b => { b.onclick = () => { select({ kind: 'room', id: b.dataset.room }); frameRoom(b.dataset.room); }; b.ondblclick = () => goToRoom(b.dataset.room); });
   $('[data-balc]', el).onclick = () => { select({ kind: 'balcony' }); frameRoom('balcony'); };
+  $('#roomsToFurnish', el)?.addEventListener('click', () => openTab('furnish'));
 }
 function furnishTab() {
-  const q = furnQ.toLowerCase(), list = Object.values(CAT).filter(d => (furnCat === 'All' || d.cat === furnCat) && (!q || d.name.toLowerCase().includes(q)));
-  return `<input type="search" id="furnQ" placeholder="Search furniture" value="${esc(furnQ)}" aria-label="Search furniture">
-    <div class="chips">${['All', ...CATS].map(c => `<button data-cat="${c}" class="${c === furnCat ? 'on' : ''}">${c}</button>`).join('')}</div>
-    <div class="cards">${list.map(d => `<button class="card" data-type="${d.type}"><img alt="" data-thumb="${d.type}" ${THUMBS.has(d.type) ? `src="${THUMBS.get(d.type)}"` : ''}><b>${esc(d.name)}</b><small>${cm(d.w)} × ${cm(d.d)} cm</small></button>`).join('') || '<p class="note">Nothing matches.</p>'}</div>`;
+  const allItems = Object.values(CAT), q = furnQ.trim().toLowerCase();
+  const qNorm = q
+    .replace(/sjeselong/g, 'chaise').replace(/spisebord/g, 'dining table').replace(/sofabord/g, 'coffee table')
+    .replace(/kommode/g, 'drawer').replace(/lenestol/g, 'chair').replace(/skjenk/g, 'sideboard')
+    .replace(/garderobe/g, 'wardrobe').replace(/bokhylle/g, 'bookcase').replace(/hylle/g, 'shelf')
+    .replace(/tv[- ]?benk|mediabenk/g, 'tv bench').replace(/vitrineskap/g, 'vitrine')
+    .replace(/spisestol/g, 'dining chair').replace(/benk/g, 'bench').replace(/taklampe|lampe/g, 'lamp')
+    .replace(/teppe/g, 'rug').replace(/seng/g, 'bed').replace(/skrivebord/g, 'desk');
+  const brandMatch = d => furnBrand === 'All' || (furnBrand === 'Standard' ? !d.brand : d.brand === furnBrand);
+  const roomMatch = d => furnCat === 'All' || itemRooms(d).includes(furnCat);
+  const qMatch = d => {
+    if (!q) return true;
+    const hay = `${d.name} ${d.brand || ''} ${d.cat} ${itemSub(d)} ${itemRooms(d).join(' ')}`.toLowerCase();
+    return hay.includes(q) || hay.includes(qNorm);
+  };
+  const jyskN = allItems.filter(d => d.brand === 'JYSK').length, ikeaN = allItems.filter(d => d.brand === 'IKEA').length;
+  const inRoomBrand = allItems.filter(d => brandMatch(d) && roomMatch(d) && qMatch(d));
+  const subCounts = new Map();
+  for (const d of inRoomBrand) { const s = itemSub(d); subCounts.set(s, (subCounts.get(s) || 0) + 1); }
+  const ord = subOrderFor(furnCat);
+  const availSubs = [...subCounts.keys()].sort((a, b) => {
+    const ia = ord.indexOf(a), ib = ord.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+  if (furnSub !== 'All' && !subCounts.has(furnSub)) furnSub = 'All';
+  const sortItems = arr => [...arr].sort((a, b) => (b.brand ? 1 : 0) - (a.brand ? 1 : 0));
+  const list = sortItems(inRoomBrand.filter(d => furnSub === 'All' || itemSub(d) === furnSub));
+  const brandChips = [['All', 'All brands'], ['JYSK', `JYSK (${jyskN})`], ['IKEA', `IKEA (${ikeaN})`], ['Standard', 'Standard']];
+  const dimsText = d => d.chaise && d.cl ? `${cm(d.w)} × ${cm(d.d)}/${cm(d.cl)} cm` : `${cm(d.w)} × ${cm(d.d)} cm`;
+  const cardHtml = d => `<button class="card" data-type="${d.type}" title="${esc(d.name)}"><span class="card-thumb"><img alt="" data-thumb="${d.type}" ${THUMBS.has(d.type) ? `src="${THUMBS.get(d.type)}"` : ''}>${d.brand ? `<span class="brand-tag ${d.brand.toLowerCase()}">${d.brand}</span>` : ''}</span><b>${esc(shortItemName(d))}</b><small>${dimsText(d)}</small></button>`;
+  const tipHtml = furnContext
+    ? `<div class="furn-tip"><span><b>${esc(furnContext)}</b></span><button class="btn" id="furnClearCtx" style="padding:2px 7px;font-size:11px">Reset</button></div>`
+    : `<div class="furn-tip"><span><b>Click a piece</b>, then click the floor to place. Press <b>R</b> to rotate.</span></div>`;
+
+  let bodyHtml = '';
+  if (!list.length) {
+    bodyHtml = '<p class="note">Nothing matches — try clearing a filter.</p>';
+  } else if (furnSub === 'All' && !q && availSubs.length > 1) {
+    bodyHtml = availSubs.map(sub => {
+      const grp = sortItems(inRoomBrand.filter(d => itemSub(d) === sub));
+      return `<div class="cat-group"><div class="cat-gh"><h4>${esc(sub)}</h4><button class="cat-more" data-sub="${esc(sub)}" type="button">${grp.length} ${grp.length === 1 ? 'item' : 'items'} ▸</button></div><div class="cards">${grp.map(cardHtml).join('')}</div></div>`;
+    }).join('');
+  } else {
+    bodyHtml = `<div class="cards">${list.map(cardHtml).join('')}</div>`;
+  }
+
+  const TOP_ALL_SUBS = ['Sofas', 'TV & media', 'Bookshelves', 'Dining tables', 'Chairs & benches', 'Sideboards & vitrines', 'Coffee & side tables', 'Beds'];
+  const shownSubs = furnCat === 'All'
+    ? availSubs.filter(s => TOP_ALL_SUBS.includes(s) || s === furnSub)
+    : availSubs;
+
+  return `${tipHtml}
+    <div class="furn-filters">
+      <input type="search" id="furnQ" placeholder="Search sofa, bokhylle, TV bench, dining, JYSK, IKEA…" value="${esc(furnQ)}" aria-label="Search furniture">
+      <div class="furn-row"><div class="fsec-lbl">Room</div><div class="chips" role="group" aria-label="Room">${['All', ...CATS].map(c => `<button data-cat="${c}" class="${c === furnCat ? 'on' : ''}">${c}</button>`).join('')}</div></div>
+      ${shownSubs.length > 1 ? `<div class="furn-row"><div class="fsec-lbl">Type</div><div class="chips subchips" role="group" aria-label="Furniture type"><button data-sub="All" class="${furnSub === 'All' ? 'on' : ''}">All<span class="cnt">${inRoomBrand.length}</span></button>${shownSubs.map(s => `<button data-sub="${esc(s)}" class="${s === furnSub ? 'on' : ''}">${esc(s)}<span class="cnt">${subCounts.get(s)}</span></button>`).join('')}</div></div>` : ''}
+      <div class="furn-row"><div class="fsec-lbl">Brand</div><div class="chips" role="group" aria-label="Brand">${brandChips.map(([k, l]) => `<button data-brand="${k}" class="${k === furnBrand ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    </div>
+    ${bodyHtml}`;
 }
 function wireFurnish(el) {
   const q = $('#furnQ', el); q.addEventListener('input', () => { furnQ = q.value; const pos = q.selectionStart; renderLeft(); const n = $('#furnQ'); n.focus(); n.setSelectionRange(pos, pos); });
-  $$('[data-cat]', el).forEach(b => b.onclick = () => { furnCat = b.dataset.cat; renderLeft(); });
+  $('#furnClearCtx', el)?.addEventListener('click', () => { furnContext = ''; furnCat = 'All'; furnSub = 'All'; furnBrand = 'All'; furnQ = ''; renderLeft(); });
+  $$('[data-brand]', el).forEach(b => b.onclick = () => { furnBrand = b.dataset.brand; renderLeft(); });
+  $$('[data-cat]', el).forEach(b => b.onclick = () => { furnCat = b.dataset.cat; furnSub = 'All'; furnContext = ''; renderLeft(); });
+  $$('[data-sub]', el).forEach(b => b.onclick = () => { furnSub = b.dataset.sub; renderLeft(); });
   $$('[data-type]', el).forEach(b => b.onclick = () => startPlacing(b.dataset.type));
   const imgs = $$('img[data-thumb]:not([src])', el); let i = 0;
   const step = () => { if (i >= imgs.length) return; const im = imgs[i++]; if (im.isConnected) im.src = thumbFor(im.dataset.thumb); setTimeout(step, 0); }; step();
@@ -304,28 +532,33 @@ function thumbFor(type) {
 }
 function buildTab() {
   const S = state.settings, hh = Math.floor(S.hour), mm = Math.round((S.hour - hh) * 60);
-  return `<div class="sec"><h4>Ceiling and roof</h4>
+  return `<details class="acc" open><summary>Daylight &amp; lamps</summary><div class="acc-body">
+    <label class="field"><span>Time of day: <b id="b-hrv">${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b></span><input type="range" id="b-hr" min="5" max="22" step="0.25" value="${S.hour}"></label>
+    <label class="field"><span>Season</span><select id="b-season">${[['winter', 'Winter (Dec)'], ['spring', 'Spring (Mar)'], ['summer', 'Summer (Jun)'], ['autumn', 'Autumn (Sep)']].map(([k, v]) => `<option value="${k}"${k === S.season ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label class="check"><input type="checkbox" id="b-lamps"${S.lamps ? ' checked' : ''}> Lamps on</label>
+  </div></details>
+  <details class="acc" open><summary>Ceiling, roof &amp; trim</summary><div class="acc-body">
     <div class="seg" role="group"><button id="b-flat" class="${S.ceilMode === 'flat' ? 'on' : ''}">Flat ceiling</button><button id="b-vault" class="${S.ceilMode === 'vaulted' ? 'on' : ''}">Open to roof</button></div>
     <label class="field"><span>${S.ceilMode === 'vaulted' ? 'Height at low side' : 'Ceiling height'}: <b id="b-chv">${S.ceilH.toFixed(2)} m</b></span><input type="range" id="b-ch" min="2.0" max="3.4" step="0.01" value="${S.ceilH}"></label>
     <div class="cal-note"><span>Synced with Kostnader budget</span><span class="cal-pill">${Math.abs(S.ceilH - 2.4) > 0.005 ? 'Calibrated' : 'Assumed 2.40 m'}</span></div>
     ${S.ceilMode === 'vaulted' ? `<label class="field"><span>Height at high side: <b id="b-hhv">${S.ceilHigh.toFixed(2)} m</b></span><input type="range" id="b-hh" min="2.5" max="4.5" step="0.01" value="${S.ceilHigh}"></label>` : ''}
     <label class="field"><span>Roof slopes down toward</span><select id="b-low"><option value="east"${S.lowSide === 'east' ? ' selected' : ''}>East (balcony side)</option><option value="west"${S.lowSide === 'west' ? ' selected' : ''}>West (living room side)</option></select></label>
-    <label class="check"><input type="checkbox" id="b-roof"${S.showRoof ? ' checked' : ''}> Show the roof from outside</label>
+    <label class="check"><input type="checkbox" id="b-roof"${S.showRoof ? ' checked' : ''}> Show roof from outside</label>
     <label class="check"><input type="checkbox" id="b-corn"${S.cornice ? ' checked' : ''}> Ceiling mouldings</label>
-    <label class="field"><span>Moulding style</span><select id="b-trim"><option value="simple"${S.trim !== 'classic' ? ' selected' : ''}>Simple: low skirting, small cove (as listed)</option><option value="classic"${S.trim === 'classic' ? ' selected' : ''}>Classic: 12 cm skirting, crown moulding</option></select></label></div>
-    <div class="sec"><h4>Walls</h4><div class="row"><button class="btn" id="b-draw">Draw a new wall</button><label class="field" style="flex:1"><span>New wall thickness</span><select id="b-wt">${[0.07, 0.1, 0.15, 0.2].map(v => `<option value="${v}"${v === S.wallT ? ' selected' : ''}>${cm(v)} cm</option>`).join('')}</select></label></div>
-    <h4>Skirting boards</h4><div class="sw-grid" data-sw="b-sk">${['#EEEDE8', '#FFFFFF', '#C4864A', '#D0AC7C', '#5D4231', '#2B2B2B'].map(c => `<button class="sw${c === S.skirting ? ' on' : ''}" data-key="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="b-sk-custom" value="${S.skirting}" aria-label="Custom colour"></div>
-    <h4>Outside cladding</h4>${swGrid('b-ext', matKeys('x'), S.extFinish)}</div>
-    <div class="sec"><h4>Daylight</h4>
-    <label class="field"><span>Time of day: <b id="b-hrv">${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b></span><input type="range" id="b-hr" min="5" max="22" step="0.25" value="${S.hour}"></label>
-    <label class="field"><span>Season</span><select id="b-season">${[['winter', 'Winter (Dec)'], ['spring', 'Spring (Mar)'], ['summer', 'Summer (Jun)'], ['autumn', 'Autumn (Sep)']].map(([k, v]) => `<option value="${k}"${k === S.season ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-    <label class="check"><input type="checkbox" id="b-lamps"${S.lamps ? ' checked' : ''}> Lamps on</label></div>
-    <div class="sec"><h4>View</h4>
-    <label class="check"><input type="checkbox" id="b-hq"${QUALITY.high ? ' checked' : ''}> High-quality rendering (soft shadows in corners and under furniture)</label>
-    <label class="check"><input type="checkbox" id="b-labels"${S.labels ? ' checked' : ''}> Room names and areas</label>
-    <label class="check"><input type="checkbox" id="b-ctx"${S.context ? ' checked' : ''}> Building and surroundings</label>
-    <label class="field"><span>Snap to grid</span><select id="b-snap">${[[0, 'Off'], [0.01, '1 cm'], [0.05, '5 cm'], [0.1, '10 cm']].map(([v, l]) => `<option value="${v}"${v === S.snap ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <div class="sec"><h4>Start over</h4><button class="btn danger" id="b-reset">Reset this design to the listing</button></div>`;
+    <label class="field"><span>Moulding style</span><select id="b-trim"><option value="simple"${S.trim !== 'classic' ? ' selected' : ''}>Simple (as listed)</option><option value="classic"${S.trim === 'classic' ? ' selected' : ''}>Classic (12 cm skirting &amp; crown)</option></select></label>
+  </div></details>
+  <details class="acc"><summary>Walls &amp; exterior</summary><div class="acc-body">
+    <div class="row"><button class="btn" id="b-draw">Draw a new wall</button><label class="field" style="flex:1"><span>Thickness</span><select id="b-wt">${[0.07, 0.1, 0.15, 0.2].map(v => `<option value="${v}"${v === S.wallT ? ' selected' : ''}>${cm(v)} cm</option>`).join('')}</select></label></div>
+    <div class="sec"><h4>Skirting boards</h4><div class="sw-grid" data-sw="b-sk">${['#EEEDE8', '#FFFFFF', '#C4864A', '#D0AC7C', '#5D4231', '#2B2B2B'].map(c => `<button class="sw${c === S.skirting ? ' on' : ''}" data-key="${c}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="b-sk-custom" value="${S.skirting}" aria-label="Custom colour"></div></div>
+    <div class="sec"><h4>Outside cladding</h4>${swGrid('b-ext', matKeys('x'), S.extFinish)}</div>
+  </div></details>
+  <details class="acc"><summary>Display, snapping &amp; reset</summary><div class="acc-body">
+    <label class="check"><input type="checkbox" id="b-hq"${QUALITY.high ? ' checked' : ''}> High-quality soft shadows (AO)</label>
+    <label class="check"><input type="checkbox" id="b-labels"${S.labels ? ' checked' : ''}> Room names &amp; areas</label>
+    <label class="check"><input type="checkbox" id="b-ctx"${S.context ? ' checked' : ''}> Building &amp; surroundings</label>
+    <label class="field"><span>Snap to grid</span><select id="b-snap">${[[0, 'Off'], [0.01, '1 cm'], [0.05, '5 cm'], [0.1, '10 cm']].map(([v, l]) => `<option value="${v}"${v === S.snap ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <button class="btn danger" id="b-reset">Reset this design to the listing</button>
+  </div></details>`;
 }
 function wireBuild(el) {
   const S = state.settings, all = () => { rebuild({ all: true }); };
@@ -391,6 +624,7 @@ const store = { db: null, uid: null, designs: [], active: null, status: 'This br
 function readIndex() { try { return JSON.parse(LS.get(PFX + 'index') || '[]'); } catch { return []; } }
 function writeIndex() { LS.set(PFX + 'index', JSON.stringify(store.designs)); LS.set(PFX + 'active', store.active); }
 function activeDesign() { return store.designs.find(d => d.id === store.active); }
+function syncDesignLabel() { const el = $('#activeDesignLabel'); if (el) el.textContent = activeDesign()?.name || 'Designs'; }
 function normalize(s) {
   if (!s || !Array.isArray(s.walls) || !Array.isArray(s.items) || !Array.isArray(s.rooms)) return null;
   s.settings = { ...SETTINGS, ...(s.settings || {}) }; s.items = s.items.filter(i => CAT[i.type]);
@@ -470,14 +704,14 @@ async function cloudInit() {
     if (savedSeeds.includes(store.active)) switchDesign(store.active, true);
     else if (!history.length && newest && newest.id !== store.active && cloud.some(c => c.id === newest.id) && vOf(newest.id) >= STATE_VERSION) switchDesign(newest.id, true);
     for (const d of store.designs) if (!cloud.some(c => c.id === d.id)) { const j = d.id === store.active ? JSON.stringify(state) : LS.get(PFX + 'd.' + d.id); if (j) cloudWrite(d, j); }
-    writeIndex(); setStatus('Saved to your Claude account'); renderDesigns();
+    writeIndex(); setStatus('Saved to your Claude account'); syncDesignLabel(); renderDesigns();
   } catch { }
 }
 function switchDesign(id, quiet) {
   let s = null; try { s = normalize(JSON.parse(LS.get(PFX + 'd.' + id))); } catch { }
   if (!s) { toast('That design could not be opened'); return; }
   store.active = id; writeIndex(); state = s; history = []; future = []; lastSnap = JSON.stringify(state); view.sel = null;
-  LAMPS_ON.v = !!state.settings.lamps; afterReplace(); if (typeof compareOnSwitch === 'function') compareOnSwitch(); if (!quiet) toast('Opened “' + activeDesign().name + '”');
+  LAMPS_ON.v = !!state.settings.lamps; syncDesignLabel(); afterReplace(); if (typeof compareOnSwitch === 'function') compareOnSwitch(); if (!quiet) toast('Opened “' + activeDesign().name + '”');
 }
 function newDesign(name, s) {
   saveNow(); const d = { id: uid('d'), name, updatedAt: Date.now() }; store.designs.push(d);
@@ -502,7 +736,7 @@ function renderDesigns() {
   $('#dClose').onclick = () => { menu.hidden = true; };
   $$('[data-open]', menu).forEach(b => b.onclick = () => { if (b.dataset.open !== store.active) { saveNow(); switchDesign(b.dataset.open); } renderDesigns(); });
   $$('[data-del]', menu).forEach(b => confirmBtn(b, '✕', () => deleteDesign(b.dataset.del)));
-  $('#dName').onchange = e => { const d = activeDesign(); if (d) { d.name = e.target.value.trim() || d.name; saveNow(); renderDesigns(); } };
+  $('#dName').onchange = e => { const d = activeDesign(); if (d) { d.name = e.target.value.trim() || d.name; syncDesignLabel(); saveNow(); renderDesigns(); } };
   $('#dDup').onclick = () => newDesign((activeDesign()?.name || 'Design') + ' copy', JSON.parse(JSON.stringify(state)));
   $('#dNew').onclick = () => { const s = defaultState(); newDesign('Idea ' + (store.designs.length + 1), s); };
   $('#dBudget').onclick = () => newDesign('Budsjett ' + (store.designs.length + 1), budgetState());
@@ -559,7 +793,7 @@ if (/[?&]record\b/.test(location.search) || SHOTS) { // headless video export (f
     try { await filmPlay(); for (const t of SHOTS.split(',')) await filmShot(+t, 'shot-' + t + '.jpg', /[?&]overlay\b/.test(location.search) ? 0.5 : 0); await fetch('/__film/shots-done.txt', { method: 'POST', body: 'ok' }); } catch (e) { say('fail ' + e.stack); }
   }, 4000);
 }
-makeControls(); renderLeft(); renderHint(); updateUndo();
+makeControls(); syncDesignLabel(); renderLeft(); renderHint(); updateUndo();
 // build the scene after the loading note has painted (wood, fabric and tile textures are generated on first use)
 setTimeout(() => { updateSun(); rebuild({ all: true }); onResize(); renderLeft(); saveNow(); requestAnimationFrame(frame); }, 60);
 { const p = new Image(); p.onload = () => { photosOk = true; if (curTab === 'listing') renderLeft(); }; p.src = PHOTO_BASE + '01.jpg'; }
