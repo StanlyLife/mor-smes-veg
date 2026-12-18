@@ -385,6 +385,7 @@ table.data tr.sum td{font-weight:600}
       <button class="btn ilbl" id="compareBtn" aria-pressed="false" aria-label="Compare" title="Compare before and after side-by-side (B)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20"/></svg><span class="blbl">Compare</span></button>
       <button class="btn ilbl" id="viewsBtn" aria-haspopup="true" aria-label="Views" title="Jump to curated room camera views"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span class="blbl">Views</span></button>
       <a class="btn ilbl" id="costsLink" href="./kostnader.html" aria-label="Oppussingskostnader" title="Room-by-room renovation budget"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 10h1M12 10h1M16 10h.01M8 14h1M12 14h1M16 14h.01M8 18h1M12 18h1M16 18h.01"/></svg><span class="blbl">Kostnader</span></a>
+      <a class="btn ilbl" id="guideLink" href="./byggeguide.html" aria-label="Byggeguide for valnøttvegg" title="Komplett bygge- og kjøpsguide + målsatte tegninger (Forslag 3)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg><span class="blbl">Byggeguide</span></a>
       <button class="btn ilbl" id="toolsBtn" aria-haspopup="true" aria-expanded="false" aria-label="Tools and display" title="Walls, measure, shadows, photos, film & theme"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2"/></svg><span class="blbl">Tools</span><span class="tools-dot" id="toolsDot" hidden></span></button>
       <button class="btn icon-only" id="helpBtn" aria-label="Quick guide" title="Quick guide & shortcuts">?</button>
       <button class="btn only-narrow" id="menuBtn" aria-controls="left">Decorate</button>
@@ -491,6 +492,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -499,6 +503,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 // ---------- utilities ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -741,24 +746,29 @@ function ntab() { if (NT) return NT; NT = new Float32Array(NTS * NTS); for (let 
 function nt(x, y) { const T = NT; x %= NTS; y %= NTS; if (x < 0) x += NTS; if (y < 0) y += NTS; const xi = x | 0, yi = y | 0, xf = x - xi, yf = y - yi, x1 = xi + 1 === NTS ? 0 : xi + 1, y1 = yi + 1 === NTS ? 0 : yi + 1; const a = T[yi * NTS + xi], b = T[yi * NTS + x1], c = T[y1 * NTS + xi], d = T[y1 * NTS + x1]; return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; }
 // write one board into colour/relief/gloss buffers (wraps around the canvas edges so the texture tiles)
 function woodRect(D, B, Rg, S, x0, y0, w, h, horiz, ppm, col, seed, o) {
-  const R = rng(seed >>> 0), ox = R() * 180, oy = R() * 180, cath = R() < (o.cathedral ?? 0.4), k = 0.6 + R() * 1.6, ringF = (o.rings ?? 36) * (0.8 + R() * 0.5);
-  const con = o.contrast ?? 0.3, dk = hexRgb(tone(col, -con)), lt = hexRgb(tone(col, con * 0.35)), bev = o.bevel ?? 0.0012;
-  const Lm = (horiz ? w : h) / ppm, Wm = (horiz ? h : w) / ppm, gloss = 0.85 + R() * 0.3; ntab();
+  const R = rng(seed >>> 0), ox = R() * 180, oy = R() * 180, cath = R() < (o.cathedral ?? 0.55), k = 0.5 + R() * 1.1;
+  const ringF = (o.rings ?? 12) * (0.75 + R() * 0.45);
+  const con = o.contrast ?? 0.26, dk = hexRgb(tone(col, -con)), lt = hexRgb(tone(col, con * 0.42)), bev = o.bevel ?? 0.0012;
+  const Lm = (horiz ? w : h) / ppm, Wm = (horiz ? h : w) / ppm, gloss = 0.78 + R() * 0.34; ntab();
   for (let j = 0; j < h; j++) {
     const py = ((y0 + j) % S + S) % S;
     for (let i = 0; i < w; i++) {
       const px = ((x0 + i) % S + S) % S, q = py * S + px, a = (horiz ? i : j) / ppm, b = (horiz ? j : i) / ppm;
-      const warp = nt((a * 0.8 + ox) * 2, (b * 5 + oy) * 2);
-      const bb = b + (cath ? (a - Lm * 0.5) * (a - Lm * 0.5) * 0.12 * k : 0);
-      const ring = 0.5 + 0.5 * Math.sin((bb * ringF + warp * 4.5) * 6.2832);
-      const streak = nt((a * 1.4 + ox) * 2, (b * 90 + oy) * 2);
-      let t = 0.5 * streak + 0.5 * ring * ring;
-      if (NV[(((a * 260 + ox) | 0) * 31 + ((b * 1500 + oy) | 0) * 17) & 255] > 0.9) t *= 0.62; // pores
+      const warp = nt((a * 0.45 + ox) * 2, (b * 2.4 + oy) * 2);
+      const bb = b + (cath ? (a - Lm * 0.5) * (a - Lm * 0.5) * 0.09 * k : 0);
+      const rawRing = 0.5 + 0.5 * Math.sin((bb * ringF + warp * 3.4) * 6.2832);
+      const ring = Math.pow(rawRing, 1.55);
+      const fiber = nt((a * 0.9 + ox) * 2, (b * 48 + oy) * 2);
+      const micro = nt((a * 2.8 + ox) * 2, (b * 155 + oy) * 2);
+      const wash = nt((a * 0.28 + ox) * 2, (b * 1.2 + oy) * 2);
+      let t = 0.34 * fiber + 0.22 * micro + 0.26 * ring + 0.18 * wash;
+      const pore = NV[(((a * 210 + ox) | 0) * 31 + ((b * 1400 + oy) | 0) * 17) & 255] > 0.91;
+      if (pore) t *= 0.66;
       t = clamp(t, 0, 1);
-      const e = Math.min(a, Lm - a, b, Wm - b), ef = bev > 0 && e < bev ? 0.5 + 0.5 * e / bev : 1;
+      const e = Math.min(a, Lm - a, b, Wm - b), ef = bev > 0 && e < bev ? 0.52 + 0.48 * e / bev : 1;
       D[q * 4] = (dk[0] + (lt[0] - dk[0]) * t) * ef; D[q * 4 + 1] = (dk[1] + (lt[1] - dk[1]) * t) * ef; D[q * 4 + 2] = (dk[2] + (lt[2] - dk[2]) * t) * ef; D[q * 4 + 3] = 255;
-      const bv = bev > 0 && e < bev ? 255 * (e / bev) * 0.8 : 205 + 40 * t; B[q * 4] = B[q * 4 + 1] = B[q * 4 + 2] = bv; B[q * 4 + 3] = 255;
-      const rv = clamp((150 + 70 * (1 - t)) * gloss, 0, 255); Rg[q * 4] = Rg[q * 4 + 1] = Rg[q * 4 + 2] = bev > 0 && e < bev ? 235 : rv; Rg[q * 4 + 3] = 255;
+      const bv = bev > 0 && e < bev ? 255 * (e / bev) * 0.8 : (pore ? 196 : 210 + 24 * t); B[q * 4] = B[q * 4 + 1] = B[q * 4 + 2] = bv; B[q * 4 + 3] = 255;
+      const rv = clamp((136 + 74 * (1 - t) + (pore ? 14 : 0)) * gloss, 0, 255); Rg[q * 4] = Rg[q * 4 + 1] = Rg[q * 4 + 2] = bev > 0 && e < bev ? 238 : rv; Rg[q * 4 + 3] = 255;
     }
   }
 }
@@ -811,6 +821,133 @@ GEN.deck = o => { // balcony deck tiles: 30 cm squares of five slats, alternatin
   });
   return { ...out, size: [size, size] };
 };
+// ---------- Sobel height-to-tangent-space normal map converter (for crisp PBR specular & grazing light) ----------
+function heightToNormal(srcCanvas, strength = 2.0) {
+  const W = srcCanvas.width, H = srcCanvas.height;
+  const sg = srcCanvas.getContext('2d'), sd = sg.getImageData(0, 0, W, H).data;
+  const out = mkCanvas(W, H), og = out.getContext('2d'), od = og.createImageData(W, H), D = od.data;
+  const lum = (x, y) => sd[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const tl = lum(x - 1, y - 1), t = lum(x, y - 1), tr = lum(x + 1, y - 1);
+    const l = lum(x - 1, y), r = lum(x + 1, y);
+    const bl = lum(x - 1, y + 1), b = lum(x, y + 1), br = lum(x + 1, y + 1);
+    const dx = ((tr + 2 * r + br) - (tl + 2 * l + bl)) * strength;
+    const dy = ((bl + 2 * b + br) - (tl + 2 * t + tr)) * strength;
+    const inv = 1 / Math.hypot(-dx, -dy, 1);
+    const q = (y * W + x) * 4;
+    D[q] = ((-dx * inv) * 0.5 + 0.5) * 255;
+    D[q + 1] = ((-dy * inv) * 0.5 + 0.5) * 255;
+    D[q + 2] = (inv * 0.5 + 0.5) * 255;
+    D[q + 3] = 255;
+  }
+  og.putImageData(od, 0, 0);
+  return out;
+}
+
+// ---------- artisan limewash (Jotun Lady Minerals kalkmaling) procedural PBR generator ----------
+GEN.limewash = o => {
+  const S = 512, c = mkCanvas(S, S), g = c.getContext('2d'), b = mkCanvas(S, S), gb = b.getContext('2d'), r = mkCanvas(S, S), gr = r.getContext('2d');
+  const R = rng(o.seed || 73), vary = o.vary || 0.30;
+  g.fillStyle = o.base; g.fillRect(0, 0, S, S);
+  gb.fillStyle = '#808080'; gb.fillRect(0, 0, S, S);
+  gr.fillStyle = '#e8e8e8'; gr.fillRect(0, 0, S, S);
+  // Layer 1: Large organic smoky mineral clouds (distinct kalkmaling mottling)
+  for (let i = 0; i < 65; i++) {
+    const x = R() * S, y = R() * S, rad = 65 + R() * 145;
+    const sh = (R() - 0.5) * vary * 1.15, col = tone(o.base, sh), al = 0.14 + R() * 0.16;
+    wrapDraw(S, x - rad, y - rad, rad * 2, rad * 2, (X, Y) => {
+      const cx = X + rad, cy = Y + rad;
+      const grad = g.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
+      grad.addColorStop(0, rgba(col, al)); grad.addColorStop(1, rgba(col, 0));
+      g.fillStyle = grad; g.fillRect(X, Y, rad * 2, rad * 2);
+    });
+  }
+  // Layer 2: Broad criss-cross limewash brush strokes with chalky trowel relief
+  for (let i = 0; i < 360; i++) {
+    const x = R() * S, y = R() * S, len = 48 + R() * 125, wid = 16 + R() * 38;
+    const ang = (R() < 0.5 ? 0.58 : -0.58) + (R() - 0.5) * 0.62;
+    const sh = (R() - 0.48) * vary, col = tone(o.base, sh), al = 0.12 + R() * 0.18;
+    wrapDraw(S, x - len, y - len, len * 2, len * 2, (X, Y) => {
+      const cx = X + len, cy = Y + len;
+      g.save(); g.translate(cx, cy); g.rotate(ang);
+      const grad = g.createRadialGradient(0, 0, wid * 0.08, 0, 0, len * 0.5);
+      grad.addColorStop(0, rgba(col, al)); grad.addColorStop(1, rgba(col, 0));
+      g.fillStyle = grad; g.scale(1, wid / len); g.beginPath(); g.arc(0, 0, len * 0.5, 0, 7); g.fill(); g.restore();
+      const bv = Math.round(128 + sh * 210);
+      gb.save(); gb.translate(cx, cy); gb.rotate(ang);
+      gb.fillStyle = `rgba(${bv},${bv},${bv},0.22)`; gb.scale(1, wid / len); gb.beginPath(); gb.arc(0, 0, len * 0.45, 0, 7); gb.fill(); gb.restore();
+      const rv = Math.round(220 + (R() - 0.5) * 44);
+      gr.save(); gr.translate(cx, cy); gr.rotate(ang);
+      gr.fillStyle = `rgba(${rv},${rv},${rv},0.26)`; gr.scale(1, wid / len); gr.beginPath(); gr.arc(0, 0, len * 0.45, 0, 7); gr.fill(); gr.restore();
+    });
+  }
+  // Layer 3: Fine mineral chalk micro-grain
+  const id = g.getImageData(0, 0, S, S), dd = id.data;
+  for (let i = 0; i < dd.length; i += 4) { const v = (R() - 0.5) * 12; dd[i] += v; dd[i + 1] += v; dd[i + 2] += v; }
+  g.putImageData(id, 0, 0);
+  return { c, size: [o.size || 2.4, o.size || 2.4], bump: b, rough: r };
+};
+
+// ---------- Blender 5.3 hero GLB async asset library (with seamless procedural fallback for single-file Artifact) ----------
+const HERO_MODELS = new Map();
+const HERO_LIST = ['sofa_hotel', 'armchair_hotel', 'bed_hotel', 'curtain_hotel', 'olive_tree', 'olive_vase', 'petal_lamp', 'sconce_brass', 'chair_boucle', 'sideboard_fluted', 'lamp_ceramic', 'globe_flush'];
+let HERO_LOADED = false;
+function initHeroAssets(onReady) {
+  if (HERO_LOADED || !['http:', 'https:'].includes(location.protocol)) return;
+  HERO_LOADED = true;
+  const draco = new DRACOLoader();
+  draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+  const loader = new GLTFLoader();
+  loader.setDRACOLoader(draco);
+  let loaded = 0;
+  Promise.allSettled(HERO_LIST.map(name => new Promise(resolve => {
+    loader.load(`models/${name}.glb`, gltf => {
+      HERO_MODELS.set(name, gltf.scene);
+      loaded++;
+      resolve(true);
+    }, undefined, () => resolve(false));
+  }))).then(() => {
+    draco.dispose();
+    PERF.push(['heroGLB:' + loaded, Math.round(performance.now())]);
+    if (loaded > 0 && typeof onReady === 'function') onReady(loaded);
+  });
+}
+function heroClone(name, slots, targetW, targetD, targetH) {
+  const proto = HERO_MODELS.get(name);
+  if (!proto) return null;
+  const root = proto.clone(true);
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const matName = o.material?.name || '';
+    let chosen = slots[matName] || null;
+    if (chosen) {
+      // Enable Blender-baked crevice AO vertex colors if the mesh carries COLOR_0
+      if (o.geometry?.attributes?.color && !chosen.vertexColors) {
+        const k = 'vc|' + chosen.uuid;
+        if (!MATC.has(k)) { const mc = chosen.clone(); mc.vertexColors = true; MATC.set(k, mc); }
+        chosen = MATC.get(k);
+      }
+      o.material = chosen;
+    } else if (o.geometry?.attributes?.color && o.material) {
+      o.material = o.material.clone();
+      o.material.vertexColors = true;
+    }
+    const noShadow = matName === 'slot_voile' || matName === 'slot_opal';
+    o.userData.sharedGeo = true;
+    o.userData.ns = noShadow;
+    o.castShadow = !noShadow;
+    o.receiveShadow = true;
+  });
+  if (targetW || targetD || targetH) {
+    const box = new THREE.Box3().setFromObject(root), sz = box.getSize(new THREE.Vector3());
+    const sx = targetW && sz.x > 1e-4 ? targetW / sz.x : 1;
+    const sy = targetH && sz.y > 1e-4 ? targetH / sz.y : 1;
+    const szz = targetD && sz.z > 1e-4 ? targetD / sz.z : 1;
+    root.scale.set(sx, sy, szz);
+  }
+  return root;
+}
+
 // woven fabric: heathered colour modulation + weave relief (tile = 20 cm)
 let FABTEX = null;
 function fabricTex() {
@@ -824,16 +961,17 @@ function fabricTex() {
     Bd[q] = Bd[q + 1] = Bd[q + 2] = 110 + 120 * th * (0.7 + 0.3 * slub); Bd[q + 3] = 255;
   }
   g.putImageData(DI, 0, 0); gb.putImageData(BI, 0, 0);
-  const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(b);
+  const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(heightToNormal(b, 1.4));
   for (const t of [t1, t2]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.anisotropy = 4; }
   t1.colorSpace = THREE.SRGBColorSpace;
-  return (FABTEX = { map: t1, bump: t2 });
+  return (FABTEX = { map: t1, normal: t2, bump: t2 });
 }
 function fab(c, kind = 'woven') { // upholstery and textiles
   if (!isHexC(c)) return getMat(c);
   const key = 'fab|' + kind + '|' + c; if (MATC.has(key)) return MATC.get(key);
   const T = fabricTex(), velvet = kind === 'velvet', linen = kind === 'linen';
-  const m = new THREE.MeshPhysicalMaterial({ color: c, map: T.map, bumpMap: T.bump, bumpScale: velvet ? 0.0006 : linen ? 0.0025 : 0.0018, roughness: velvet ? 0.75 : 0.92, sheen: velvet ? 1 : 0.6, sheenRoughness: velvet ? 0.32 : 0.55, sheenColor: new THREE.Color(tone(c, velvet ? 0.45 : 0.3)) });
+  const ns = velvet ? 0.25 : linen ? 0.65 : 0.48;
+  const m = new THREE.MeshPhysicalMaterial({ color: c, map: T.map, normalMap: T.normal, normalScale: new THREE.Vector2(ns, ns), roughness: velvet ? 0.78 : 0.92, sheen: velvet ? 1 : 0.65, sheenRoughness: velvet ? 0.32 : 0.55, sheenColor: new THREE.Color(tone(c, velvet ? 0.45 : 0.3)) });
   m.envMapIntensity = ENV_I.v; MATC.set(key, m); return m;
 }
 const isHexC = c => typeof c === 'string' && c[0] === '#';
@@ -913,7 +1051,7 @@ const PAINTS = [
 ];
 PAINTS.forEach(([k, n, c]) => M(k, n, 'wc', { color: c, rough: 0.9 }));
 const wood = (base, extra = {}, rough = 0.55) => ({ gen: 'planks', o: Object.assign({ base, vary: 0.16, pw: 0.19, pl: 1.28, rows: 12 }, extra), rough, bump: 1.2 });
-const veneer = (base, extra = {}) => ({ gen: 'planks', o: Object.assign({ base, vary: 0.06, pw: 0.12, pl: 2.4, rows: 10, fixed: true, bevel: 0, contrast: 0.22, cathedral: 0.7, res: 512 }, extra), rough: 0.55, bump: 0.6 });
+const veneer = (base, extra = {}) => ({ gen: 'planks', o: Object.assign({ base, vary: 0.06, pw: 0.12, pl: 2.4, rows: 10, fixed: true, bevel: 0, contrast: 0.22, cathedral: 0.7, res: 512 }, extra), rough: 0.50, bump: 0.28 });
 // floors
 M('oak_honey', 'Honey oak 3-strip laminate (current)', 'f', wood('#BC8452', { pw: 0.066, rows: 36, pl: 0.5, board: 3, vary: 0.22, bevel: 0.0006, contrast: 0.32, rings: 44, seed: 3, res: 2048 }, 0.36));
 M('oak_natural', 'Natural oak planks', 'fk', wood('#D0AC7C', { seed: 4 }));
@@ -983,21 +1121,30 @@ function texFor(key) {
   const def = MATS[key], t0 = performance.now(); const { c, size, bump, rough } = GEN[def.gen](def.o); PERF.push([key, Math.round(performance.now() - t0)]);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
   t.repeat.set(1 / size[0], 1 / size[1]);
-  let bt = null; if (bump && def.bump) { bt = new THREE.CanvasTexture(bump); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.anisotropy = maxAniso; bt.repeat.set(1 / size[0], 1 / size[1]); }
+  let nt2 = null;
+  if (bump && def.bump) {
+    nt2 = new THREE.CanvasTexture(heightToNormal(bump, (def.bump || 1) * 1.45));
+    nt2.wrapS = nt2.wrapT = THREE.RepeatWrapping; nt2.anisotropy = maxAniso; nt2.repeat.set(1 / size[0], 1 / size[1]);
+  }
   let rt = null; if (rough) { rt = new THREE.CanvasTexture(rough); rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.anisotropy = maxAniso; rt.repeat.set(1 / size[0], 1 / size[1]); }
-  if (def.rot) for (const x of [t, bt, rt]) if (x) x.rotation = def.rot * DEG;
-  const r = { t, c, size, bt, rt }; TEX.set(key, r); return r;
+  if (def.rot) for (const x of [t, nt2, rt]) if (x) x.rotation = def.rot * DEG;
+  const r = { t, c, size, nt: nt2, bt: nt2, rt }; TEX.set(key, r); return r;
 }
 function getMat(key) {
   if (!key) key = 'paint_white';
   if (MATC.has(key)) return MATC.get(key);
   let m;
-  if (key[0] === '#') m = new THREE.MeshStandardMaterial({ color: key, roughness: 0.9, bumpMap: paintBump(), bumpScale: 0.006 });
+  if (key[0] === '#') m = new THREE.MeshStandardMaterial({ color: key, roughness: 0.9, bumpMap: paintBump(), bumpScale: 0.004 });
   else {
     const def = MATS[key] || MATS.paint_white;
     const T = def.gen ? texFor(def.key) : null;
-    m = T ? new THREE.MeshStandardMaterial({ map: T.t, roughness: T.rt ? Math.min(1, (def.rough ?? 0.8) / 0.72) : def.rough ?? 0.8, roughnessMap: T.rt, metalness: def.metal ?? 0, bumpMap: T.bt, bumpScale: (def.bump || 1) * 0.004 })
-      : new THREE.MeshStandardMaterial({ color: def.color, roughness: def.rough ?? 0.9, metalness: def.metal ?? 0, bumpMap: !def.metal && /[wc]/.test(def.cats) ? paintBump() : null, bumpScale: 0.006 });
+    if (T) {
+      const ns = (def.bump || 1) * 0.42;
+      const opts = { map: T.t, roughness: T.rt ? Math.min(1, (def.rough ?? 0.8) / 0.72) : def.rough ?? 0.8, roughnessMap: T.rt, metalness: def.metal ?? 0, normalMap: T.nt, normalScale: T.nt ? new THREE.Vector2(ns, ns) : undefined };
+      m = def.clearcoat ? new THREE.MeshPhysicalMaterial({ ...opts, clearcoat: def.clearcoat, clearcoatRoughness: def.clearcoatRough ?? 0.35 }) : new THREE.MeshStandardMaterial(opts);
+    } else {
+      m = new THREE.MeshStandardMaterial({ color: def.color, roughness: def.rough ?? 0.9, metalness: def.metal ?? 0, bumpMap: !def.metal && /[wc]/.test(def.cats) ? paintBump() : null, bumpScale: 0.004 });
+    }
   }
   m.envMapIntensity = ENV_I.v; m.userData.key = key; MATC.set(key, m); return m;
 }
@@ -1023,7 +1170,7 @@ function swatchCss(key) {
 }
 const matName = k => !k ? 'Room default' : k[0] === '#' ? 'Custom colour ' + k.toUpperCase() : (MATS[k]?.name || k);
 
-const GLASS = new THREE.MeshPhysicalMaterial({ color: '#eef6f8', transparent: true, opacity: 0.1, roughness: 0.04, metalness: 0, depthWrite: false, side: THREE.DoubleSide, specularIntensity: 0.5, envMapIntensity: 0.45 });
+const GLASS = new THREE.MeshPhysicalMaterial({ color: '#e6f0f5', transparent: true, opacity: 0.14, roughness: 0.03, metalness: 0.04, depthWrite: false, side: THREE.DoubleSide, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04, specularIntensity: 0.85, envMapIntensity: 1.35 });
 const MIRROR = new THREE.MeshStandardMaterial({ color: '#cfd8dc', roughness: 0.05, metalness: 0.9 });
 const STEEL = mat('#b9bec2', 0.35, 0.8);
 const DARK = mat('#1b1c1e', 0.4);
@@ -1290,19 +1437,28 @@ function rugMat(pat, c1, c2, w, d) {
   if (pat === 'border') { g.strokeStyle = c2; g.lineWidth = 52; g.strokeRect(80, 80, S - 160, S - 160); g.lineWidth = 12; g.strokeRect(168, 168, S - 336, S - 336); }
   if (pat === 'waves') { g.strokeStyle = c2; g.lineWidth = 9; for (let i = -6; i < 30; i++) { g.beginPath(); for (let x = 0; x <= S; x += 16) g.lineTo(x, i * 40 + Math.sin(x / 70) * 22 + Math.sin(x / 23 + i) * 4); g.stroke(); } }
   if (pat === 'kilim') { g.fillStyle = c2; for (let r = 0; r < 12; r++) for (let c = 0; c < 8; c++) { const x = c * 128 + 64, y = r * 85 + 42; g.beginPath(); g.moveTo(x, y - 30); g.lineTo(x + 40, y); g.lineTo(x, y + 30); g.lineTo(x - 40, y); g.closePath(); if ((r + c) % 2) g.fill(); else { g.lineWidth = 8; g.strokeStyle = c2; g.stroke(); } } }
-  if (pat === 'chunky') { // hand-knotted wool: rows of soft loops
-    for (let y = 0; y < S + 22; y += 22) for (let x = ((y / 22) % 2) * 9 - 9; x < S + 18; x += 18) { const gr = g.createRadialGradient(x - 2, y - 3, 1, x, y, 13); gr.addColorStop(0, tone(c1, 0.12)); gr.addColorStop(0.65, c1); gr.addColorStop(1, tone(c1, -0.25)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, 10, 12.5, 0, 0, 7); g.fill(); }
+  if (pat === 'chunky') { // hand-knotted wool: organic chunky bouclé loops with deep crevice shadows
+    const R2 = rng(19);
+    for (let y = 0; y < S + 20; y += 18) for (let x = ((Math.round(y / 18)) % 2) * 9 - 9; x < S + 18; x += 17) {
+      const sh = (R2() - 0.5) * 0.12, lc = tone(c1, sh);
+      const gr = g.createRadialGradient(x - 2, y - 3, 1, x, y, 12);
+      gr.addColorStop(0, tone(lc, 0.14)); gr.addColorStop(0.55, lc); gr.addColorStop(1, tone(lc, -0.34));
+      g.fillStyle = gr; g.beginPath(); g.ellipse(x + (R2() - 0.5) * 1.5, y + (R2() - 0.5) * 1.5, 9.2, 11.2, (R2() - 0.5) * 0.18, 0, 7); g.fill();
+    }
   }
   if (pat === 'jute') { // chunky basket weave
     const s = 32, R2 = rng(9);
-    for (let y = 0; y < S; y += s) for (let x = 0; x < S; x += s) { const hz = ((x + y) / s) % 2; for (let k = 0; k < 4; k++) { const col = tone(k % 2 ? c1 : c2, (R2() - 0.5) * 0.12), gr = hz ? g.createLinearGradient(0, y + k * 8, 0, y + k * 8 + 8) : g.createLinearGradient(x + k * 8, 0, x + k * 8 + 8, 0); gr.addColorStop(0, tone(col, -0.25)); gr.addColorStop(0.5, tone(col, 0.1)); gr.addColorStop(1, tone(col, -0.25)); g.fillStyle = gr; if (hz) g.fillRect(x, y + k * 8, s, 8); else g.fillRect(x + k * 8, y, 8, s); } }
+    for (let y = 0; y < S; y += s) for (let x = 0; x < S; x += s) { const hz = ((x + y) / s) % 2; for (let k = 0; k < 4; k++) { const col = tone(k % 2 ? c1 : c2, (R2() - 0.5) * 0.14), gr = hz ? g.createLinearGradient(0, y + k * 8, 0, y + k * 8 + 8) : g.createLinearGradient(x + k * 8, 0, x + k * 8 + 8, 0); gr.addColorStop(0, tone(col, -0.32)); gr.addColorStop(0.5, tone(col, 0.12)); gr.addColorStop(1, tone(col, -0.32)); g.fillStyle = gr; if (hz) g.fillRect(x, y + k * 8, s, 8); else g.fillRect(x + k * 8, y, 8, s); } }
   }
   const R = rng(5), id = g.getImageData(0, 0, S, S), dd = id.data;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const q = (y * S + x) * 4, v = (R() - 0.5) * (pat === 'shag' || pat === 'jute' ? 46 : 22) + (vnoise(x / 2.2, y / 6) - 0.5) * 18; dd[q] += v; dd[q + 1] += v; dd[q + 2] += v; }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const q = (y * S + x) * 4, v = (R() - 0.5) * (pat === 'shag' || pat === 'jute' ? 46 : 26) + (vnoise(x / 2.2, y / 6) - 0.5) * 18; dd[q] += v; dd[q + 1] += v; dd[q + 2] += v; }
   g.putImageData(id, 0, 0);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.repeat.set(1 / w, 1 / d); t.offset.set(0.5, 0.5);
-  const b = new THREE.CanvasTexture(cv); b.repeat.copy(t.repeat); b.offset.copy(t.offset);
-  const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: b, bumpScale: pat === 'shag' || pat === 'chunky' ? 0.012 : pat === 'jute' ? 0.008 : 0.005, roughness: 1 }); m.envMapIntensity = ENV_I.v * 0.5; RUGTEX.set(k, m); return m;
+  const nm = new THREE.CanvasTexture(heightToNormal(cv, pat === 'chunky' ? 2.4 : pat === 'jute' ? 1.9 : 1.1));
+  nm.wrapS = nm.wrapT = THREE.RepeatWrapping; nm.repeat.copy(t.repeat); nm.offset.copy(t.offset); nm.anisotropy = maxAniso;
+  const ns = pat === 'chunky' ? 0.95 : pat === 'jute' ? 0.78 : 0.45;
+  const m = new THREE.MeshPhysicalMaterial({ map: t, normalMap: nm, normalScale: new THREE.Vector2(ns, ns), roughness: 0.96, sheen: 0.55, sheenRoughness: 0.75, sheenColor: new THREE.Color(tone(c1, 0.25)) });
+  m.envMapIntensity = ENV_I.v * 0.45; RUGTEX.set(k, m); return m;
 }
 function rug(g, w, d, p, round) {
   const m = rugMat(p.pat, p.c1, p.c2, w, d), th = p.pat === 'shag' ? 0.025 : p.pat === 'chunky' ? 0.02 : 0.01;
@@ -1409,9 +1565,9 @@ function upperCab(p) {
     for (let i = 0; i < n; i++) { front(g, dw - 0.004, h - 0.004, 0.019, -w / 2 + dw * (i + 0.5), 0.002, z, c, 'glass'); handle(g, p.knob || 'knob', -w / 2 + dw * (i + 0.5) + (n === 1 || i % 2 === 0 ? 1 : -1) * (dw / 2 - 0.045), 0.07, z + 0.0095, dw, false); }
   } else cabinetFronts(g, w, h, d, 0, c, n, 0, { kind: fk, upper: true, z, knob: p.knob });
   if (p.cornice !== false) cornice(g, w, d, h, body);
-  const led = LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#ffe7b8', emissiveIntensity: 1.2 }) : mat('#e9e6dd', 0.5);
+  const led = LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#ffcf80', emissiveIntensity: 2.2 }) : mat('#e9e6dd', 0.5);
   bx(g, w - 0.06, 0.008, 0.03, 0, -0.008, d / 2 - 0.07, led);
-  if (p.y > 1.2 && p.y < 1.7) glow(g, w - 0.02, 0.5, 0, -0.5, -d / 2 + 0.016, '#ffd29a', 0.4); // light wash on the splashback
+  if (p.y > 1.2 && p.y < 1.7) glow(g, w, 0.58, 0, -0.58, -d / 2 + 0.015, '#ffca7a', 0.72); // warm under-cabinet LED wash on splashback
   return g;
 }
 function upperOpen(p) {
@@ -1535,11 +1691,17 @@ def('box', { name: 'Box / built-in', cat: 'Structure', w: 1.0, d: 0.5, h: 2.4, c
 def('column', { name: 'Column', cat: 'Structure', w: 0.3, d: 0.3, h: 2.4, c1: '#F1F0EB', colors: [['c1', 'Surface', 'w']], build: p => { const g = G(); bx(g, p.w, p.h, p.d, 0, 0, 0, mat(p.c1), { uv: true }); return g; } });
 
 // ---------- pieces for the "Renovated" design: walnut, travertine, bronze and linen (from the client's mood renders) ----------
-M('herring_warm', 'Herringbone oak, warm brown', 'f', { gen: 'herring', o: { base: '#85562F', vary: 0.24, w: 0.09, L: 0.54, contrast: 0.34, seed: 31 }, rough: 0.82, bump: 1, rot: -45 });
-M('herring_dark', 'Herringbone oak, dark brown', 'f', { gen: 'herring', o: { base: '#5C3B28', vary: 0.2, w: 0.09, L: 0.54, contrast: 0.32, seed: 32 }, rough: 0.82, bump: 1, rot: -45 });
-M('paint_taupe', 'Taupe', 'wc', { color: '#806E5D', rough: 0.9 });
-M('paint_beige', 'Beige', 'wc', { color: '#CBBDA6', rough: 0.9 });
-M('vinyl_herring_dark', 'Click vinyl, dark herringbone', 'f', { gen: 'herring', o: { base: '#523829', vary: 0.16, w: 0.12, L: 0.6, contrast: 0.26, seed: 41 }, rough: 0.75, bump: 1, rot: -45 });
+M('herring_warm', 'Herringbone oak, warm brown', 'f', { gen: 'herring', o: { base: '#85562F', vary: 0.24, w: 0.09, L: 0.54, contrast: 0.34, seed: 31 }, rough: 0.62, clearcoat: 0.16, clearcoatRough: 0.44, bump: 1.15, rot: -45 });
+M('herring_dark', 'Herringbone oak, dark brown', 'f', { gen: 'herring', o: { base: '#5C3B28', vary: 0.2, w: 0.09, L: 0.54, contrast: 0.32, seed: 32 }, rough: 0.58, clearcoat: 0.20, clearcoatRough: 0.42, bump: 1.15, rot: -45 });
+M('herring_walnut_dark', 'Dark walnut herringbone (boutique hotel)', 'f', { gen: 'herring', o: { base: '#50301C', vary: 0.28, w: 0.10, L: 0.60, contrast: 0.30, rings: 10, seed: 47 }, rough: 0.42, clearcoat: 0.36, clearcoatRough: 0.26, bump: 0.95, rot: -45 });
+M('paint_taupe', 'Taupe', 'wc', { color: '#786757', rough: 0.92 });
+M('paint_umber_taupe', 'Boutique umber taupe', 'wc', { color: '#5A4C3E', rough: 0.93 });
+M('paint_beige', 'Beige', 'wc', { color: '#CBBDA6', rough: 0.92 });
+M('paint_studio_green', 'F&B Studio Green nr. 93', 'wc', { color: '#28342A', rough: 0.94 });
+M('paint_olive_heritage', 'F&B Olive No. 13', 'wc', { color: '#50543B', rough: 0.93 });
+M('limewash_marrakesh', 'Jotun 1623 Marrakesh kalkmaling', 'w', { gen: 'limewash', o: { base: '#807060', vary: 0.32, size: 2.4, seed: 73 }, rough: 0.94, bump: 0.85 });
+M('limewash_sand', 'Warm sand kalkmaling', 'w', { gen: 'limewash', o: { base: '#BFB095', vary: 0.28, size: 2.4, seed: 74 }, rough: 0.94, bump: 0.8 });
+M('vinyl_herring_dark', 'Click vinyl, dark herringbone', 'f', { gen: 'herring', o: { base: '#523829', vary: 0.16, w: 0.12, L: 0.6, contrast: 0.26, seed: 41 }, rough: 0.62, clearcoat: 0.14, clearcoatRough: 0.46, bump: 1.1, rot: -45 });
 M('gerflor_herring', 'Gerflor Blomma Natural herringbone (budget)', 'f', { gen: 'herring', o: { base: '#C6A378', vary: 0.15, w: 0.12, L: 0.6, contrast: 0.24, seed: 42 }, rough: 0.68, bump: 1, rot: -45 });
 M('tile_dove_60', 'Genesis Dove 60×60 (budget bath wall)', 'fw', { gen: 'tiles', o: { base: '#CFCBC2', grout: '#BDB8AF', tw: 0.6, th: 0.6, cols: 2, rows: 2, vary: 0.04, gw: 0.002, stone: { ang: -0.35 } }, rough: 0.42, bump: 1.2 });
 M('mosaic_terra', 'Terra Chiaro 5×5 mosaic (budget bath floor)', 'fw', { gen: 'tiles', o: { base: '#CBBFA9', grout: '#B3A690', tw: 0.05, th: 0.05, cols: 20, rows: 20, vary: 0.11, gw: 0.003 }, rough: 0.55, bump: 1.4 });
@@ -1568,10 +1730,11 @@ GEN.struct = o => { // embossed vinyl wallpaper: irregular raised blobs a few mi
   g.putImageData(D, 0, 0); gb.putImageData(B, 0, 0); return { c, size: [o.size, o.size], bump: b };
 };
 M('paint_greige_warm', 'Warm greige', 'wc', { color: '#B3A690', rough: 0.9 });
-M('tile_white_vert', 'White tile 7.5×30, vertical stack', 'w', { gen: 'tiles', o: { base: '#F4F2EC', grout: '#E2DED5', tw: 0.075, th: 0.3, cols: 12, rows: 3, vary: 0.035, sheen: 1, gw: 0.002 }, rough: 0.18, bump: 1.2 });
-M('quartz_white', 'White quartz', 'k', { gen: 'marble', o: { base: '#F2F0EB', vein: '#B5B0A6', size: 1.4, veins: 12 }, rough: 0.2 });
-M('travertine', 'Travertine', 'mk', { gen: 'travertine', o: { base: '#DDD1BC', size: 1.5 }, rough: 0.6, bump: 1 });
-M('wood_walnut_mid', 'Walnut veneer, medium', 'm', veneer('#7A5843', { seed: 33, vary: 0.05, cathedral: 0.15, contrast: 0.24 }));
+M('tile_white_vert', 'White tile 7.5×30, vertical stack', 'w', { gen: 'tiles', o: { base: '#F4F2EC', grout: '#E2DED5', tw: 0.075, th: 0.3, cols: 12, rows: 3, vary: 0.035, sheen: 1, gw: 0.002 }, rough: 0.18, clearcoat: 0.65, clearcoatRough: 0.12, bump: 1.2 });
+M('quartz_white', 'White quartz', 'k', { gen: 'marble', o: { base: '#F2F0EB', vein: '#B5B0A6', size: 1.4, veins: 12 }, rough: 0.18, clearcoat: 0.55, clearcoatRough: 0.15 });
+M('travertine', 'Travertine', 'mk', { gen: 'travertine', o: { base: '#DDD1BC', size: 1.5 }, rough: 0.55, clearcoat: 0.12, clearcoatRough: 0.45, bump: 1.1 });
+M('wood_walnut_mid', 'Walnut veneer, medium', 'm', { ...veneer('#5B3D2A', { seed: 33, vary: 0.08, cathedral: 0.35, contrast: 0.22, rings: 9 }), rough: 0.46, clearcoat: 0.22, clearcoatRough: 0.38, bump: 0.26 });
+M('walnut_architect', 'American walnut veneer (oiled)', 'mw', { ...veneer('#3E2517', { seed: 49, vary: 0.14, cathedral: 0.75, contrast: 0.28, rings: 8, res: 1024 }), rough: 0.44, clearcoat: 0.28, clearcoatRough: 0.32, bump: 0.30 });
 M('ceramic_speckle', 'Speckled ceramic', 'm', { gen: 'noise', o: { base: '#DDD6C9', size: 0.4, chips: ['#8E8576', '#A79E8E', '#5F584E'], chipN: 2500, cmin: 1, cmax: 2.5, grain: 8 }, rough: 0.45 });
 GEN.travertine = o => { // banded limestone with small open pores (not tiled: one tile covers 1.5 m)
   const S = 512, mk = () => { const c = mkCanvas(S, S); return [c, c.getContext('2d')]; }, [c, g] = mk(), [b, gb] = mk();
@@ -1585,7 +1748,7 @@ GEN.travertine = o => { // banded limestone with small open pores (not tiled: on
   g.putImageData(D, 0, 0); gb.putImageData(B, 0, 0); return { c, size: [o.size, o.size], bump: b };
 };
 META.add('lampI'); META.add('lampR');
-const BRONZE = mat('#94704A', 0.32, 0.85);
+const BRONZE = mat('#7C5A35', 0.24, 0.90);
 
 // soft light wash (LED strips, lit shelves, wall lights), drawn only while the lamps are on; faces +z
 const GLOWTEX = {};
@@ -1604,7 +1767,7 @@ function glow(g, w, h, x, y, z, color = '#ffcf8f', a = 0.5, kind = 'top') {
   const m = new THREE.MeshBasicMaterial({ map: glowTex(kind), color, transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false });
   const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(x, y + h / 2, z); me.userData.ns = true; me.userData.noAO = true; g.add(me); return me;
 }
-const ledMat = () => LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#ffd9a0', emissiveIntensity: 1.6 }) : mat('#d9d4ca', 0.5);
+const ledMat = () => LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffcb7a', emissiveIntensity: 2.3 }) : mat('#d9d4ca', 0.5);
 
 // ---------- small styling objects ----------
 const VASES = [[[0, 0], [0.05, 0], [0.075, 0.05], [0.085, 0.11], [0.06, 0.17], [0.03, 0.2], [0.032, 0.22], [0, 0.22]], [[0, 0], [0.04, 0], [0.09, 0.06], [0.1, 0.1], [0.09, 0.14], [0.05, 0.17], [0.045, 0.19], [0, 0.19]], [[0, 0], [0.035, 0], [0.04, 0.12], [0.045, 0.24], [0.035, 0.26], [0, 0.26]]];
@@ -1676,7 +1839,7 @@ function displayUnit(p) { // walnut cabinet with open shelves above, LED strip u
   for (let i = 0; i < floors.length; i++) {
     const y = floors[i], yc = tops[i];
     bx(g, w - 0.08, 0.005, 0.02, 0, yc - 0.006, zc + sd / 2 - 0.035, led);
-    glow(g, w - 0.05, (yc - y) * 0.96, 0, y, -d / 2 + 0.016, '#ffc98a', 0.55);
+    glow(g, w - 0.04, (yc - y) * 0.98, 0, y, -d / 2 + 0.016, '#ffbe66', 0.78);
     if (p.fill === 'bar') {
       if (i === 0) for (let k = 0; k < 3; k++) bottle(g, xl + 0.02 + k * 0.09, y, zs, k + 1);
       else if (i === 1) { const m = Math.max(2, Math.floor((xr - xl) / 0.085)); for (let k = 0; k < m; k++) bottle(g, xl + 0.02 + k * (xr - xl - 0.04) / (m - 1), y, zs, k); }
@@ -1696,7 +1859,7 @@ function coffeeBlock(p) { // thick stone top on two plinths
   const g = G(), m = woodOr(p.c1, 0.5), { w, d, h } = p, t = 0.08;
   bx(g, w, t, d, 0, h - t, 0, m, { r: 0.01 });
   for (const s of [-1, 1]) bx(g, 0.22, h - t, d * 0.66, s * (w / 2 - 0.3), 0, 0, m, { r: 0.006 });
-  if (p.decor) { const R = rng(strHash(p.id || 'cb')), yb = bookStack(g, -w * 0.18, h, -0.03, 2, R); candle(g, -w * 0.18 + 0.06, yb, 0.0, 0.07); candle(g, -w * 0.18 - 0.04, yb, -0.05, 0.1); bowl(g, w * 0.24, h, 0.08, 0.11, BRONZE); vase(g, w * 0.06, h, -0.14, 0.95, mat('#5E4A38', 0.35), 1); }
+  if (p.decor) { const R = rng(strHash(p.id || 'cb')), yb = bookStack(g, -w * 0.18, h, -0.03, 2, R); candle(g, -w * 0.18 + 0.06, yb, 0.0, 0.07); candle(g, -w * 0.18 - 0.04, yb, -0.05, 0.1); bowl(g, w * 0.24, h, 0.08, 0.11, BRONZE); if (!HERO_MODELS.has('olive_vase')) vase(g, w * 0.06, h, -0.14, 0.95, mat('#5E4A38', 0.35), 1); }
   return g;
 }
 // ---------- dining ----------
@@ -1760,28 +1923,34 @@ function glassDoors(g, p, n, z) { // framed clear-glass doors with a lit interio
     if (p.knob && p.knob !== 'none') handle(g, p.knob, x + (n === 1 || i % 2 === 0 ? 1 : -1) * (dw / 2 - 0.03), 0.08, z + 0.0095, dw, false);
   }
 }
-// misty landscape painting (as above the sofa and the sideboard in the renders)
+// moody atmospheric oil-painting landscape (rich museum depth & dark gallery frame)
 function landscapeMat(c1, c2, seed, aspect) {
-  const k = 'land' + c1 + c2 + seed + aspect.toFixed(2); if (RUGTEX.has(k)) return RUGTEX.get(k);
-  const W = 1024, H = Math.round(W / aspect), cv = mkCanvas(W, H), g = cv.getContext('2d'), R = rng(seed), hz = H * (0.5 + R() * 0.08);
-  const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, tone(c1, -0.08)); sky.addColorStop(1, tone(c1, 0.3)); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 70; i++) { g.fillStyle = rgba(tone(c1, R() < 0.5 ? 0.35 : -0.12), 0.1); g.beginPath(); g.ellipse(R() * W, R() * hz * 0.9, 60 + R() * 160, 10 + R() * 30, 0, 0, 7); g.fill(); }
+  const k = 'land2' + c1 + c2 + seed + aspect.toFixed(2); if (RUGTEX.has(k)) return RUGTEX.get(k);
+  const W = 1024, H = Math.round(W / aspect), cv = mkCanvas(W, H), g = cv.getContext('2d'), R = rng(seed), hz = H * (0.48 + R() * 0.08);
+  const sky = g.createLinearGradient(0, 0, 0, hz);
+  sky.addColorStop(0, tone(c1, -0.36)); sky.addColorStop(0.6, tone(c1, -0.06)); sky.addColorStop(1, '#dfc99e');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // Atmospheric luminous clouds
+  for (let i = 0; i < 85; i++) { g.fillStyle = rgba(tone(c1, R() < 0.55 ? 0.28 : -0.32), 0.14); g.beginPath(); g.ellipse(R() * W, R() * hz * 0.92, 65 + R() * 180, 14 + R() * 38, 0, 0, 7); g.fill(); }
   const ridge = (y0, amp, col, a, f) => { g.fillStyle = rgba(col, a); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) g.lineTo(x, y0 - amp * fbm(x / f + y0, y0 * 0.01, 3)); g.lineTo(W, H); g.fill(); };
-  ridge(hz, H * 0.14, mixHex(c1, c2, 0.3), 0.55, 220); ridge(hz + H * 0.04, H * 0.1, mixHex(c1, c2, 0.5), 0.7, 140);
-  const water = tone(c1, 0.22), wx = W * (0.35 + R() * 0.3); g.fillStyle = water; g.beginPath(); g.moveTo(wx - W * 0.04, hz + H * 0.05); g.bezierCurveTo(wx + W * 0.1, hz + H * 0.15, wx - W * 0.3, hz + H * 0.3, wx - W * 0.15, H); g.lineTo(wx + W * 0.35, H); g.bezierCurveTo(wx + W * 0.05, hz + H * 0.3, wx + W * 0.2, hz + H * 0.14, wx + W * 0.04, hz + H * 0.05); g.fill();
-  for (let i = 0; i < 40; i++) { g.strokeStyle = rgba(tone(c1, 0.4), 0.25); g.lineWidth = 1 + R() * 2; const y = hz + H * 0.08 + R() * H * 0.4, x = wx - W * 0.1 + (R() - 0.5) * W * 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20 + R() * 50, y); g.stroke(); }
-  const tree = (cx, cy, r, dark) => { for (let i = 0; i < 260; i++) { const a = R() * 6.28, rr = r * Math.sqrt(R()); g.fillStyle = rgba(tone(c2, (R() - 0.5) * 0.5 - (dark ? 0.25 : 0)), 0.18 + R() * 0.2); g.beginPath(); g.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 1.2, 4 + R() * 12, 3 + R() * 8, R() * 3, 0, 7); g.fill(); } g.strokeStyle = rgba(tone(c2, -0.5), 0.5); g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy + r * 0.6); g.lineTo(cx + (R() - 0.5) * 6, cy + r * 1.6); g.stroke(); };
-  for (let i = 0; i < 9; i++) { const left = i < 5, cx = left ? R() * W * 0.32 : W * (0.68 + R() * 0.32), r = H * (0.08 + R() * 0.1); tree(cx, hz - r * 0.2 + R() * H * 0.12, r, false); }
-  for (let i = 0; i < 6; i++) tree(W * (0.15 + R() * 0.7), hz - H * 0.02, H * 0.04, false);
-  g.fillStyle = rgba(tone(c2, -0.35), 0.75); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, H - H * 0.08 - H * 0.06 * fbm(x / 90, 7, 2)); g.lineTo(W, H); g.fill();
-  const id = g.getImageData(0, 0, W, H), dd = id.data; for (let i = 0; i < dd.length; i += 4) { const p = i / 4, v = (vnoise((p % W) / 1.6, Math.floor(p / W) / 1.6) - 0.5) * 16; dd[i] += v; dd[i + 1] += v; dd[i + 2] += v; } g.putImageData(id, 0, 0);
+  ridge(hz, H * 0.16, mixHex(c1, c2, 0.52), 0.72, 220); ridge(hz + H * 0.04, H * 0.12, tone(c2, -0.25), 0.85, 140);
+  const water = '#d4bf96', wx = W * (0.36 + R() * 0.28); g.fillStyle = water; g.beginPath(); g.moveTo(wx - W * 0.04, hz + H * 0.05); g.bezierCurveTo(wx + W * 0.1, hz + H * 0.15, wx - W * 0.3, hz + H * 0.3, wx - W * 0.15, H); g.lineTo(wx + W * 0.32, H); g.bezierCurveTo(wx + W * 0.05, hz + H * 0.3, wx + W * 0.2, hz + H * 0.14, wx + W * 0.04, hz + H * 0.05); g.fill();
+  for (let i = 0; i < 55; i++) { g.strokeStyle = rgba('#f5e7c4', 0.32); g.lineWidth = 1.2 + R() * 2.4; const y = hz + H * 0.08 + R() * H * 0.4, x = wx - W * 0.1 + (R() - 0.5) * W * 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 22 + R() * 55, y); g.stroke(); }
+  const tree = (cx, cy, r, dark) => { for (let i = 0; i < 290; i++) { const a = R() * 6.28, rr = r * Math.sqrt(R()); g.fillStyle = rgba(tone(c2, (R() - 0.55) * 0.55 - (dark ? 0.42 : 0.24)), 0.24 + R() * 0.28); g.beginPath(); g.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 1.15, 5 + R() * 14, 3 + R() * 9, R() * 3, 0, 7); g.fill(); } g.strokeStyle = rgba(tone(c2, -0.65), 0.7); g.lineWidth = 3.5; g.beginPath(); g.moveTo(cx, cy + r * 0.55); g.lineTo(cx + (R() - 0.5) * 6, cy + r * 1.6); g.stroke(); };
+  for (let i = 0; i < 10; i++) { const left = i < 5, cx = left ? R() * W * 0.34 : W * (0.66 + R() * 0.34), r = H * (0.09 + R() * 0.11); tree(cx, hz - r * 0.22 + R() * H * 0.14, r, i % 2 === 0); }
+  for (let i = 0; i < 7; i++) tree(W * (0.14 + R() * 0.72), hz - H * 0.02, H * 0.045, false);
+  // Deep dark vignette foreground bank (classical oil contrast)
+  g.fillStyle = rgba(tone(c2, -0.62), 0.92); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, H - H * 0.11 - H * 0.08 * fbm(x / 85, 7, 2)); g.lineTo(W, H); g.fill();
+  const vig = g.createRadialGradient(W * 0.5, H * 0.46, W * 0.2, W * 0.5, H * 0.5, W * 0.65);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(18,14,10,0.42)'); g.fillStyle = vig; g.fillRect(0, 0, W, H);
+  const id = g.getImageData(0, 0, W, H), dd = id.data; for (let i = 0; i < dd.length; i += 4) { const p = i / 4, v = (vnoise((p % W) / 1.5, Math.floor(p / W) / 1.5) - 0.5) * 18; dd[i] += v; dd[i + 1] += v; dd[i + 2] += v; } g.putImageData(id, 0, 0);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
-  const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.003, roughness: 0.7 }); RUGTEX.set(k, m); return m;
+  const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.004, roughness: 0.62 }); RUGTEX.set(k, m); return m;
 }
 function landscapeArt(p) {
-  const g = G(), fm = mat(p.c3, 0.35, 0.6), fw = 0.035;
-  for (const [w, h, x, y] of [[p.w, fw, 0, 0], [p.w, fw, 0, p.h - fw], [fw, p.h, -p.w / 2 + fw / 2, 0], [fw, p.h, p.w / 2 - fw / 2, 0]]) bx(g, w, h, 0.04, x, y, 0, fm, { r: 0.004 });
-  const pl = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 2 * fw, p.h - 2 * fw), landscapeMat(p.c1, p.c2, strHash(p.id || 'l'), (p.w - 2 * fw) / (p.h - 2 * fw))); pl.position.set(0, p.h / 2, 0.004); g.add(pl);
+  const g = G(), fm = mat('#281E17', 0.34, 0.45), fw = 0.032;
+  for (const [w, h, x, y] of [[p.w, fw, 0, 0], [p.w, fw, 0, p.h - fw], [fw, p.h, -p.w / 2 + fw / 2, 0], [fw, p.h, p.w / 2 - fw / 2, 0]]) bx(g, w, h, 0.042, x, y, 0, fm, { r: 0.003 });
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 2 * fw, p.h - 2 * fw), landscapeMat(p.c1, p.c2, strHash(p.id || 'l'), (p.w - 2 * fw) / (p.h - 2 * fw))); pl.position.set(0, p.h / 2, 0.006); g.add(pl);
   bx(g, p.w - 2 * fw, p.h - 2 * fw, 0.012, 0, fw, -0.008, mat('#e8e4dc', 0.9));
   return g;
 }
@@ -1799,6 +1968,273 @@ def('chair_uph', { name: 'Upholstered dining chair', cat: 'Dining', w: 0.5, d: 0
 def('sideboard_fluted', { name: 'Fluted sideboard', cat: 'Living', w: 1.8, d: 0.45, h: 0.8, c1: '#5E4231', c2: 'wood_walnut', decor: true, colors: [['c1', C.front], ['c2', C.body, 'm']], params: [{ k: 'decor', label: 'Styling (candles, bowl, books)', type: 'bool' }], wallSnap: true, build: sideboardFluted });
 def('lamp_ceramic', { name: 'Ceramic table lamp', cat: 'Decor', w: 0.4, d: 0.4, h: 0.66, y: 0.8, c1: '#EFE6D6', c2: 'ceramic_speckle', lamp: true, colors: [['c1', 'Shade'], ['c2', 'Base', 'm']], build: lampCeramic });
 def('tall_cab', { name: 'Tall cabinet / built-in fridge', cat: 'Kitchen', w: 0.6, d: 0.6, h: 2.36, c1: '#F2F2EF', knob: 'bar', colors: [['c1', C.front]], params: [KNOBS], wallSnap: true, build: tallCab });
+
+// ---------- Blender 5.3 Hero GLB integrations + Forslag 3 Walnut Panel Wall & Olive Greenery ----------
+function voileMat() {
+  const k = 'mat_voile';
+  if (MATC.has(k)) return MATC.get(k);
+  const m = new THREE.MeshPhysicalMaterial({ color: '#FAF8F4', roughness: 0.85, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, sheen: 0.35, sheenColor: new THREE.Color('#ffffff') });
+  m.envMapIntensity = ENV_I.v * 0.6; MATC.set(k, m); return m;
+}
+function leafMat(col) {
+  const k = 'leaf|' + col;
+  if (MATC.has(k)) return MATC.get(k);
+  const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.56, side: THREE.DoubleSide, sheen: 0.25, sheenColor: new THREE.Color('#a4b096') });
+  m.envMapIntensity = ENV_I.v * 0.8; MATC.set(k, m); return m;
+}
+
+// Wrap existing hero furniture builders with Blender 5.3 sculpted GLBs (instant fallback to procedural if offline/Artifact)
+{
+  const baseSofa = CAT.sofa.build;
+  CAT.sofa.build = p => {
+    const h = heroClone('sofa_hotel', {
+      slot_c1: fab(p.c1, 'linen'),
+      slot_c1_dark: fab(tone(isHex(p.c1) ? p.c1 : '#7A6856', -0.14), 'linen'),
+      slot_c2: woodOr(p.c2, 0.44),
+      slot_c3: fab(p.c3 || '#5F5C3E', 'velvet'),
+    }, p.w, p.d, p.h);
+    return h || baseSofa(p);
+  };
+  const baseArm = CAT.armchair.build;
+  CAT.armchair.build = p => {
+    const h = heroClone('armchair_hotel', {
+      slot_c1: fab(p.c1, 'linen'),
+      slot_c1_dark: fab(tone(isHex(p.c1) ? p.c1 : '#85725F', -0.14), 'linen'),
+      slot_c2: woodOr(p.c2, 0.44),
+    }, p.w, p.d, p.h);
+    return h || baseArm(p);
+  };
+  const baseBed = CAT.bed_double.build;
+  CAT.bed_double.build = p => {
+    const h = heroClone('bed_hotel', {
+      slot_c1: fab(p.c1, 'linen'),
+      slot_c1_dark: fab(tone(isHex(p.c3 || p.c1) ? (p.c3 || p.c1) : '#9E8E7B', -0.22), 'linen'),
+      slot_c2: fab(p.c2, 'woven'),
+      slot_c3: fab(p.c3 || p.c2, 'linen'),
+      slot_linen_white: fab('#F5F2EB', 'linen'),
+      slot_throw: fab(p.c4 || '#5A614A', 'woven'),
+      slot_dark: DARK,
+    }, p.w, p.d, p.h);
+    return h || baseBed(p);
+  };
+  const baseCurtain = CAT.curtain.build;
+  CAT.curtain.build = p => {
+    const g = G();
+    const h = heroClone('curtain_hotel', {
+      slot_c1: fab(p.c1, 'linen'),
+      slot_voile: voileMat(),
+      slot_brass: BRASS,
+    }, p.w, p.d, p.h);
+    if (!h) return baseCurtain(p);
+    g.add(h);
+    return g;
+  };
+  const basePetal = CAT.petal.build;
+  CAT.petal.build = p => {
+    const h = heroClone('petal_lamp', {
+      slot_opal: shadeMat(p.c1, true),
+      slot_brass: mat(p.c2 || '#94704A', 0.28, 0.88),
+    }, p.w, p.w, 0.26);
+    if (!h) return basePetal(p);
+    const g = G(), metal = mat(p.c2 || '#94704A', 0.28, 0.88);
+    g.add(h);
+    // Stem + ceiling canopy up to p.h
+    g.add(new THREE.Mesh(lathe([[0, p.h], [0.068, p.h], [0.068, p.h - 0.012], [0.052, p.h - 0.022], [0, p.h - 0.022]], 28), metal));
+    cy(g, 0.006, 0.006, Math.max(0.02, p.h - 0.14), 0, 0.12, 0, metal, 12);
+    if (LAMPS_ON.v) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), new THREE.MeshStandardMaterial({ color: '#fff8e8', emissive: '#ffd58e', emissiveIntensity: 2.4 }));
+      b.position.y = 0.095; b.userData.ns = true; g.add(b);
+    }
+    return g;
+  };
+  const baseSconce = CAT.sconce.build;
+  CAT.sconce.build = p => {
+    const g = G(), op = new THREE.MeshPhysicalMaterial({ color: p.c1 || '#FFF8EC', roughness: 0.18, clearcoat: 0.45, emissive: LAMPS_ON.v ? new THREE.Color('#ffcb74') : new THREE.Color('#000000'), emissiveIntensity: LAMPS_ON.v ? 2.4 : 0 });
+    op.envMapIntensity = ENV_I.v;
+    const h = heroClone('sconce_brass', { slot_brass: mat(p.c2 || '#B08C4F', 0.24, 0.92), slot_opal: op }, p.w * 1.4, p.d, p.h);
+    if (!h) return baseSconce(p);
+    g.add(h);
+    // Warm architectural radial + vertical cone wall wash behind sconce
+    glow(g, 0.62, 1.15, 0, -0.38, -p.d / 2 + 0.004, '#ffba62', 0.66, 'radial');
+    glow(g, 0.34, 0.42, 0, 0.02, -p.d / 2 + 0.006, '#ffe2a6', 0.55, 'radial');
+    return g;
+  };
+  const baseChair = CAT.chair_uph.build;
+  CAT.chair_uph.build = p => {
+    const h = heroClone('chair_boucle', { slot_c1: fab(p.c2, 'woven'), slot_c2: woodOr(p.c1, 0.44) }, p.w, p.d, p.h);
+    return h || baseChair(p);
+  };
+  const baseSideboard = CAT.sideboard_fluted.build;
+  CAT.sideboard_fluted.build = p => {
+    const h = heroClone('sideboard_fluted', {
+      slot_c1: woodOr(p.c1 === '#5E4231' ? 'walnut_architect' : p.c1, 0.46),
+      slot_c2: woodOr(p.c2, 0.48),
+      slot_dark: DARK,
+      slot_brass: BRASS,
+    }, p.w, p.d, p.h);
+    if (!h) return baseSideboard(p);
+    const g = G(); g.add(h);
+    if (p.decor) {
+      const R = rng(strHash(p.id || 'sb'));
+      bookStack(g, -p.w * 0.14, p.h, 0.0, 2, R);
+      bowl(g, p.w * 0.04, p.h, 0.02, 0.11, mat('#3A332C', 0.35));
+      candlestick(g, p.w * 0.22, p.h, -0.05, 0.19);
+      candlestick(g, p.w * 0.27, p.h, -0.01, 0.15);
+      const ov = heroClone('olive_vase', { slot_pot: mat('#4A3A2D', 0.38), slot_bark: mat('#5B4A3A', 0.88), slot_leaf_a: leafMat('#4A5D3C'), slot_leaf_b: leafMat('#6F7E62') }, 0.38, 0.38, 0.50);
+      if (ov) { ov.position.set(p.w * 0.38, p.h, -0.04); g.add(ov); }
+    }
+    return g;
+  };
+  const baseLampCer = CAT.lamp_ceramic.build;
+  CAT.lamp_ceramic.build = p => {
+    const h = heroClone('lamp_ceramic', {
+      slot_c2: woodOr(p.c2, 0.46),
+      slot_opal: shadeMat(p.c1, true),
+      slot_brass: BRASS,
+    }, p.w, p.d, p.h);
+    return h || baseLampCer(p);
+  };
+  const baseCoffeeBlock = CAT.coffee_block.build;
+  CAT.coffee_block.build = p => {
+    const g = baseCoffeeBlock(p);
+    if (p.decor) {
+      const ov = heroClone('olive_vase', { slot_pot: mat('#4E3F33', 0.36), slot_bark: mat('#5B4A3A', 0.88), slot_leaf_a: leafMat('#4A5D3C'), slot_leaf_b: leafMat('#6F7E62') }, 0.34, 0.34, 0.44);
+      if (ov) { ov.position.set(p.w * 0.06, p.h, -0.10); g.add(ov); }
+    }
+    return g;
+  };
+}
+
+// Potted Mediterranean Olive Tree (Blender 5.3 hero model with fallback)
+function oliveTree(p) {
+  const h = heroClone('olive_tree', {
+    slot_pot: woodOr(p.c1 || 'ceramic_speckle', 0.65),
+    slot_soil: mat('#2E241C', 0.96),
+    slot_bark: mat('#5E4E3E', 0.88),
+    slot_leaf_a: leafMat('#4C5F3E'),
+    slot_leaf_b: leafMat('#728065'),
+  }, p.w, p.d, p.h);
+  if (h) return h;
+  const g = G();
+  cy(g, 0.18, 0.14, 0.4, 0, 0, 0, woodOr(p.c1 || 'ceramic_speckle', 0.65), 24);
+  cy(g, 0.025, 0.015, p.h * 0.55, 0, 0.36, 0, mat('#5E4E3E', 0.9), 10);
+  blob(g, 0.28, 0, p.h * 0.78, 0, leafMat('#4C5F3E'), 1.1, 1.2, 1.1);
+  return g;
+}
+function oliveVase(p) {
+  const h = heroClone('olive_vase', {
+    slot_pot: mat(p.c1 || '#4E3F33', 0.38),
+    slot_bark: mat('#5B4A3A', 0.88),
+    slot_leaf_a: leafMat('#4A5D3C'),
+    slot_leaf_b: leafMat('#718064'),
+  }, p.w, p.d, p.h);
+  if (h) return h;
+  const g = G(); vase(g, 0, 0, 0, 1.0, mat(p.c1 || '#4E3F33', 0.38), 1); return g;
+}
+
+// Forslag 3: Floating Architectural American Walnut Panel Wall with 10 mm shadow gaps, recessed brass accent, black switches & 2850K LED halo
+function walnutPanelWall(p) {
+  const g = G(), { w, d, h } = p;
+  const woodM = woodOr(p.c1 || 'walnut_architect', 0.44);
+  const backM = mat('#0a0605', 0.96);
+  const brassM = mat('#9E7A3D', 0.28, 0.90);
+  const swM = mat('#1d1d1f', 0.42, 0.15);
+  const gap = 0.010, botClear = 0.010;
+  const lowerH = Math.max(0.8, (h - botClear - gap) * 0.72), upperH = Math.max(0.25, h - botClear - gap - lowerH);
+  const cols = w > 2.95 ? 6 : 4;
+  const colW = (w - (cols - 1) * gap) / cols;
+  const cavD = Math.max(0.014, d * 0.48), panD = Math.max(0.012, d - cavD);
+
+  // Deep matte-black recessed backing behind entire assembly (creates crisp 10 mm shadow gaps)
+  bx(g, w - 0.014, h - botClear - 0.01, cavD, 0, botClear, -d / 2 + cavD / 2, backM);
+  // Delicate recessed brushed-brass hairline accent deep inside the 10 mm horizontal shadow gap
+  if (p.brass !== false) {
+    bx(g, w - 0.012, 0.0035, 0.002, 0, botClear + lowerH + gap / 2 - 0.00175, -d / 2 + cavD + 0.001, brassM);
+  }
+  // Individual beveled American walnut veneer panels (bookmatched columns)
+  for (let i = 0; i < cols; i++) {
+    const cx = -w / 2 + colW / 2 + i * (colW + gap);
+    bx(g, colW, lowerH, panD, cx, botClear, d / 2 - panD / 2, woodM, { r: 0.0025, vgrain: true });
+    bx(g, colW, upperH, panD, cx, botClear + lowerH + gap, d / 2 - panD / 2, woodM, { r: 0.0025, vgrain: true });
+  }
+  // Matte-black European double light switches & sockets flanking the bed above both floating nightstands
+  if (w >= 2.3) {
+    const sx = Math.min(w * 0.36, 1.14);
+    for (const s of [-1, 1]) {
+      bx(g, 0.145, 0.078, 0.009, s * sx, 0.66, d / 2 + 0.0045, swM, { r: 0.002 });
+      bx(g, 0.044, 0.044, 0.006, s * sx - 0.032, 0.677, d / 2 + 0.010, mat('#252528', 0.38), { r: 0.0015 });
+      cy(g, 0.019, 0.019, 0.004, s * sx + 0.032, 0.699, d / 2 + 0.009, mat('#151517', 0.5), 16).rotation.x = Math.PI / 2;
+    }
+  }
+  // Blazing 2850K hidden LED alu-profile 28 mm below top edge + luminous warm golden halo on limewash above
+  const ledStrip = LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff8e2', emissive: '#ffcf76', emissiveIntensity: 3.0 }) : mat('#d9d4ca', 0.5);
+  bx(g, w - 0.04, 0.012, 0.014, 0, h - 0.026, -d / 2 + cavD - 0.001, ledStrip);
+  if (LAMPS_ON.v) {
+    const halo = glow(g, w + 0.22, 0.30, 0, h - 0.02, -d / 2 + 0.004, '#ffc46a', 0.92, 'top');
+    if (halo) halo.rotation.z = Math.PI;
+    const core = glow(g, w + 0.06, 0.11, 0, h - 0.01, -d / 2 + 0.006, '#ffe8b4', 0.85, 'top');
+    if (core) core.rotation.z = Math.PI;
+  }
+  return g;
+}
+
+// Floating minimalist American walnut nightstand with curated hotel bedside styling
+function nightstandFloat(p) {
+  const g = G(), m = woodOr(p.c1 || 'walnut_architect', 0.44), { w, d, h } = p;
+  bx(g, w, h, d - 0.018, 0, 0, -0.009, m, { r: 0.004, vgrain: true });
+  front(g, w - 0.006, h - 0.008, 0.018, 0, 0.004, d / 2 - 0.009, p.c1 || 'walnut_architect', 'flat');
+  bx(g, 0.065, 0.007, 0.009, 0, h * 0.72, d / 2 + 0.0045, BRASS, { r: 0.002 });
+  // Curated bedside styling: stacked linen books + ceramic catch-all + warm glowing amber candle jar
+  const R = rng(strHash(p.id || 'ns'));
+  bookStack(g, -w * 0.10, h, 0.01, 2, R);
+  cy(g, 0.032, 0.030, 0.068, w * 0.25, h, -0.04, mat('#2c221b', 0.22, 0.1), 20);
+  if (LAMPS_ON.v) {
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffbb52', emissiveIntensity: 3.4 }));
+    fl.scale.y = 1.8; fl.position.set(w * 0.25, h + 0.078, -0.04); fl.userData.ns = true; g.add(fl);
+  }
+  return g;
+}
+
+// Minimalist boutique brass & opal glass globe flush-mount ceiling lamp (Soverom 1 Forslag 3)
+function globeFlush(p) {
+  const op = new THREE.MeshPhysicalMaterial({ color: p.c1 || '#FFF8EC', roughness: 0.16, clearcoat: 0.5, emissive: LAMPS_ON.v ? new THREE.Color('#ffd07a') : new THREE.Color('#000000'), emissiveIntensity: LAMPS_ON.v ? 2.5 : 0 });
+  op.envMapIntensity = ENV_I.v;
+  const h = heroClone('globe_flush', { slot_brass: mat(p.c2 || '#B08C4F', 0.24, 0.92), slot_opal: op }, p.w, p.d, p.h);
+  if (h) return h;
+  const g = G();
+  cy(g, 0.07, 0.06, 0.03, 0, p.h - 0.03, 0, mat(p.c2 || '#B08C4F', 0.24, 0.92), 24);
+  const sp = new THREE.Mesh(new THREE.SphereGeometry(p.w * 0.45, 24, 16), op);
+  sp.position.y = p.w * 0.45; sp.userData.ns = true; g.add(sp);
+  return g;
+}
+
+// Curated kitchen countertop styling: walnut cutting boards, stoneware olive-oil bottles & fresh potted herbs
+function kitchenDecor(p) {
+  const g = G();
+  const wd = woodOr('walnut_architect', 0.46), cer = mat('#DDD5C7', 0.52), oil = mat('#2B3322', 0.14, 0.1), oil2 = mat('#3A281A', 0.14, 0.1);
+  // Two leaning oiled walnut cutting boards
+  const b1 = bx(g, 0.26, 0.34, 0.018, -0.10, 0, -0.08, wd, { r: 0.008, vgrain: true }); b1.rotation.x = -0.16;
+  const b2 = bx(g, 0.20, 0.27, 0.016, -0.04, 0, -0.05, woodOr('wood_oak', 0.5), { r: 0.008, vgrain: true }); b2.rotation.x = -0.22; b2.rotation.y = 0.08;
+  // Ceramic tray + olive oil bottles
+  cy(g, 0.11, 0.105, 0.016, 0.14, 0, 0.02, cer, 24);
+  cy(g, 0.026, 0.028, 0.19, 0.11, 0.016, 0.00, oil, 18); cy(g, 0.009, 0.012, 0.05, 0.11, 0.206, 0.00, BRASS, 12);
+  cy(g, 0.022, 0.024, 0.15, 0.17, 0.016, 0.04, oil2, 18); cy(g, 0.008, 0.010, 0.04, 0.17, 0.166, 0.04, BRASS, 12);
+  // Fresh potted kitchen herbs (olive-green foliage)
+  cy(g, 0.062, 0.050, 0.11, -0.24, 0, 0.04, mat('#C9C0B2', 0.65), 20);
+  const lm = leafMat('#466134'), lm2 = leafMat('#5A7842');
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.72, r = 0.02 + (i % 3) * 0.016;
+    blob(g, 0.032 + (i % 2) * 0.01, -0.24 + Math.cos(a) * r, 0.135 + (i % 3) * 0.026, 0.04 + Math.sin(a) * r, i % 2 ? lm : lm2, 1.15, 0.85, 1.1);
+  }
+  return g;
+}
+
+def('olive_tree', { name: 'Potted olive tree', cat: 'Decor', w: 0.68, d: 0.68, h: 1.68, c1: 'ceramic_speckle', colors: [['c1', 'Planter', 'm']], build: oliveTree });
+def('olive_vase', { name: 'Olive branches in vase', cat: 'Decor', w: 0.38, d: 0.38, h: 0.50, y: 0.75, c1: '#4E3F33', colors: [['c1', 'Vase']], build: oliveVase });
+def('walnut_wall', { name: 'Floating walnut panel wall (LED)', cat: 'Bedroom', w: 3.55, d: 0.037, h: 2.12, y: 0, c1: 'walnut_architect', brass: true, lamp: true, lampI: 2.2, lampR: 4.0, colors: [['c1', 'Veneer', 'm']], params: [{ k: 'brass', label: 'Brushed brass inlay in shadow gap', type: 'bool' }], wallSnap: true, build: walnutPanelWall });
+def('nightstand_float', { name: 'Floating walnut nightstand', cat: 'Bedroom', w: 0.40, d: 0.34, h: 0.20, y: 0.34, c1: 'walnut_architect', colors: [['c1', C.main, 'm']], wallSnap: true, build: nightstandFloat });
+def('globe_flush', { name: 'Opal globe ceiling light (brass)', cat: 'Bedroom', w: 0.24, d: 0.24, h: 0.28, hang: true, c1: '#FFF8EC', c2: '#B08C4F', lamp: true, lampI: 4.6, lampR: 5.5, colors: [['c1', 'Glass'], ['c2', 'Brass']], build: globeFlush });
+def('kitchen_decor', { name: 'Kitchen counter styling (boards & herbs)', cat: 'Kitchen', w: 0.58, d: 0.24, h: 0.35, y: 0.91, colors: [], build: kitchenDecor });
 
 // ---------- 02c-nordic.js: Real-world JYSK & IKEA Norway furniture catalog ----------
 // Every item uses real mounted dimensions (m) verified from JYSK.no / IKEA.com/no/no.
@@ -4121,54 +4557,125 @@ function rehabState() {
   rehabCeiling(s);
   return s;
 }
-// bring a saved first version of the design up to date, leaving anything the user changed
+// bring a saved earlier version of the design up to date, leaving anything the user changed
 function upgradeRenovated(s) {
-  if (s.reno >= 2 || s.settings.trim !== 'classic' || s.rooms.find(r => r.id === 'r_living')?.panels !== 'tall') return;
-  for (const r of s.rooms) if ((r.id === 'r_dining' || r.id === 'r_entry') && r.wall === 'paint_greige') r.wall = 'paint_greige_warm';
-  const swap = { '#8C7A66': '#7A6856', '#958370': '#85725F', '#6F6A4B': '#5F5C3E' };
-  for (const it of s.items) if (it.type === 'sofa' || it.type === 'armchair') for (const k of ['c1', 'c3']) if (swap[it[k]]) it[k] = swap[it[k]];
-  if (s.settings.shadows && s.settings.hour === 19) s.settings.shadows = false;
-  s.reno = 2;
+  if (s.reno >= 5 || s.settings.trim !== 'classic' || s.rooms.find(r => r.id === 'r_living')?.panels !== 'tall') return;
+  if ((s.reno || 1) < 2) {
+    for (const r of s.rooms) if ((r.id === 'r_dining' || r.id === 'r_entry') && r.wall === 'paint_greige') r.wall = 'paint_greige_warm';
+    const swap = { '#8C7A66': '#7A6856', '#958370': '#85725F', '#6F6A4B': '#5F5C3E' };
+    for (const it of s.items) if (it.type === 'sofa' || it.type === 'armchair') for (const k of ['c1', 'c3']) if (swap[it[k]]) it[k] = swap[it[k]];
+  }
+  // v3 realism upgrade: boutique hotel dark walnut herringbone, color-drenching, golden-dusk shadows, Forslag 3 Soverom 1
+  Object.assign(s.settings, { shadows: true, hour: 18.25, season: 'autumn', lamps: true });
+  for (const r of s.rooms) {
+    if (r.id === 'r_bath') continue;
+    if (['herring_warm', 'herring_dark', 'oak_honey'].includes(r.floor)) r.floor = 'herring_walnut_dark';
+    if (r.id === 'r_living') { if (r.wall === 'paint_taupe') r.wall = 'paint_umber_taupe'; r.colorDrench = true; }
+    if (r.id === 'r_dining') r.colorDrench = true;
+    if (r.id === 'r_bed1' && ['paint_listing', 'wallpaper_struct', 'paint_white'].includes(r.wall)) {
+      r.wall = 'limewash_marrakesh'; r.ceil = 'paint_warm';
+    }
+  }
+  if (!s.items.some(it => it.type === 'walnut_wall')) {
+    const inBed1 = it => it.x > 6.05 && it.x < 8.93 && it.z > -0.1 && it.z < 4.23;
+    s.items = s.items.filter(it => !inBed1(it));
+    const addBed = [], I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; addBed.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
+    I('walnut_wall', 8.81, 1.78, 270, { w: 3.30, h: 2.12, c1: 'walnut_architect', brass: true });
+    I('sconce', 8.71, 0.64, 270, { y: 1.18, c1: '#FAF2E2', c2: '#B89452' });
+    I('sconce', 8.71, 2.92, 270, { y: 1.18, c1: '#FAF2E2', c2: '#B89452' });
+    I('globe_flush', 7.38, 1.85, 0, { w: 0.24, d: 0.24, h: 0.28, c1: '#FFF8EC', c2: '#B08C4F' });
+    I('bed_double', 7.765, 1.78, 270, { c1: '#F4F1EA', c2: '#B5A897', c3: '#D5CBBF', c4: '#5A614A' });
+    I('nightstand_float', 8.62, 0.64, 270, { c1: 'walnut_architect' });
+    I('nightstand_float', 8.62, 2.92, 270, { c1: 'walnut_architect' });
+    I('rug', 7.32, 1.78, 90, { w: 2.5, d: 1.75, pat: 'chunky', c1: '#E5DDD0', c2: '#D4CBB8' });
+    I('closet', 7.47, 3.89, 180, { w: 2.72, d: 0.58, c1: '#E8E2D8' });
+    I('radiator', 7.16, 0.05, 0, { w: 1.0 });
+    I('curtain', 7.16, 0.07, 0, { w: 1.75, c1: '#DDD4C5' });
+    s.items = [...s.items, ...addBed];
+  }
+  if (!s.items.some(it => it.type === 'olive_tree')) {
+    const I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; s.items.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
+    I('olive_tree', 6.06, 8.04, 25, { w: 0.72, d: 0.72, h: 1.72, c1: 'ceramic_speckle' });
+    I('olive_tree', 5.64, 3.84, 210, { w: 0.56, d: 0.56, h: 1.45, c1: 'ceramic_speckle' });
+    I('olive_vase', 4.82, 2.0, 20, { y: 0.75, w: 0.34, d: 0.34, h: 0.46, c1: '#4E3F33' });
+  } else {
+    for (const it of s.items) {
+      if (it.type === 'olive_tree' && Math.abs(it.x - 5.12) < 0.05) { it.x = 6.06; it.z = 8.04; }
+      if (it.type === 'walnut_wall' && Math.abs(it.h - 2.16) < 0.02) it.h = 2.12;
+      if (it.type === 'petal' && it.x > 6.5 && it.z < 3.5) { it.type = 'globe_flush'; it.w = 0.24; it.d = 0.24; it.h = 0.28; it.c1 = '#FFF8EC'; it.c2 = '#B08C4F'; }
+      if (it.type === 'display' && it.c1 === 'wood_walnut') { it.c1 = 'walnut_architect'; it.c3 = 'walnut_architect'; }
+    }
+  }
+  if (!s.items.some(it => it.type === 'kitchen_decor')) {
+    const I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; s.items.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
+    I('kitchen_decor', 0.26, 0.72, 90);
+    I('olive_vase', 2.45, 0.28, 30, { y: 0.91, w: 0.28, d: 0.28, h: 0.36, c1: '#C5BBAE' });
+  }
+  s.reno = 5;
 }
 function renovatedState() {
   const s = defaultState(), S = s.settings, room = id => s.rooms.find(r => r.id === id);
-  Object.assign(S, { trim: 'classic', skirting: '#F3F1EC', cornice: true, lamps: true });
-  Object.assign(room('r_living'), { floor: 'herring_warm', wall: 'paint_taupe', panels: 'tall' });
-  Object.assign(room('r_dining'), { floor: 'herring_warm', wall: 'paint_greige_warm', panels: 'dado' });
-  Object.assign(room('r_entry'), { floor: 'herring_warm', wall: 'paint_greige_warm' });
-  Object.assign(room('r_kitchen'), { floor: 'herring_dark', wall: 'paint_white' });
+  Object.assign(S, { trim: 'classic', skirting: '#F3F1EC', cornice: true, lamps: true, shadows: true, hour: 18.25, season: 'autumn' });
+  Object.assign(room('r_living'), { floor: 'herring_walnut_dark', wall: 'paint_umber_taupe', panels: 'tall', colorDrench: true });
+  Object.assign(room('r_dining'), { floor: 'herring_walnut_dark', wall: 'paint_greige_warm', panels: 'dado', colorDrench: true });
+  Object.assign(room('r_entry'), { floor: 'herring_walnut_dark', wall: 'paint_greige_warm' });
+  Object.assign(room('r_kitchen'), { floor: 'herring_walnut_dark', wall: 'paint_white' });
+  Object.assign(room('r_bed1'), { floor: 'herring_walnut_dark', wall: 'limewash_marrakesh', ceil: 'paint_warm' });
+  Object.assign(room('r_bed2'), { floor: 'herring_walnut_dark', wall: 'paint_beige' });
   const inside = (it, x0, x1, z0, z1) => it.x > x0 && it.x < x1 && it.z > z0 && it.z < z1;
-  s.items = s.items.filter(it => !inside(it, 3.6, 8.93, 4.23, 8.52) && !inside(it, 3.6, 6.05, -0.1, 4.23) && !inside(it, -0.1, 3.6, -0.1, 2.27));
+  s.items = s.items.filter(it =>
+    !inside(it, 3.6, 8.93, 4.23, 8.52) &&
+    !inside(it, 3.6, 6.05, -0.1, 4.23) &&
+    !inside(it, -0.1, 3.6, -0.1, 2.27) &&
+    !inside(it, 6.05, 8.93, -0.1, 4.23)
+  );
   const items = [], I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; items.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
 
   // ---- Stue (inside x 3.65–8.83, z 4.28–8.42; back wall toward Soverom 1 at z 4.28, window wall z 8.42)
+  I('petal', 7.25, 6.05, 0, { style: 'flush', w: 0.62, h: 0.26 });
   I('rug', 7.25, 5.85, 0, { w: 3.0, d: 2.2, pat: 'chunky', c1: '#E3DBCD', c2: '#D3C9B7' });
-  I('display', 6.13, 4.49, 0, { w: 0.58, d: 0.42, fill: 'decor' });
+  I('display', 6.13, 4.49, 0, { w: 0.58, d: 0.42, fill: 'decor', c1: 'walnut_architect', c2: 'walnut_architect', c3: 'walnut_architect' });
   I('sofa', 7.45, 4.75, 0, { w: 2.0, d: 0.92, c1: '#7A6856', c2: 'wood_walnut', c3: '#5F5C3E' });
   I('art', 7.45, 4.3, 0, { style: 'landscape', w: 1.2, h: 0.8, y: 1.24, c1: '#CFC7B4', c2: '#4E5A43', c3: '#8B6B3E' });
   I('sconce', 6.62, 4.36, 0); I('sconce', 8.28, 4.36, 0);
-  I('display', 8.62, 5.75, 270, { w: 0.8, d: 0.42, fill: 'bar', c2: 'travertine' });
+  I('display', 8.62, 5.75, 270, { w: 0.8, d: 0.42, fill: 'bar', c1: 'walnut_architect', c2: 'travertine', c3: 'walnut_architect' });
   I('tablelamp', 8.66, 6.0, 270, { y: 0.88, style: 'mushroom', c1: '#B08A4E', c2: '#94704A', w: 0.22, d: 0.22, h: 0.34 });
   I('coffee_block', 7.45, 5.85, 0, { decor: true });
   I('armchair', 5.95, 5.95, 90, { c1: '#85725F', c2: 'wood_walnut' }); I('side_drum', 6.05, 5.15, 0);
   I('armchair', 8.15, 6.75, 218, { c1: '#85725F', c2: 'wood_walnut' }); I('side_drum', 8.55, 7.45, 0, { h: 0.5 });
   I('tvbench', 3.86, 6.95, 90, { w: 1.8, d: 0.42, h: 0.5, c1: 'wood_walnut', c2: '#2a2a2a' }); I('tv', 3.87, 6.95, 90, { y: 0.5 });
-  I('petal', 7.25, 6.05, 0, { style: 'flush', w: 0.62, h: 0.26 });
+  I('olive_tree', 6.06, 8.04, 25, { w: 0.72, d: 0.72, h: 1.72, c1: 'ceramic_speckle' });
   I('radiator', 7.6, 8.37, 180, { w: 1.8 }); I('curtain', 7.6, 8.36, 180, { w: 2.6, c1: '#E4DCCD' });
 
   // ---- Spisestue (inside x 3.65–5.99, z 0.0–4.18; Soverom 1 wall at x 5.99, kitchen opening in the wall at x 3.65)
+  I('petal', 4.82, 2.0, 0, { style: 'pendant', w: 0.72, h: 0.62 });
   I('rug', 4.82, 2.0, 90, { w: 2.5, d: 1.75, pat: 'jute', c1: '#BDA785', c2: '#A08A68' });
   I('dining', 4.82, 2.0, 90, { w: 1.6, d: 0.9, style: 'soft', c1: 'wood_walnut' });
+  I('olive_vase', 4.82, 2.0, 20, { y: 0.75, w: 0.34, d: 0.34, h: 0.46, c1: '#4E3F33' });
   for (const z of [1.62, 2.38]) { I('chair_uph', 4.27, z, 90); I('chair_uph', 5.37, z, 270); }
   I('sideboard_fluted', 5.765, 1.3, 270, { w: 1.8, decor: true });
   I('art', 5.97, 1.4, 270, { style: 'landscape', w: 1.15, h: 0.8, y: 1.25, c1: '#D3C6AE', c2: '#55603F', c3: '#8B6B3E' });
   I('lamp_ceramic', 5.78, 0.68, 270, { y: 0.8 });
   I('art', 3.67, 2.95, 90, { style: 'landscape', w: 0.5, h: 0.68, y: 1.3, c1: '#D8CDB8', c2: '#5D6448', c3: '#9C7B45' });
-  I('petal', 4.82, 2.0, 0, { style: 'pendant', w: 0.72, h: 0.62 });
+  I('olive_tree', 5.64, 3.84, 210, { w: 0.56, d: 0.56, h: 1.45, c1: 'ceramic_speckle' });
   I('radiator', 5.29, 0.05, 0, { w: 0.8, h: 0.42, y: 0.1 });
+
+  // ---- Soverom 1 (Forslag 3: floating American walnut panel wall, 10 mm shadow gaps + brass inlay, 2850K LED halo, Marrakesh limewash)
+  I('globe_flush', 7.38, 1.85, 0, { w: 0.24, d: 0.24, h: 0.28, c1: '#FFF8EC', c2: '#B08C4F' });
+  I('walnut_wall', 8.81, 1.78, 270, { w: 3.30, h: 2.12, c1: 'walnut_architect', brass: true });
+  I('sconce', 8.71, 0.64, 270, { y: 1.18, c1: '#FAF2E2', c2: '#B89452' });
+  I('sconce', 8.71, 2.92, 270, { y: 1.18, c1: '#FAF2E2', c2: '#B89452' });
+  I('bed_double', 7.765, 1.78, 270, { c1: '#F4F1EA', c2: '#B5A897', c3: '#D5CBBF', c4: '#5A614A' });
+  I('nightstand_float', 8.62, 0.64, 270, { c1: 'walnut_architect' });
+  I('nightstand_float', 8.62, 2.92, 270, { c1: 'walnut_architect' });
+  I('rug', 7.32, 1.78, 90, { w: 2.5, d: 1.75, pat: 'chunky', c1: '#E5DDD0', c2: '#D4CBB8' });
+  I('closet', 7.47, 3.89, 180, { w: 2.72, d: 0.58, c1: '#E8E2D8' });
+  I('radiator', 7.16, 0.05, 0, { w: 1.0 });
+  I('curtain', 7.16, 0.07, 0, { w: 1.75, c1: '#DDD4C5' });
 
   // ---- Kjøkken (inside x 0–3.55, z 0–2.22; window x 1.95–3.45 in the east wall z 0, opening to the dining room in the wall at x 3.55)
   const K = { c1: 'wood_walnut_mid', c2: 'quartz_white', front: 'flat', knob: 'none' };
+  I('spots', 1.8, 1.1, 0);
   I('base', 0.3, 1.11, 90, { ...K, w: 2.22 });
   I('base', 0.8, 0.3, 0, { ...K, w: 0.4, style: 'drawers', n: 3 }); I('oven', 1.3, 0.3, 0, K);
   I('base', 1.9, 0.3, 0, { ...K, w: 0.6, style: 'drawers', n: 3 }); I('base', 2.525, 0.3, 0, { ...K, w: 0.65, style: 'drawers', n: 3 }); I('base', 3.2, 0.3, 0, { ...K, w: 0.7, style: 'drawers', n: 3 });
@@ -4179,10 +4686,11 @@ function renovatedState() {
   I('upper', 0.5, 0.175, 0, { ...U, w: 1.0 }); I('hood', 1.3, 0.175, 0, { c1: K.c1, h: 0.86 }); I('upper_open', 1.75, 0.175, 0, { c1: K.c1, w: 0.3, h: 0.86, cornice: false });
   I('upper', 0.6, 2.045, 180, { ...U, w: 1.2 }); I('upper', 1.775, 2.045, 180, { ...U, w: 1.15 });
   I('backsplash', 0.006, 1.11, 90, { w: 2.22, c1: 'tile_white_vert' }); I('backsplash', 1.175, 2.214, 180, { w: 2.35, c1: 'tile_white_vert' }); I('backsplash', 0.975, 0.006, 0, { w: 1.95, c1: 'tile_white_vert' });
-  I('spots', 1.8, 1.1, 0);
+  I('kitchen_decor', 0.26, 0.72, 90);
+  I('olive_vase', 2.45, 0.28, 30, { y: 0.91, w: 0.28, d: 0.28, h: 0.36, c1: '#C5BBAE' });
 
   s.items = [...items, ...s.items]; // new lights first so they get the lamp slots
-  s.reno = 2;
+  s.reno = 5;
   return s;
 }
 
@@ -4193,12 +4701,53 @@ const canvas = $('#c'), stage = $('#stage');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#e6ebe9', 140, 1300);
-{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; pm.dispose(); }
+scene.fog = new THREE.Fog('#e6ebe9', 260, 1900);
+const ENV_MAPS = { fallback: null, warm: null, day: null };
+const AO_MAPS = { floor: null, ceil: null }, AO_MATS = new Map();
+{ const pm = new THREE.PMREMGenerator(renderer); ENV_MAPS.fallback = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; scene.environment = ENV_MAPS.fallback; pm.dispose(); }
+function syncEnvMap() {
+  const S = state?.settings;
+  const isWarm = warmth > 0.30 || (S?.lamps && (S.hour >= 17.5 || S.hour <= 7.5));
+  const target = (isWarm ? ENV_MAPS.warm : ENV_MAPS.day) || ENV_MAPS.warm || ENV_MAPS.day || ENV_MAPS.fallback;
+  if (target && scene.environment !== target) {
+    scene.environment = target;
+    if (typeof compareSyncLights === 'function') compareSyncLights();
+  }
+}
+function initEnvMaps() {
+  if (!['http:', 'https:'].includes(location.protocol) || window.claude?.use) return;
+  const rgbe = new RGBELoader();
+  const loadHdr = file => new Promise(res => rgbe.load('env/' + file, tex => res(tex), undefined, () => res(null)));
+  Promise.all([loadHdr('hotel_warm.hdr'), loadHdr('daylight_nordic.hdr')]).then(([tWarm, tDay]) => {
+    if (!tWarm && !tDay) return;
+    const pm = new THREE.PMREMGenerator(renderer);
+    pm.compileEquirectangularShader();
+    if (tWarm) { ENV_MAPS.warm = pm.fromEquirectangular(tWarm).texture; tWarm.dispose(); }
+    if (tDay) { ENV_MAPS.day = pm.fromEquirectangular(tDay).texture; tDay.dispose(); }
+    pm.dispose();
+    PERF.push(['hdri', (tWarm ? 1 : 0) + (tDay ? 1 : 0)]);
+    syncEnvMap(); markDirty();
+  });
+  const tl = new THREE.TextureLoader();
+  const loadAo = (key, file) => new Promise(res => {
+    tl.load('lightmaps/' + file, tex => {
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = Math.min(4, maxAniso);
+      AO_MAPS[key] = tex;
+      AO_MATS.clear();
+      res(true);
+    }, undefined, () => res(false));
+  });
+  Promise.all([loadAo('floor', 'floor_ao.webp'), loadAo('ceil', 'ceil_ao.webp')]).then(r => {
+    if (r.some(Boolean)) { PERF.push(['lightmaps', r.filter(Boolean).length]); if (state) { buildFloors(); markDirty(); } }
+  });
+}
 const groups = {};
 for (const k of ['walls', 'openings', 'trim', 'floors', 'ceil', 'struct', 'roof', 'context', 'items', 'planGuides', 'helpers', 'lamps']) { groups[k] = new THREE.Group(); scene.add(groups[k]); }
 const persp = new THREE.PerspectiveCamera(50, 1, 0.05, 4000);
@@ -4212,42 +4761,73 @@ const hemi = new THREE.HemisphereLight('#eef3f6', '#d6cdbd', 1.1);
 const amb = new THREE.AmbientLight('#ffffff', 0.35);
 const sun = new THREE.DirectionalLight('#fff3e0', 2.6);
 const QUALITY = { high: (() => { try { const v = localStorage.getItem('msv11c.hq'); return v ? v === '1' : !matchMedia('(pointer: coarse)').matches; } catch { return true; } })() };
-sun.castShadow = true; sun.shadow.mapSize.set(QUALITY.high ? 4096 : 2048, QUALITY.high ? 4096 : 2048);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 90 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 sun.target.position.set(4.4, 0, 3.2);
 scene.add(hemi, amb, sun, sun.target);
 
 // ambient occlusion (soft contact shadows in corners, under furniture) + 4x MSAA, through an effect composer
-let composer = null, renderPass = null, gtao = null, bloom = null;
+// Photographic filmic S-curve contrast, subtle rich vibrance & 24mm architectural lens vignette
+const GRADE_SHADER = {
+  uniforms: { tDiffuse: { value: null }, uContrast: { value: 0.16 }, uSat: { value: 1.12 }, uVig: { value: 0.17 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uContrast; uniform float uSat; uniform float uVig; varying vec2 vUv;
+    void main() {
+      vec4 tex = texture2D(tDiffuse, vUv);
+      vec3 c = tex.rgb;
+      // Subtle photographic S-curve for deeper blacks & crisp warm highlights
+      vec3 sc = c * c * (3.0 - 2.0 * c);
+      c = mix(c, sc, uContrast);
+      // Gentle vibrance/saturation lift (preserves skin/linen neutrality while enriching walnut & brass)
+      float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(luma), c, uSat);
+      // Natural 24mm architectural lens vignette
+      vec2 p = (vUv - 0.5) * vec2(1.18, 1.0);
+      float vig = smoothstep(0.95, 0.28, length(p));
+      c *= mix(1.0 - uVig, 1.0, vig);
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), tex.a);
+    }`,
+};
+let composer = null, renderPass = null, gtao = null, bloom = null, gradePass = null;
 function setupComposer() {
   const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600, pr = renderer.getPixelRatio();
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: 4 }));
   renderPass = new RenderPass(scene, persp); composer.addPass(renderPass);
   gtao = new GTAOPass(scene, persp, w, h);
-  gtao.updateGtaoMaterial({ radius: 0.32, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: 16 });
-  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+  gtao.updateGtaoMaterial({ radius: 0.44, distanceExponent: 1.45, thickness: 1.25, scale: 1.32, samples: 12 });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
   const ov = gtao.overrideVisibility.bind(gtao);
   gtao.overrideVisibility = function () { ov(); this.scene.traverse(o => { if (o.userData.noAO || o.isLineSegments2 || (o.material && !Array.isArray(o.material) && o.material.transparent) || o.userData.env) o.visible = false; }); };
   composer.addPass(gtao);
-  bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.5, 1.1); composer.addPass(bloom);
+  bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.24, 0.52, 0.92); composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  gradePass = new ShaderPass(GRADE_SHADER); composer.addPass(gradePass);
 }
 function renderFrame(fast) {
   if (typeof compareRender === 'function' && compareRender(camera)) return;
   if (!fast && QUALITY.high && view.mode !== 'plan' && !view.underlay) {
     if (!composer) setupComposer();
-    renderPass.camera = camera; gtao.camera = camera; bloom.enabled = !!state.settings.shadows && warmth > 0.25; composer.render();
+    renderPass.camera = camera; gtao.camera = camera;
+    bloom.enabled = (!!state.settings.shadows && warmth > 0.22) || (!!state.settings.lamps && (warmth > 0.18 || dayLevel < 0.55));
+    composer.render();
   } else renderer.render(scene, camera);
 }
 let dirty = true;
 const markDirty = () => { dirty = true; };
-function clear(g) { for (const c of [...g.children]) { g.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } }
+function clear(g) { for (const c of [...g.children]) { g.remove(c); c.traverse(o => { if (o.geometry && !o.userData?.sharedGeo) o.geometry.dispose(); }); } }
 function mixHex(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return rgbHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t); }
 function cssVar(n) { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#cccccc'; }
 
-// ---------- sun & sky ----------
-const skyCanvas = mkCanvas(4, 256), skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
+// ---------- sun & 360° Norwegian Øyeren sky dome ----------
+const skyCanvas = mkCanvas(1024, 512), skyTex = new THREE.CanvasTexture(skyCanvas);
+skyTex.colorSpace = THREE.SRGBColorSpace; skyTex.wrapS = THREE.RepeatWrapping;
+const SKY_DOME = new THREE.Mesh(
+  new THREE.SphereGeometry(520, 48, 24),
+  new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+);
+SKY_DOME.position.set(4.4, 2.0, 3.2); SKY_DOME.userData.env = true; SKY_DOME.userData.noAO = true; SKY_DOME.renderOrder = -10;
+scene.add(SKY_DOME);
 function sunPos(hour = state.settings.hour, season = state.settings.season) {
   const lat = 59.95 * DEG;
   const decl = ({ winter: -23.44, spring: 0, summer: 23.44, autumn: 0 }[season] ?? 0) * DEG;
@@ -4273,32 +4853,134 @@ function updateSun() {
     sun.intensity = alt > 0 ? (2.8 + 0.5 * warmth) * clamp((alt / DEG + 1) / 3, 0, 1) : 0;
     sun.color.set(mixHex('#fff4e3', '#ff8636', warmth));
   } else { sun.intensity = 0.75; sun.color.set('#fff8ef'); }
-  hemi.intensity = (0.15 + 0.6 * dayLevel) * (1 - 0.55 * warmth);
-  hemi.color.set(mixHex('#eef3f6', '#ffd2a8', warmth));
-  const ei = (0.12 + 0.43 * dayLevel) * (1 - 0.55 * warmth) + (S.lamps ? 0.1 : 0); if (Math.abs(ei - ENV_I.v) > 0.005) { ENV_I.v = ei; for (const m of MATC.values()) m.envMapIntensity = ei; }
-  amb.intensity = (0.06 + 0.08 * dayLevel) * (1 - 0.5 * warmth) + (S.lamps ? 0.12 : 0);
-  renderer.toneMappingExposure = 1.15 + 0.1 * warmth;
+  const eve = S.lamps && (warmth > 0.25 || dayLevel < 0.55 || S.hour >= 17.5 || S.hour <= 7.5);
+  hemi.intensity = eve ? 0.11 : (0.16 + 0.56 * dayLevel) * (1 - 0.52 * warmth);
+  hemi.color.set(eve ? '#ffd7ae' : mixHex('#eef5fb', '#ffd0a2', warmth));
+  hemi.groundColor.set(eve ? '#22140b' : mixHex('#9a8d7b', '#3a2618', warmth));
+  const ei = eve ? 0.30 : ((0.16 + 0.44 * dayLevel) * (1 - 0.45 * warmth) + (S.lamps ? 0.10 : 0));
+  if (Math.abs(ei - ENV_I.v) > 0.005) {
+    ENV_I.v = ei;
+    for (const m of MATC.values()) m.envMapIntensity = ei;
+    for (const m of AO_MATS.values()) m.envMapIntensity = ei;
+  }
+  amb.intensity = eve ? 0.018 : ((0.05 + 0.08 * dayLevel) * (1 - 0.55 * warmth) + (S.lamps ? 0.04 : 0));
+  renderer.toneMappingExposure = eve ? 1.12 : (1.04 + 0.08 * warmth);
   const wantShadow = shadows && view.mode !== 'plan' && sun.intensity > 0.05;
   if (sun.castShadow !== wantShadow) sun.castShadow = wantShadow;
   const sb = $('#sunBtn'); if (sb) { sb.classList.toggle('on', shadows); sb.setAttribute('aria-pressed', shadows); }
-  updateSky(); buildLamps(); buildRays();
+  renderer.shadowMap.needsUpdate = true;
+  syncEnvMap(); updateSky(); buildLamps(); buildRays();
   if (typeof compareSyncLights === 'function') compareSyncLights();
   markDirty();
 }
 function updateSky() {
-  const g = skyCanvas.getContext('2d'), night = 1 - dayLevel;
-  const top = mixHex(mixHex('#A6C1D6', '#5a6a94', warmth), '#0a1115', night * 0.85), bot = mixHex(mixHex('#E3EAED', '#f3a967', warmth), '#141b1f', night * 0.85);
-  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, top); gr.addColorStop(0.75, mixHex(top, bot, 0.6)); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
-  skyTex.needsUpdate = true; scene.background = view.underlay ? null : skyTex; scene.fog.color.set(bot); markDirty();
+  const g = skyCanvas.getContext('2d'), W = 1024, H = 512, hy = 274;
+  const eve = warmth > 0.25 || dayLevel < 0.45, night = clamp(1 - dayLevel, 0, 1);
+  // Crisp Nordic twilight (cobalt zenith -> coral-gold horizon) vs vivid sunny Nordic blue sky
+  const zenith = eve ? mixHex('#182a4c', '#0b1222', night * 0.55) : '#3874c2';
+  const mid = eve ? mixHex('#5d658a', '#1b2640', night * 0.55) : '#7fb4e6';
+  const hor = eve ? mixHex('#e8995e', '#45343c', night * 0.65) : '#d4e8f8';
+  const gr = g.createLinearGradient(0, 0, 0, hy);
+  gr.addColorStop(0, zenith); gr.addColorStop(0.54, mid); gr.addColorStop(0.84, eve ? mixHex(mid, hor, 0.72) : '#b5d6f2'); gr.addColorStop(1, hor);
+  g.fillStyle = gr; g.fillRect(0, 0, W, hy + 4);
+
+  // Soft sunlit Nordic cumulus / evening wispy clouds
+  const R = rng(eve ? 88 : 42);
+  for (let i = 0; i < 42; i++) {
+    const cx = R() * W, cy = 45 + R() * (hy - 95), rw = 40 + R() * 110, rh = 7 + R() * 18;
+    const cCol = eve ? (cy > hy - 85 ? 'rgba(255,196,136,0.32)' : 'rgba(180,165,195,0.18)') : 'rgba(255,255,255,0.56)';
+    for (const ox of [-W, 0, W]) {
+      const cg = g.createRadialGradient(cx + ox, cy, rh * 0.1, cx + ox, cy, rw);
+      cg.addColorStop(0, cCol); cg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = cg; g.save(); g.translate(cx + ox, cy); g.scale(1, rh / rw); g.beginPath(); g.arc(0, 0, rw, 0, 7); g.fill(); g.restore();
+    }
+  }
+
+  // Lower hemisphere: Øyeren water shimmer + dark pine forested valley below horizon
+  const gnd = g.createLinearGradient(0, hy - 4, 0, H);
+  gnd.addColorStop(0, eve ? '#485974' : '#6192b8');
+  gnd.addColorStop(0.18, eve ? '#2c3d52' : '#4a7ba0');
+  gnd.addColorStop(0.45, eve ? '#1f2b24' : '#3a5738');
+  gnd.addColorStop(1, eve ? '#141c17' : '#2a3f27');
+  g.fillStyle = gnd; g.fillRect(0, hy - 4, W, H - hy + 4);
+
+  // Layered Norwegian mountain & forested ridge silhouettes rising cleanly into window view!
+  const ridge = (y0, amp, freq, col, ph) => {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, hy + 18);
+    for (let x = 0; x <= W; x += 4) {
+      const a = (x / W) * Math.PI * 2;
+      const h = (Math.sin(a * freq + ph) * 0.5 + Math.sin(a * freq * 2.1 + ph * 1.6) * 0.32 + Math.sin(a * freq * 5.3 + ph * 2.7) * 0.18) * 0.5 + 0.5;
+      g.lineTo(x, y0 - amp * h);
+    }
+    g.lineTo(W, hy + 18); g.closePath(); g.fill();
+  };
+  ridge(hy - 6, 36, 3, eve ? '#394761' : '#7496b2', 0.4);
+  ridge(hy + 2, 26, 5, eve ? '#273540' : '#4c7058', 2.0);
+  ridge(hy + 12, 16, 9, eve ? '#1a2720' : '#355336', 4.1);
+
+  // Subtle warm twilight reflection band on Øyeren lake + distant cozy shoreline lights at dusk
+  if (eve) {
+    const ref = g.createLinearGradient(0, hy + 8, 0, hy + 48);
+    ref.addColorStop(0, 'rgba(244,174,114,0.40)'); ref.addColorStop(1, 'rgba(244,174,114,0)');
+    g.fillStyle = ref; g.fillRect(0, hy + 8, W, 40);
+    for (let i = 0; i < 75; i++) {
+      g.fillStyle = R() < 0.7 ? 'rgba(255,214,142,0.82)' : 'rgba(255,244,210,0.60)';
+      g.fillRect(R() * W, hy + 4 + R() * 14, 1.8 + R() * 1.6, 1.6);
+    }
+  }
+  skyTex.needsUpdate = true;
+  SKY_DOME.visible = view.mode !== 'plan' && !view.underlay;
+  scene.background = view.underlay ? null : new THREE.Color(eve ? '#1b2638' : '#b7d6ee');
+  scene.fog.color.set(eve ? '#2d3748' : '#c8dff2');
+  markDirty();
 }
 function buildLamps() {
   clear(groups.lamps);
   if (!state.settings.lamps) return;
-  let n = 0;
+  let n = 0, hasKitchenUpper = false;
   for (const it of state.items) {
-    const d = CAT[it.type]; if (!d?.lamp || n >= 14 || !itemShown(it)) continue;
-    const y = d.hang ? ceilAt(it.x, it.z) - (roomAtPt(it.x, it.z)?.drop || 0) - it.h - 0.1 : (it.y || 0) + it.h * 0.85;
-    const l = new THREE.PointLight('#ffd7a0', d.lampI ?? (d.hang ? 3.2 : 2.2), d.lampR ?? 7, 1.6); l.position.set(it.x, y, it.z); groups.lamps.add(l); n++;
+    if (it.type === 'upper' && it.x < 3.6 && it.z < 2.25) hasKitchenUpper = true;
+    const d = CAT[it.type]; if (!itemShown(it)) continue;
+    const rad = (it.rot || 0) * DEG, fx = Math.sin(rad), fz = Math.cos(rad);
+    const rx = Math.cos(rad), rz = -Math.sin(rad);
+    if (it.type === 'display' && n < 16) {
+      // Warm amber spill from lit walnut shelving & bar cabinet onto nearby sofa & walls
+      const l = new THREE.PointLight('#ffbb62', 1.45, 3.0, 2.0);
+      l.position.set(it.x + fx * 0.28, 1.48, it.z + fz * 0.28);
+      groups.lamps.add(l); n++; continue;
+    }
+    if (!d?.lamp || n >= 16) continue;
+    if (it.type === 'walnut_wall') {
+      // Two evenly spaced 2850K indirect top-halo point lights bathing the entire 3.30 m Marrakesh band & ceiling
+      const span = Math.min(1.05, it.w * 0.30);
+      for (const s of [-1, 1]) {
+        if (n >= 16) break;
+        const l = new THREE.PointLight('#ffbd62', 2.2, 3.8, 2.0);
+        l.position.set(it.x + fx * 0.20 + rx * s * span, (it.y || 0) + it.h + 0.08, it.z + fz * 0.20 + rz * s * span);
+        groups.lamps.add(l); n++;
+      }
+      continue;
+    }
+    let lx = it.x, ly, lz = it.z;
+    let col = '#ffd08e', inten = d.lampI ?? (d.hang ? 4.8 : 2.2), range = d.lampR ?? (d.hang ? 6.0 : 3.6), decay = 2.0;
+    if (it.type === 'sconce') {
+      lx = it.x + fx * 0.16; lz = it.z + fz * 0.16; ly = (it.y || 0) + it.h * 0.60;
+      col = '#ffba64'; inten = 2.1; range = 3.6;
+    } else if (it.type === 'tablelamp' || it.type === 'lamp_ceramic') {
+      lx = it.x; lz = it.z; ly = (it.y || 0) + it.h * 0.72;
+      col = '#ffc272'; inten = 2.0; range = 3.4;
+    } else {
+      ly = d.hang ? ceilAt(it.x, it.z) - (roomAtPt(it.x, it.z)?.drop || 0) - it.h - 0.08 : (it.y || 0) + it.h * 0.85;
+    }
+    const l = new THREE.PointLight(col, inten, range, decay);
+    l.position.set(lx, ly, lz);
+    groups.lamps.add(l); n++;
+  }
+  if (hasKitchenUpper && n < 16) {
+    // Rich warm under-cabinet LED wash across the U-shaped kitchen white quartz & vertical tiles
+    const kl = new THREE.PointLight('#ffd08a', 2.1, 3.8, 2.0);
+    kl.position.set(1.15, 1.32, 1.12);
+    groups.lamps.add(kl);
   }
 }
 // ---------- light rays through the windows (soft additive volumes from each sunlit pane to the floor or the far wall) ----------
@@ -4309,8 +4991,8 @@ const RAY_MAT = new THREE.ShaderMaterial({
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
     void main() {
-      float edge = pow(sin(3.14159 * clamp(vR.x, 0.0, 1.0)), 0.9);
-      float fall = pow(1.0 - clamp(vR.y, 0.0, 1.0), 1.3) * smoothstep(0.0, 0.06, vR.y);
+      float edge = pow(sin(3.14159 * clamp(vR.x, 0.0, 1.0)), 2.4);
+      float fall = pow(1.0 - clamp(vR.y, 0.0, 1.0), 1.6) * smoothstep(0.0, 0.14, vR.y);
       float dust = 0.7 + 0.3 * n(vec2(vR.x * 16.0, vR.y * 3.0)) + 0.15 * step(0.985, h(floor(vec2(vR.x * 90.0, vR.y * 140.0))));
       gl_FragColor = vec4(uColor * uStrength * edge * fall * dust, 1.0);
     }`,
@@ -4324,7 +5006,7 @@ function buildRays() {
   const D = sun.target.position.clone().sub(sun.position).normalize(); // direction the light travels
   if (D.y > -0.01) return;
   RAY_MAT.uniforms.uColor.value.set(mixHex('#fff1d6', '#ffa458', warmth));
-  RAY_MAT.uniforms.uStrength.value = 0.16 + 0.3 * warmth;
+  RAY_MAT.uniforms.uStrength.value = 0.07 + 0.13 * warmth;
   const hd = norm([D.x, D.z]), hl = Math.hypot(D.x, D.z);
   for (const w of state.walls) {
     const { d, n } = wallFrame(w), ht = w.t / 2;
@@ -4354,24 +5036,87 @@ function buildRays() {
 const FIXED_TYPES = new Set(['closet', 'radiator', 'box', 'column', 'backsplash']);
 const isFixture = it => FIXED_TYPES.has(it.type) || ['Kitchen', 'Bath', 'Structure'].includes(CAT[it.type]?.cat);
 const itemShown = it => view.furniture || isFixture(it);
-function applyFurniture() { for (const it of state.items) { const o = itemObjs.get(it.id); if (o) o.visible = itemShown(it); } buildLamps(); if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
+function applyFurniture() { for (const it of state.items) { const o = itemObjs.get(it.id); if (o) o.visible = itemShown(it); } buildLamps(); renderer.shadowMap.needsUpdate = true; if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
 
 // ---------- environment ----------
 function buildGround() {
   const cv = mkCanvas(1024, 1024), g = cv.getContext('2d'), R = rng(21);
-  g.fillStyle = '#7f9866'; g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 220; i++) { g.fillStyle = ['#8fa66d', '#71895a', '#a3a874', '#6b7f55', '#9a9a8a'][Math.floor(R() * 5)]; g.save(); g.translate(R() * 1024, R() * 1024); g.rotate(R() * 3); g.fillRect(-20, -12, 20 + R() * 60, 12 + R() * 30); g.restore(); }
-  g.fillStyle = '#6f8fa3'; g.beginPath(); g.moveTo(0, 60); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, 300 + Math.sin(x / 90) * 40 + Math.sin(x / 33) * 12); g.lineTo(1024, 0); g.lineTo(0, 0); g.fill();
-  g.fillStyle = '#62775a'; g.fillRect(0, 0, 1024, 70);
-  g.strokeStyle = '#9b9890'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 560); g.bezierCurveTo(300, 520, 700, 600, 1024, 540); g.stroke();
+  g.fillStyle = '#5e704c'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 260; i++) { g.fillStyle = ['#6c7e54', '#526442', '#7d855b', '#495a3c', '#7c7e6e'][Math.floor(R() * 5)]; g.save(); g.translate(R() * 1024, R() * 1024); g.rotate(R() * 3); g.fillRect(-20, -12, 24 + R() * 68, 14 + R() * 34); g.restore(); }
+  // Øyeren lake to the east (-z) with subtle water shimmer
+  const lake = g.createLinearGradient(0, 0, 0, 320); lake.addColorStop(0, '#5a788b'); lake.addColorStop(1, '#7999ab');
+  g.fillStyle = lake; g.beginPath(); g.moveTo(0, 60); for (let x = 0; x <= 1024; x += 24) g.lineTo(x, 300 + Math.sin(x / 90) * 40 + Math.sin(x / 33) * 12); g.lineTo(1024, 0); g.lineTo(0, 0); g.fill();
+  g.fillStyle = '#4f6249'; g.fillRect(0, 0, 1024, 70);
+  g.strokeStyle = '#8b8981'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 560); g.bezierCurveTo(300, 520, 700, 600, 1024, 540); g.stroke();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(1300, 64), new THREE.MeshLambertMaterial({ map: t }));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(115, 48), new THREE.MeshLambertMaterial({ map: t }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(4.4, -6.8, 3.2); ground.receiveShadow = true;
-  const hills = new THREE.CylinderGeometry(1250, 1250, 1, 96, 1, true), pos = hills.attributes.position;
-  for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0) { const a = Math.atan2(pos.getZ(i), pos.getX(i)); pos.setY(i, 40 + 50 * (0.5 + 0.5 * Math.sin(a * 5 + 1)) + 30 * Math.sin(a * 13)); } else pos.setY(i, -10);
-  hills.computeVertexNormals();
-  const hm = new THREE.Mesh(hills, new THREE.MeshLambertMaterial({ color: '#4d6150', side: THREE.BackSide })); hm.position.set(4.4, -6.8, 3.2);
-  const env = new THREE.Group(); env.add(ground, hm); env.userData.env = true; return env;
+
+  // Layered Norwegian Fjerdingby / Øyeren forested hill panorama around the horizon
+  const hcv = mkCanvas(2048, 256), hg = hcv.getContext('2d');
+  hg.clearRect(0, 0, 2048, 256);
+  const ridgeLayer = (yBase, amp, freq, col, seedOff) => {
+    hg.fillStyle = col; hg.beginPath(); hg.moveTo(0, 256);
+    for (let x = 0; x <= 2048; x += 8) {
+      const a = (x / 2048) * Math.PI * 2;
+      const n = Math.sin(a * freq + seedOff) * 0.5 + Math.sin(a * freq * 2.3 + seedOff * 1.7) * 0.3 + Math.sin(a * freq * 5.7 + seedOff * 3.1) * 0.2;
+      hg.lineTo(x, yBase - amp * (0.5 + 0.5 * n));
+    }
+    hg.lineTo(2048, 256); hg.closePath(); hg.fill();
+  };
+  ridgeLayer(120, 64, 3, '#6e818a', 0.5);   // distant hazy blue-grey mountains across Øyeren
+  ridgeLayer(162, 52, 5, '#54695c', 2.1);   // mid-distance forested ridge
+  ridgeLayer(200, 38, 9, '#3e5241', 4.3);   // near pine tree silhouette line
+  const ht = new THREE.CanvasTexture(hcv); ht.colorSpace = THREE.SRGBColorSpace; ht.wrapS = THREE.RepeatWrapping;
+  const hills = new THREE.CylinderGeometry(1180, 1180, 145, 96, 1, true);
+  const hm = new THREE.Mesh(hills, new THREE.MeshLambertMaterial({ map: ht, transparent: true, alphaTest: 0.02, side: THREE.BackSide }));
+  hm.position.set(4.4, 24, 3.2);
+
+  const env = new THREE.Group(); env.add(ground);
+
+  // Lush Scandinavian pine & birch treetops framing windows (fog: false so foliage stays vivid through windows!)
+  const RT = rng(404);
+  const trunkM = new THREE.MeshLambertMaterial({ color: '#45362b', fog: false });
+  const birchM = new THREE.MeshLambertMaterial({ color: '#cfc9be', fog: false });
+  const pineMats = ['#233722', '#2c4228', '#1d2f1d'].map(c => new THREE.MeshLambertMaterial({ color: c, fog: false }));
+  const birchMats = ['#3a552c', '#486834', '#58783e'].map(c => new THREE.MeshLambertMaterial({ color: c, fog: false }));
+  const addTree = (tx, tz, scale, isBirch) => {
+    const tr = new THREE.Group();
+    const h = (7.2 + RT() * 3.8) * scale;
+    const baseY = -6.8;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.18 * scale, h * 0.72, 7), isBirch ? birchM : trunkM);
+    trunk.position.y = baseY + h * 0.36; tr.add(trunk);
+    if (isBirch) {
+      const lm = birchMats[Math.floor(RT() * birchMats.length)];
+      for (let k = 0; k < 4; k++) {
+        const cr = new THREE.Mesh(new THREE.IcosahedronGeometry((1.05 + RT() * 0.45) * scale, 1), lm);
+        cr.position.set((RT() - 0.5) * 1.1 * scale, baseY + h * (0.68 + k * 0.08), (RT() - 0.5) * 1.1 * scale);
+        cr.scale.set(1.1, 0.90 + RT() * 0.2, 1.05); tr.add(cr);
+      }
+    } else {
+      const lm = pineMats[Math.floor(RT() * pineMats.length)];
+      for (let k = 0; k < 4; k++) {
+        const t2 = k / 3;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry((1.7 - t2 * 1.0) * scale, (2.8 - t2 * 0.6) * scale, 8), lm);
+        cone.position.y = baseY + h * (0.48 + t2 * 0.18); tr.add(cone);
+      }
+    }
+    tr.position.set(tx, 0, tz);
+    env.add(tr);
+  };
+  // West yard trees (visible through Stue & Soverom 2 windows at z = 8.42)
+  for (const [tx, tz, sc, b] of [
+    [11.5, 16.5, 1.05, true], [6.5, 20.5, 1.12, false], [1.5, 19.0, 1.0, true],
+    [-4.0, 22.0, 1.15, false], [14.5, 23.5, 1.1, false], [8.8, 26.0, 1.2, true],
+    [3.5, 28.5, 1.15, false], [17.0, 14.0, 0.95, true], [-1.5, 15.5, 0.95, false],
+  ]) addTree(tx, tz, sc, b);
+  // East slope treetops flanking the open Øyeren lake vista (kept clear of Spisestue center x=3..7)
+  for (const [tx, tz, sc, b] of [
+    [-5.5, -14.5, 0.90, true], [-1.2, -19.5, 0.85, false], [10.8, -16.5, 0.92, true],
+    [14.5, -13.0, 1.0, false], [16.0, -5.5, 1.05, true], [17.0, 4.0, 1.1, false],
+  ]) addTree(tx, tz, sc, b);
+
+  env.userData.env = true; return env;
 }
 const ENV = buildGround(); scene.add(ENV);
 let facadeM = null;
@@ -4386,6 +5131,7 @@ function facadeMat() {
 function buildContext() {
   clear(groups.context);
   ENV.visible = view.mode !== 'plan' && !view.underlay;
+  SKY_DOME.visible = ENV.visible;
   if (!state.settings.context || view.mode === 'plan') return;
   const g = groups.context, f = facadeMat(), dark = mat('#3a3d40', 0.9), con = mat('#a6a39c', 0.9);
   bx(g, 33.03, 6.55, 8.82, -24 + 33.03 / 2, -6.8, 4.21, f, { uv: true });
@@ -4494,6 +5240,7 @@ function buildWalls() {
     if (!view.low) for (const x of ops) buildOpening(w, { d, n, ht }, x.o, roomSide(x.o.pos, 1), roomSide(x.o.pos, -1));
     buildTrim(w, { d, ht, u0, u1, es: e.s, ee: e.e }, zones, P);
   }
+  renderer.shadowMap.needsUpdate = true;
 }
 // an open passage that only bounds two rooms: dashes on the floor in the plan view
 const OPEN_MAT = new THREE.MeshBasicMaterial({ color: '#8a8f93' });
@@ -4516,8 +5263,14 @@ const SKIRT = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.0
 const SKIRT_TALL = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.016, 0); s.lineTo(0.016, 0.092); s.bezierCurveTo(0.016, 0.104, 0.007, 0.104, 0.007, 0.112); s.lineTo(0.007, 0.12); s.lineTo(0, 0.12); s.closePath(); return s; })();
 const CROWN = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.01, 0); s.lineTo(0.012, 0.008); s.lineTo(0.02, 0.01); s.quadraticCurveTo(0.026, 0.07, 0.084, 0.08); s.lineTo(0.088, 0.088); s.lineTo(0.1, 0.09); s.lineTo(0.1, 0.11); s.lineTo(0, 0.11); s.closePath(); return s; })();
 const COVE = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.006, 0); s.quadraticCurveTo(0.008, 0.042, 0.048, 0.044); s.lineTo(0.05, 0.05); s.lineTo(0, 0.05); s.closePath(); return s; })();
+function roomPaintHex(r) {
+  if (!r?.wall) return null;
+  if (r.wall[0] === '#') return r.wall;
+  const def = MATS[r.wall];
+  return def?.color || def?.o?.base || null;
+}
 function buildTrim(w, fr, zones, P) {
-  const S = state.settings, { d, ht } = fr, n = [-d[1], d[0]], sk = mat(S.skirting, 0.5), co = mat('#F3F2EE', 0.7), g = groups.trim, classic = S.trim === 'classic';
+  const S = state.settings, { d, ht } = fr, n = [-d[1], d[0]], skDef = mat(S.skirting, 0.5), coDef = mat('#F3F2EE', 0.7), g = groups.trim, classic = S.trim === 'classic';
   for (const s of [1, -1]) {
     const runs = [];
     for (const z of zones[s]) {
@@ -4527,6 +5280,9 @@ function buildTrim(w, fr, zones, P) {
     }
     const Pf = (u, y, off) => P(u, y, s * ht + off);
     for (const r of runs) {
+      const drenchHex = r.room.colorDrench ? roomPaintHex(r.room) : null;
+      const sk = drenchHex ? mat(drenchHex, 0.42) : skDef;
+      const co = drenchHex ? mat(drenchHex, 0.54) : coDef;
       if (r.room.skirt !== false && !r.door) profileRun(g, Pf, d, n, r.ua, r.ub, 0, s, classic ? SKIRT_TALL : SKIRT, sk);
       if (S.cornice && S.ceilMode === 'flat' && !view.low && view.mode !== 'plan' && !hasPocket(r.room, w.id)) profileRun(g, Pf, d, n, r.ua, r.ub, S.ceilH - (r.room.drop || 0) - (classic ? 0.11 : 0.05), s, classic ? CROWN : COVE, co);
     }
@@ -4566,7 +5322,8 @@ function buildOpening(w, fr, o, roomA, roomB) {
   g.position.set(w.a[0] + d[0] * o.pos, 0, w.a[1] + d[1] * o.pos); g.rotation.y = Math.atan2(-d[1], d[0]);
   const white = mat('#F5F4F0', 0.5), W = o.w, H = o.h, S = o.sill || 0;
   const sides = []; if (roomA) sides.push(1); if (roomB) sides.push(-1);
-  const casing = (s, y0, top) => { const z = s * (ht + 0.009); bx(g, 0.07, top - y0 + 0.07, 0.018, -W / 2 - 0.035, y0, z, white, { r: 0.005 }); bx(g, 0.07, top - y0 + 0.07, 0.018, W / 2 + 0.035, y0, z, white, { r: 0.005 }); bx(g, W + 0.14, 0.07, 0.018, 0, top, z, white, { r: 0.005 }); };
+  const sideMatFor = s => { const rm = s > 0 ? roomA : roomB; const h = rm?.colorDrench ? roomPaintHex(rm) : null; return h ? mat(h, 0.42) : white; };
+  const casing = (s, y0, top) => { const cm = sideMatFor(s), z = s * (ht + 0.009); bx(g, 0.07, top - y0 + 0.07, 0.018, -W / 2 - 0.035, y0, z, cm, { r: 0.005 }); bx(g, 0.07, top - y0 + 0.07, 0.018, W / 2 + 0.035, y0, z, cm, { r: 0.005 }); bx(g, W + 0.14, 0.07, 0.018, 0, top, z, cm, { r: 0.005 }); };
   const lever = (parent, x, y, z, dirx, zs) => { const rose = cy(parent, 0.026, 0.026, 0.01, x, 0, 0, STEEL, 24); rose.rotation.x = Math.PI / 2; rose.position.set(x, y, z); const neck = cy(parent, 0.009, 0.009, 0.04, x, 0, 0, STEEL, 12); neck.rotation.x = Math.PI / 2; neck.position.set(x, y, z + zs * 0.02); const lv = bx(parent, 0.13, 0.017, 0.017, x - dirx * 0.06, y - 0.0085, z + zs * 0.042, STEEL, { r: 0.007 }); return lv; };
   if (o.type === 'window') {
     const fw = 0.055, fd = 0.1, fm = mat(o.color || '#F5F4F0', 0.42), panes = o.panes || 1, inner = sides.length ? sides[0] : 1;
@@ -4588,7 +5345,8 @@ function buildOpening(w, fr, o, roomA, roomB) {
     const cs = o.type === 'opening' ? (o.casing === false ? [] : (sides.length ? sides : [1, -1])) : sides;
     for (const s of cs) casing(s, 0, H);
     if (o.type === 'opening') { // lining on the reveal of a cased opening
-      for (const s of [-1, 1]) bx(g, 0.016, H, 2 * ht + 0.004, s * (W / 2 - 0.008), 0, 0, white, { r: 0.003 }); bx(g, W, 0.016, 2 * ht + 0.004, 0, H - 0.016, 0, white, { r: 0.003 });
+      const openM = (roomA?.colorDrench ? sideMatFor(1) : roomB?.colorDrench ? sideMatFor(-1) : white);
+      for (const s of [-1, 1]) bx(g, 0.016, H, 2 * ht + 0.004, s * (W / 2 - 0.008), 0, 0, openM, { r: 0.003 }); bx(g, W, 0.016, 2 * ht + 0.004, 0, H - 0.016, 0, openM, { r: 0.003 });
     } else {
       const dir = o.hinge === 'end' ? -1 : 1, sw = o.swing || 1, lw = W - 0.03, lh = H - 0.015, col = o.color || (o.type === 'front' ? '#E7E6E1' : '#F4F3EF');
       for (const s of [-1, 1]) bx(g, 0.03, H, 2 * ht + 0.004, s * (W / 2 - 0.015), 0, 0, white, { r: 0.004 }); bx(g, W, 0.03, 2 * ht + 0.004, 0, H - 0.03, 0, white, { r: 0.004 });
@@ -4611,10 +5369,29 @@ function buildOpening(w, fr, o, roomA, roomB) {
 }
 function shapeGeo(poly, yFn, up) {
   const geo = new THREE.ShapeGeometry(new THREE.Shape(poly.map(p => new THREE.Vector2(p[0], p[1]))));
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getY(i); pos.setXYZ(i, x, yFn(x, z), z); }
+  const pos = geo.attributes.position, uv1 = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getY(i);
+    pos.setXYZ(i, x, yFn(x, z), z);
+    uv1[i * 2] = clamp(x / 9.2, 0, 1);
+    uv1[i * 2 + 1] = clamp(1 - z / 8.8, 0, 1);
+  }
+  geo.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
   if (up) { const idx = geo.index.array; for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } }
   geo.computeVertexNormals(); return geo;
+}
+function aoMat(base, kind) {
+  const tex = AO_MAPS[kind];
+  if (!tex || view.underlay || !state?.walls || state.walls.length !== 16) return base;
+  const k = base.uuid + '|' + kind;
+  if (!AO_MATS.has(k)) {
+    const c = base.clone();
+    c.aoMap = tex;
+    c.aoMapIntensity = kind === 'floor' ? 0.92 : 0.98;
+    c.envMapIntensity = ENV_I.v;
+    AO_MATS.set(k, c);
+  }
+  return AO_MATS.get(k);
 }
 // curtain pocket (room.pocket = wall id): a slot along that wall in a lowered ceiling, open up to the main ceiling, with the curtain track inside
 const POCKET_W = 0.15;
@@ -4656,17 +5433,17 @@ function buildFloors() {
   clear(groups.floors); clear(groups.ceil);
   for (const f of FACES) {
     const r = f.room;
-    const fm = new THREE.Mesh(shapeGeo(f.face.poly, () => 0, true), floorMat(r.floor)); fm.receiveShadow = true; fm.userData = { kind: 'floor', roomId: r.id }; groups.floors.add(fm);
-    const cm = getMat(r.ceil), cy = (x, z) => ceilAt(x, z) - (r.drop || 0), ps = pocketSplit(f);
+    const fm = new THREE.Mesh(shapeGeo(f.face.poly, () => 0, true), aoMat(floorMat(r.floor), 'floor')); fm.receiveShadow = true; fm.userData = { kind: 'floor', roomId: r.id }; groups.floors.add(fm);
+    const cm = aoMat(getMat(r.ceil), 'ceil'), cy = (x, z) => ceilAt(x, z) - (r.drop || 0), ps = pocketSplit(f);
     if (!ps && r.hallCeil && r.id === 'r_entry') {
       const hallPoly = clipHalf(f.face.poly, [0, -1], -4.21);
       const entryPoly = clipHalf(f.face.poly, [0, 1], 4.21);
-      if (hallPoly) { const hc = new THREE.Mesh(shapeGeo(hallPoly, cy, false), getMat(r.hallCeil)); hc.castShadow = hc.receiveShadow = true; hc.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(hc); }
+      if (hallPoly) { const hc = new THREE.Mesh(shapeGeo(hallPoly, cy, false), aoMat(getMat(r.hallCeil), 'ceil')); hc.castShadow = hc.receiveShadow = true; hc.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(hc); }
       if (entryPoly) { const ec = new THREE.Mesh(shapeGeo(entryPoly, cy, false), cm); ec.castShadow = ec.receiveShadow = true; ec.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(ec); }
     } else {
       const pieces = ps ? [...ps.main.map(p => [p, cy]), [ps.slot, (x, z) => ceilAt(x, z) - 0.002]] : [[f.face.poly, cy]];
       for (const [poly, yf] of pieces) { const c = new THREE.Mesh(shapeGeo(poly, yf, false), ps && poly === ps.slot ? dimMat(cm, 0.78) : cm); c.castShadow = c.receiveShadow = true; c.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(c); }
-      if (ps) for (const o of ps.extras(cm)) { o.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(o); }
+      if (ps) for (const o of ps.extras(getMat(r.ceil))) { o.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(o); }
     }
   }
   if (view.underlay) return;
@@ -4710,24 +5487,70 @@ function buildRoof() {
   const m = mb.mesh(k => k === '_s' ? mat('#EDEBE5', 0.9) : k === '_f' ? mat('#3b3e41', 0.8) : getMat(k));
   m.castShadow = true; m.receiveShadow = true; m.userData = { kind: 'roof' }; groups.roof.add(m);
 }
-// ---------- items ----------
+// ---------- items + grounded physical contact shadows ----------
 const itemObjs = new Map();
+let CONTACT_TEX = null;
+function contactShadowTex() {
+  if (CONTACT_TEX) return CONTACT_TEX;
+  const S = 256, cv = mkCanvas(S, S), g = cv.getContext('2d');
+  // Smooth rounded-rectangle drop shadow with double falloff (tight core darkness + wide soft penumbra)
+  g.clearRect(0, 0, S, S);
+  const pad = 42, r = 38;
+  const rrect = (x, y, w, h, rad) => { g.beginPath(); g.moveTo(x + rad, y); g.lineTo(x + w - rad, y); g.quadraticCurveTo(x + w, y, x + w, y + rad); g.lineTo(x + w, y + h - rad); g.quadraticCurveTo(x + w, y + h, x + w - rad, y + h); g.lineTo(x + rad, y + h); g.quadraticCurveTo(x, y + h, x, y + h - rad); g.lineTo(x, y + rad); g.quadraticCurveTo(x, y, x + rad, y); g.closePath(); };
+  for (let i = 0; i < 16; i++) {
+    const t = i / 15, inset = pad * (0.2 + 0.95 * t), rad = r * (1.2 - 0.5 * t);
+    g.fillStyle = `rgba(14, 8, 4, ${(0.045 + 0.065 * t * t).toFixed(3)})`;
+    rrect(inset, inset, S - 2 * inset, S - 2 * inset, rad);
+    g.fill();
+  }
+  return (CONTACT_TEX = new THREE.CanvasTexture(cv));
+}
+const SHADOW_HEAVY = new Set(['sofa', 'sofa2', 'sofa_l', 'bed_double', 'bed_single', 'coffee_block', 'display', 'sideboard_fluted', 'sideboard', 'tvbench', 'closet', 'wardrobe', 'base', 'sink', 'oven', 'dishwasher', 'tall_cab']);
+const SHADOW_LIGHT = new Set(['armchair', 'dining', 'dining_round', 'coffee', 'coffee_round', 'chair_uph', 'chair', 'olive_tree', 'side_drum', 'desk', 'dresser', 'nightstand', 'pouf', 'footstool', 'nightstand_float']);
+function rugTopAt(x, z) {
+  let y = 0;
+  for (const r of state?.items || []) {
+    if (r.type !== 'rug' && r.type !== 'rug_round') continue;
+    const a = (r.rot || 0) * DEG, dx = x - r.x, dz = z - r.z;
+    const lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a);
+    if (Math.abs(lx) < r.w / 2 + 0.05 && Math.abs(lz) < r.d / 2 + 0.05) {
+      y = Math.max(y, r.pat === 'shag' ? 0.025 : r.pat === 'chunky' ? 0.021 : 0.011);
+    }
+  }
+  return y;
+}
+function addContactShadow(o, it) {
+  const heavy = SHADOW_HEAVY.has(it.type), light = SHADOW_LIGHT.has(it.type);
+  if (!heavy && !light) return;
+  const isFloat = it.type === 'nightstand_float';
+  const pad = heavy ? 1.15 : isFloat ? 1.38 : 1.20;
+  const op = heavy ? 0.64 : isFloat ? 0.34 : 0.46;
+  const m = new THREE.MeshBasicMaterial({ map: contactShadowTex(), transparent: true, opacity: op, depthWrite: false });
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(it.w * pad, it.d * pad), m);
+  sh.rotation.x = -Math.PI / 2;
+  sh.position.y = isFloat ? -(it.y || 0) + rugTopAt(it.x, it.z) + 0.005 : rugTopAt(it.x, it.z) + 0.004;
+  sh.userData = { itemId: it.id, ns: true, noAO: true };
+  sh.renderOrder = 2;
+  o.add(sh);
+}
 function itemY(it) { const d = CAT[it.type]; return d?.hang ? ceilAt(it.x, it.z) - (roomAtPt(it.x, it.z)?.drop || 0) - it.h : (it.y || 0); }
 function makeItemObj(it) {
   const d = CAT[it.type]; if (!d) return null;
   const o = new THREE.Group(); o.add(d.build(it));
   o.position.set(it.x, itemY(it), it.z); o.rotation.y = (it.rot || 0) * DEG;
   o.traverse(m => { if (m.isMesh) { m.userData.itemId = it.id; m.castShadow = !m.userData.ns && m.material !== GLASS; m.receiveShadow = true; } });
+  addContactShadow(o, it);
   o.userData.itemId = it.id; o.visible = itemShown(it); return o;
 }
-function buildItems() { clear(groups.items); itemObjs.clear(); for (const it of state.items) { const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); } } }
+function buildItems() { clear(groups.items); itemObjs.clear(); for (const it of state.items) { const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); } } renderer.shadowMap.needsUpdate = true; }
 function rebuildItem(it) {
-  const old = itemObjs.get(it.id); if (old) { groups.items.remove(old); old.traverse(m => m.geometry?.dispose()); }
+  const old = itemObjs.get(it.id); if (old) { groups.items.remove(old); old.traverse(m => { if (m.geometry && !m.userData?.sharedGeo) m.geometry.dispose(); }); }
   const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); }
+  renderer.shadowMap.needsUpdate = true;
   if (view.mode === 'plan') buildPlanGuides();
   markDirty();
 }
-function moveItemObj(it) { const o = itemObjs.get(it.id); if (o) { o.position.set(it.x, itemY(it), it.z); o.rotation.y = (it.rot || 0) * DEG; } if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
+function moveItemObj(it) { const o = itemObjs.get(it.id); if (o) { o.position.set(it.x, itemY(it), it.z); o.rotation.y = (it.rot || 0) * DEG; } renderer.shadowMap.needsUpdate = true; if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
 
 // ---------- Plan-view architectural 2D door-swing arcs & furniture clearance checks ----------
 const planLabels = [];
@@ -4814,6 +5637,7 @@ function rebuild(o = { all: true }) {
   if (o.all || o.lamps) buildLamps();
   if (o.all || o.walls || o.items || o.guides) buildPlanGuides();
   if (typeof refreshSelection === 'function') refreshSelection();
+  renderer.shadowMap.needsUpdate = true;
   PERF.push(['rebuild', Math.round(performance.now() - t0)]); markDirty();
 }
 
@@ -5049,7 +5873,7 @@ function placeAt(e) {
   toast(`Placed ${CAT[it.type].name} · drag to adjust or R to rotate`);
 }
 function cancelTools() {
-  if (ghost) { groups.helpers.remove(ghost); ghost.traverse(m => m.geometry?.dispose()); ghost = null; }
+  if (ghost) { groups.helpers.remove(ghost); ghost.traverse(m => { if (m.geometry && !m.userData?.sharedGeo) m.geometry.dispose(); }); ghost = null; }
   placing = null; wallStart = null; measureStart = null; cursorPt = null; drawToolPreview(); renderHint();
 }
 
@@ -5890,6 +6714,7 @@ function itemPanel(it) {
   const dims = d.chaise && it.cl ? `${cm(it.w)} × ${cm(it.d)}/${cm(it.cl)} cm` : `${cm(it.w)} × ${cm(it.d)} cm`;
   let h = head(esc(d.name), `${d.brand ? d.brand + ' · ' : ''}${itemSub(d)} · ${dims}`) + '<div class="pbody">';
   if (d.url) h += `<a class="item-link" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">View ${esc(d.brand || '')} product page ↗</a>`;
+  if (it.type === 'walnut_wall') h += `<a class="item-link" href="./byggeguide.html">📐 Åpne komplett bygge- og kjøpsguide + tegninger (Forslag 3) ↗</a>`;
   h += `<div class="qbar">
     <button class="btn" id="it-r90" title="Rotate 90° (R)">↻ +90°</button>
     <button class="btn" id="it-swap" title="Browse similar items in this category">Swap</button>
@@ -5975,6 +6800,7 @@ const wire = {
       const list = r.id === 'r_bath' ? ROOM_PALETTES.bath : ROOM_PALETTES.dry;
       const p = list[+b.dataset.pal]; if (!p) return;
       r.floor = p.floor; r.wall = p.wall; r.ceil = p.ceil;
+      if ('colorDrench' in p) r.colorDrench = p.colorDrench; else delete r.colorDrench;
       if (r.id === 'r_bath') {
         for (const it of state.items) {
           if (it.type === 'box' && it.x < 2.2 && it.z > 2.2 && it.z < 4.3) it.c1 = p.wall;
@@ -5996,6 +6822,7 @@ const wire = {
     dr.addEventListener('input', f); dr.addEventListener('change', f);
     $('#rm-pocket', insp)?.addEventListener('change', e => { if (e.target.value) { r.pocket = e.target.value; if ((r.drop || 0) < 0.05) r.drop = 0.07; } else delete r.pocket; rebuild({ walls: true, items: true }); commit(); renderInspector(); });
     $('#rm-skirt', insp).addEventListener('change', e => { r.skirt = e.target.checked; buildWalls(); commit(); });
+    $('#rm-drench', insp)?.addEventListener('change', e => { r.colorDrench = e.target.checked; buildWalls(); commit(); });
     $('#rm-panels', insp).addEventListener('change', e => { if (e.target.value) r.panels = e.target.value; else delete r.panels; buildWalls(); commit(); });
     $('#rm-allfloor', insp).onclick = () => { state.rooms.forEach(q => { if (q.id !== 'r_bath' || q.id === r.id) q.floor = r.floor; }); buildFloors(); commit(); renderLeft(); toast('Floor applied to all rooms except the bathroom'); };
     $('#rm-clear', insp).onclick = () => { let n = 0; for (const w of state.walls) for (const side of ['A', 'B']) { if (!w.finish?.[side]) continue; const { L, d, n: nn } = wallFrame(w), sg = side === 'A' ? 1 : -1, p = add(add(w.a, mul(d, L / 2)), mul(nn, sg * (w.t / 2 + 0.06))); if (roomAtPt(p[0], p[1])?.id === r.id) { delete w.finish[side]; n++; } } buildWalls(); commit(); toast(n ? `Cleared ${n} wall override${n > 1 ? 's' : ''}` : 'No wall overrides in this room'); };
@@ -6046,10 +6873,10 @@ function openingPanel(w, o) {
 }
 const ROOM_PALETTES = {
   dry: [
+    { name: 'Boutique Hotel', sub: 'Dark walnut · umber drenched', floor: 'herring_walnut_dark', wall: 'paint_umber_taupe', ceil: 'paint_warm', colorDrench: true, dots: ['#492E1F', '#6E5F4F', '#EEE7DA'] },
+    { name: 'Walnut & Limewash', sub: 'Dark herring · Marrakesh', floor: 'herring_walnut_dark', wall: 'limewash_marrakesh', ceil: 'paint_warm', dots: ['#492E1F', '#93816E', '#EEE7DA'] },
     { name: 'Budget Plan', sub: 'Gerflor oak · warm white', floor: 'gerflor_herring', wall: 'paint_warm', ceil: 'paint_white', dots: ['#C6A378', '#EEE7DA', '#F3F1EA'] },
-    { name: 'Warm Nordic', sub: 'Natural oak · soft beige', floor: 'oak_natural', wall: 'paint_beige', ceil: 'paint_white', dots: ['#D0AC7C', '#CBBDA6', '#F3F1EA'] },
-    { name: 'Cozy Walnut', sub: 'Warm herring · taupe', floor: 'herring_warm', wall: 'paint_taupe', ceil: 'paint_white', dots: ['#85562F', '#806E5D', '#F3F1EA'] },
-    { name: 'Crisp Sage', sub: 'White oak · sage walls', floor: 'oak_white', wall: 'paint_sage', ceil: 'paint_white', dots: ['#E2D4BD', '#A8B49F', '#F3F1EA'] },
+    { name: 'Studio Green', sub: 'Dark walnut · deep green', floor: 'herring_walnut_dark', wall: 'paint_studio_green', ceil: 'paint_warm', colorDrench: true, dots: ['#492E1F', '#2F3B31', '#EEE7DA'] },
   ],
   bath: [
     { name: 'Budget Tile', sub: 'Terra · Dove · oak slats', floor: 'mosaic_terra', wall: 'tile_dove_60', ceil: 'slats_oak', dots: ['#CBBFA9', '#CFCBC2', '#CFAF85'] },
@@ -6068,6 +6895,7 @@ function roomPanel(r, s) {
   h += `<div class="sec"><h4>Walls</h4>${swGrid('rw', wallKeys(), r.wall, { custom: true })}</div>`;
   h += `<div class="sec"><h4>Ceiling</h4>${swGrid('rc', matKeys('c'), r.ceil, { custom: true })}${r.id === 'r_entry' ? `<div class="sec"><h4>Hallway ceiling (Gang til bad)</h4>${swGrid('rhc', matKeys('c'), r.hallCeil || null, { def: true, custom: true })}</div>` : ''}</div>`;
   if (typeof roomCostHtml === 'function') h += roomCostHtml(r);
+  if (r.id === 'r_bed1') h += `<div class="sec"><h4>Byggeguide (Forslag 3)</h4><a class="item-link" href="./byggeguide.html">📐 Valnøtt-hotellvegg: innkjøp, kuttplan &amp; tegninger ↗</a></div>`;
   if (f) h += `<details class="acc"><summary>Dimensions &amp; wall lengths</summary><div class="acc-body">${dimsSection(f.face.inner, r.ref, r.refNote, r)}<button class="btn" id="rm-plan" style="justify-content:center">Measure in floor plan</button></div></details>`;
   const pw = f ? [...new Set(f.face.ws)].filter(w => w && !w.open && (w.openings || []).some(o => o.type === 'window' || o.type === 'balcony')) : [], ip = f ? interiorPoint(f.face.poly) : [0, 0];
   const compass = w => { const m = [(w.a[0] + w.b[0]) / 2 - ip[0], (w.a[1] + w.b[1]) / 2 - ip[1]]; return Math.abs(m[0]) > Math.abs(m[1]) ? (m[0] > 0 ? 'south' : 'north') : (m[1] > 0 ? 'west' : 'east'); };
@@ -6076,6 +6904,7 @@ function roomPanel(r, s) {
     <label class="field"><span>Lowered ceiling (cm below main ceiling)</span><input type="number" id="rm-drop" min="0" max="80" step="1" value="${cm(r.drop || 0)}"></label>
     ${pocketSel}
     <label class="check"><input type="checkbox" id="rm-skirt"${r.skirt !== false ? ' checked' : ''}> Skirting boards</label>
+    <label class="check"><input type="checkbox" id="rm-drench"${r.colorDrench ? ' checked' : ''}> Color-drenched trim &amp; casings</label>
     <label class="field"><span>Wall panelling</span><select id="rm-panels">${[['', 'None'], ['tall', 'Tall frame panels'], ['dado', 'Dado rail with panels above and below']].map(([k, v]) => `<option value="${k}"${(r.panels || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
     <div class="row"><button class="btn" id="rm-allfloor">Use floor everywhere</button><button class="btn" id="rm-clear">Reset wall faces</button></div>
   </div></details>`;
@@ -6224,7 +7053,12 @@ const STD_META = {
   chair: ['Chairs & benches', null, ['nordic']], chair_uph: ['Chairs & benches', null, ['curved']], stool: ['Chairs & benches', ['Dining', 'Kitchen'], ['round']], bench: ['Chairs & benches', ['Dining', 'Decor'], ['nordic']],
   bed_double: ['Beds'], bed_single: ['Beds'],
   wardrobe: ['Wardrobes', ['Bedroom', 'Decor']], closet: ['Wardrobes', ['Bedroom', 'Decor']],
-  dresser: ['Dressers & nightstands'], nightstand: ['Dressers & nightstands'],
+  dresser: ['Dressers & nightstands'], nightstand: ['Dressers & nightstands'], nightstand_float: ['Dressers & nightstands', ['Bedroom'], ['wall', 'nordic']],
+  walnut_wall: ['Wall & mirrors', ['Bedroom', 'Living'], ['wall', 'fluted']],
+  globe_flush: ['Lighting', ['Bedroom', 'Living', 'Dining', 'Decor'], ['round']],
+  kitchen_decor: ['Plants & decor', ['Kitchen', 'Decor'], ['nordic']],
+  olive_tree: ['Plants & decor', ['Living', 'Dining', 'Bedroom', 'Decor'], ['nordic']],
+  olive_vase: ['Plants & decor', ['Dining', 'Living', 'Bedroom', 'Decor'], ['round']],
   desk: ['Desks & office'], office_chair: ['Desks & office'],
   base: ['Cabinets & islands'], sink: ['Cabinets & islands'], counter_open: ['Cabinets & islands'], island: ['Cabinets & islands'], tall_cab: ['Cabinets & islands'],
   upper: ['Wall cabinets', null, ['wall']], upper_open: ['Wall cabinets', null, ['wall']], spice: ['Wall cabinets', null, ['wall']],
@@ -6446,17 +7280,18 @@ let thumbR = null; const THUMBS = new Map();
 function thumbFor(type) {
   if (THUMBS.has(type)) return THUMBS.get(type);
   try {
-    if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(160, 120); thumbR.outputColorSpace = THREE.SRGBColorSpace; thumbR.toneMapping = THREE.ACESFilmicToneMapping; }
+    if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(160, 120); thumbR.outputColorSpace = THREE.SRGBColorSpace; thumbR.toneMapping = THREE.AgXToneMapping; }
     const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#ffffff', '#8a8070', 1.7)); const dl = new THREE.DirectionalLight('#ffffff', 2.2); dl.position.set(3, 5, 4); sc.add(dl);
     const it = newItem(type, 0, 0); it.id = 'thumb-' + type; const o = CAT[type].build(it); sc.add(o);
     const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), r = Math.max(0.15, b.getSize(new THREE.Vector3()).length() / 2);
     const cam = new THREE.PerspectiveCamera(32, 4 / 3, 0.01, 100); cam.position.set(c.x + r * 1.7, c.y + r * 1.3, c.z + r * 2.4); cam.lookAt(c);
-    thumbR.render(sc, cam); const url = thumbR.domElement.toDataURL('image/png'); THUMBS.set(type, url); o.traverse(m => m.geometry?.dispose()); return url;
+    thumbR.render(sc, cam); const url = thumbR.domElement.toDataURL('image/png'); THUMBS.set(type, url); o.traverse(m => { if (m.geometry && !m.userData?.sharedGeo) m.geometry.dispose(); }); return url;
   } catch { return ''; }
 }
 function buildTab() {
   const S = state.settings, hh = Math.floor(S.hour), mm = Math.round((S.hour - hh) * 60);
   return `<details class="acc" open><summary>Daylight &amp; lamps</summary><div class="acc-body">
+    <div class="row" style="margin-bottom:6px"><button class="btn" id="b-mood-hotel">✦ Hotel evening</button><button class="btn" id="b-mood-day">☀ Nordic daylight</button></div>
     <label class="field"><span>Time of day: <b id="b-hrv">${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b></span><input type="range" id="b-hr" min="5" max="22" step="0.25" value="${S.hour}"></label>
     <label class="field"><span>Season</span><select id="b-season">${[['winter', 'Winter (Dec)'], ['spring', 'Spring (Mar)'], ['summer', 'Summer (Jun)'], ['autumn', 'Autumn (Sep)']].map(([k, v]) => `<option value="${k}"${k === S.season ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" id="b-lamps"${S.lamps ? ' checked' : ''}> Lamps on</label>
@@ -6499,6 +7334,8 @@ function wireBuild(el) {
   bindSw(el, 'b-sk', (v, live) => { S.skirting = v; buildWalls(); if (!live) { commit(); renderLeft(); } });
   bindSw(el, 'b-ext', v => { S.extFinish = v; buildWalls(); commit(); renderLeft(); });
   const hr = $('#b-hr', el); hr.addEventListener('input', () => { S.hour = +hr.value; S.shadows = true; const h = Math.floor(S.hour), m = Math.round((S.hour - h) * 60); $('#b-hrv', el).textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; updateSun(); }); hr.addEventListener('change', commit);
+  $('#b-mood-hotel', el)?.addEventListener('click', () => { Object.assign(S, { hour: 18.25, season: 'autumn', shadows: true, lamps: true }); LAMPS_ON.v = true; updateSun(); rebuild({ items: true, walls: true }); commit(); renderLeft(); toast('Hotel evening lighting'); });
+  $('#b-mood-day', el)?.addEventListener('click', () => { Object.assign(S, { hour: 13.0, season: 'summer', shadows: true, lamps: false }); LAMPS_ON.v = false; updateSun(); rebuild({ items: true, walls: true }); commit(); renderLeft(); toast('Nordic daylight'); });
   $('#b-season', el).onchange = e => { S.season = e.target.value; if (S.shadows) { S.hour = goldenHour(S.season); renderLeft(); } updateSun(); commit(); };
   $('#b-lamps', el).onchange = e => { S.lamps = e.target.checked; LAMPS_ON.v = S.lamps; updateSun(); rebuild({ items: true, walls: true }); commit(); };
   $('#b-hq', el).onchange = e => { QUALITY.high = e.target.checked; try { localStorage.setItem('msv11c.hq', QUALITY.high ? '1' : '0'); } catch { } markDirty(); };
@@ -6511,7 +7348,7 @@ const PHOTO_BASE = '../listing/images/';
 const PHOTOS = [['01', 'Balkong', 'Balcony with the view east to Øyeren'], ['02', 'Utsikt', 'View over Fjerdingby and the lake'], ['03', 'Stue', 'Living room toward the dining room'], ['04', 'Stue', 'Living room, west window'], ['05', 'Plan', 'Floor plan (Anticimex)'], ['06', 'Stue', 'Living room, TV wall'], ['07', 'Stue', 'Living room, corner sofa'], ['08', 'Stue', 'Living room'], ['09', 'Stue', 'Opening to the dining room'], ['10', 'Spisestue', 'Dining room and balcony door'], ['11', 'Spisestue', 'Dining room toward the living room'], ['12', 'Spisestue', 'Balcony door, open'], ['13', 'Balkong', 'Covered balcony'], ['14', 'Stue', 'Details'], ['15', 'Balkong', 'Balcony, yellow cladding'], ['16', 'Balkong', 'Balcony toward the south'], ['17', 'Spisestue', 'View through the balcony door'], ['18', 'Spisestue', 'Dining room toward the kitchen'], ['19', 'Kjøkken', 'Kitchen with counter under the window'], ['20', 'Kjøkken', 'Kitchen, U-shape'], ['21', 'Kjøkken', 'Kitchen toward the dining room'], ['22', 'Soverom 1', 'Main bedroom'], ['23', 'Soverom 1', 'Main bedroom, sliding wardrobe'], ['24', 'Soverom 2', 'Bedroom 2 as office'], ['25', 'Soverom 2', 'Bedroom 2 from the door'], ['26', 'Soverom 2', 'Bedroom 2, wardrobe (not included)'], ['27', 'Bad', 'Bathroom from the hallway'], ['28', 'Bad', 'Bathroom, washer and vanity'], ['29', 'Bad', 'Shower with glass doors'], ['30', 'Bad', 'Bathroom details'], ['31', 'Entré', 'Hallway wardrobe'], ['32', 'Entré', 'Entrance door'], ['33', 'Bygg', 'Building from outside'], ['34', 'Bygg', 'Parking'], ['35', 'Bygg', 'Shared barbecue area'], ['36', 'Bygg', 'Shared garden']];
 let photosOk = false;
 const RENDER_BASE = 'renders/';
-const RENDERS = [['stue', 'Stue', 'Renovated living room'], ['kjokken', 'Kjøkken', 'Renovated kitchen'], ['spisestue-1', 'Spisestue', 'Renovated dining room'], ['spisestue-2', 'Spisestue', 'Renovated dining room, alternative']];
+const RENDERS = [['stue', 'Stue', 'Renovated living room'], ['kjokken', 'Kjøkken', 'Renovated kitchen'], ['spisestue-1', 'Spisestue', 'Renovated dining room'], ['spisestue-2', 'Spisestue', 'Renovated dining room, alternative'], ['soverom-1', 'Soverom 1', 'Floating American walnut panel wall & Marrakesh limewash']];
 function listingTab() {
   const F = [['Status', 'Sold (FINN 476645768)'], ['Asking price', '3 250 000 kr'], ['Total incl. debt', '3 632 710 kr'], ['Shared debt', '300 370 kr'], ['Monthly costs', '6 768 kr'], ['Internal area', 'BRA-i 69 m²'], ['Storage', '2 basement rooms, 8 m²'], ['Balcony', '8 m², east, covered'], ['Floor', '3rd (top)'], ['Built', '1963'], ['Energy label', 'D'], ['Heating', 'District heating (since 2023), radiators'], ['Bathroom', 'Renovated 2019'], ['Parking', 'Fixed space']];
   const TG = [['tg3', 'TG3', 'Bathroom: the floor drain sits only inside the shower zone, so water outside the shower cannot reach it.'], ['tg2', 'TG2', 'Bathroom: mould on silicone, hollow tiles, floor cracks, weak fall to drain, threshold upstand not verified.'], ['tg2', 'TG2', 'Kitchen: copper water pipes and cast-iron waste pipes near end of life.'], ['tg2', 'TG2', 'Radiators and pipework: old.'], ['tg2', 'TG2', 'Windows (unknown year, 1986) and doors: worn and old.'], ['tg2', 'TG2', 'Roof not inspected; age of roofing unknown. Balcony deck tiles worn.'], ['hms', 'HMS', 'Balcony railing is under 1.0 m.']];
@@ -6719,11 +7556,15 @@ if (/[?&]record\b/.test(location.search) || SHOTS) { // headless video export (f
 }
 makeControls(); syncDesignLabel(); renderLeft(); renderHint(); updateUndo();
 // build the scene after the loading note has painted (wood, fabric and tile textures are generated on first use)
-setTimeout(() => { updateSun(); rebuild({ all: true }); onResize(); renderLeft(); saveNow(); requestAnimationFrame(frame); }, 60);
+setTimeout(() => {
+  updateSun(); rebuild({ all: true }); onResize(); renderLeft(); saveNow(); requestAnimationFrame(frame);
+  initEnvMaps();
+  initHeroAssets(() => { THUMBS.clear(); rebuild({ items: true }); markDirty(); });
+}, 60);
 { const p = new Image(); p.onload = () => { photosOk = true; if (curTab === 'listing') renderLeft(); }; p.src = PHOTO_BASE + '01.jpg'; }
 { const u = $('#underImg'); u.onload = () => { UNDER.ok = true; renderHint(); }; u.src = PHOTO_BASE + '05.jpg'; }
 cloudInit();
-window.__planner = { get state() { return state; }, get camera() { return camera; }, CAT, THREE, newItem, itemObjs, setView, setTool, select, goToRoom, walk, persp, get controls() { return controls; }, markDirty };
+window.__planner = { get state() { return state; }, get camera() { return camera; }, CAT, THREE, newItem, itemObjs, setView, setTool, select, goToRoom, walk, persp, get controls() { return controls; }, markDirty, switchDesign, store, HERO_MODELS, ENV_MAPS, AO_MAPS, updateSun, rebuild };
 
 // ---------- dialogs opened from the top bar: sunlight and photos ----------
 const modal = $('#modal');
@@ -7000,11 +7841,12 @@ function compareBaseOptions() {
 }
 function compareDispose() {
   if (!COMPARE.scene) return;
-  COMPARE.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  COMPARE.scene.traverse(o => { if (o.geometry && !o.userData?.sharedGeo) o.geometry.dispose(); });
   COMPARE.scene = null; COMPARE.sun = null; COMPARE.hemi = null; COMPARE.amb = null;
 }
 function compareSyncLights() {
   if (!COMPARE.scene || !COMPARE.sun) return;
+  COMPARE.scene.environment = scene.environment;
   COMPARE.scene.background = scene.background;
   COMPARE.scene.fog = scene.fog;
   COMPARE.sun.position.copy(sun.position);
@@ -7140,7 +7982,7 @@ const CAMERA_VIEWS = [
   { name: 'Kjøkken · U-shape & window', tag: 'Walk', mode: 'walk', pos: [3.10, 1.20], yaw: 1.53, pitch: -0.10 },
   { name: 'Bad · Inside doorway (tiles & spiletak)', tag: 'Walk', mode: 'walk', pos: [1.85, 3.62], yaw: 1.19, pitch: -0.02 },
   { name: 'Entré & gang · Slatted ceiling view', tag: 'Walk', mode: 'walk', pos: [2.42, 4.95], yaw: -0.16, pitch: 0.14 },
-  { name: 'Soverom 1 · Master bedroom', tag: 'Walk', mode: 'walk', pos: [6.55, 3.35], yaw: -0.59, pitch: -0.08 },
+  { name: 'Soverom 1 · Master bedroom', tag: 'Walk', mode: 'walk', pos: [6.76, 3.16], yaw: -0.82, pitch: -0.06 },
   { name: 'Soverom 2 · Office / guest room', tag: 'Walk', mode: 'walk', pos: [3.15, 5.85], yaw: 2.45, pitch: -0.10 },
   { name: 'Balkong · East lake view', tag: 'Walk', mode: 'walk', pos: [4.50, -1.15], yaw: -1.52, pitch: -0.05 },
   { name: 'Plan · Architectural floor plan', tag: 'Plan', mode: 'plan' },

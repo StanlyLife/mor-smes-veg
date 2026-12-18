@@ -18,4 +18,5 @@ fs.writeFileSync(path.join(__dirname, 'planner.html'), artifactFragment);
 const page = `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>\n${baseFragment}</body></html>\n`;
 fs.writeFileSync(path.join(__dirname, 'index.html'), page);
 fs.copyFileSync(path.join(__dirname, 'src', 'costs.html'), path.join(__dirname, 'kostnader.html'));
+fs.copyFileSync(path.join(__dirname, 'src', 'byggeguide.html'), path.join(__dirname, 'byggeguide.html'));
 console.log('built planner.html:', (artifactFragment.length / 1024).toFixed(0) + ' KB, index.html:', (page.length / 1024).toFixed(0) + ' KB');

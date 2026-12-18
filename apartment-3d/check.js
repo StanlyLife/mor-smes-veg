@@ -12,10 +12,15 @@ const dir = __dirname;
 const fail = msg => { console.error('CHECK FAILED:', msg); process.exit(1); };
 const ok = msg => console.log('  ok:', msg);
 
-// 1. Workbook sync check (when python3 is present)
-const py = spawnSync('python3', [path.join(dir, 'budget', 'sync-workbook.py'), '--check'], { encoding: 'utf8' });
-if (py.error && py.error.code === 'ENOENT') {
-  console.log('  skip: python3 not available in this environment (running Node budget invariant checks)');
+// 1. Workbook sync check (when python3 or python is present)
+const runPyCheck = bin => spawnSync(bin, [path.join(dir, 'budget', 'sync-workbook.py'), '--check'], { encoding: 'utf8' });
+let py = runPyCheck('python3');
+const pyMissing = r => (r.error && r.error.code === 'ENOENT') || (r.status === 9009) || /Microsoft Store/i.test(r.stderr || '');
+if (pyMissing(py)) py = runPyCheck('python');
+if (pyMissing(py)) {
+  console.log('  skip: python not available in this environment (running Node budget invariant checks)');
+} else if (py.status !== 0 && /No module named 'openpyxl'/i.test(py.stderr || '')) {
+  console.log('  skip: openpyxl not installed for python (running Node budget invariant checks)');
 } else if (py.status !== 0) {
   fail(`sync-workbook.py --check failed:\n${py.stderr || py.stdout}`);
 } else {
@@ -71,14 +76,38 @@ ok('JavaScript syntax verified for planner bundle and src/costs.js');
 const requiredDist = [
   'index.html',
   'kostnader.html',
+  'byggeguide.html',
   'src/costs.css',
   'src/costs.js',
   'budget/costs.json',
   'budget/Oppussingsbudsjett.xlsx',
+  'guides/forslag3_valnottvegg_byggeguide.md',
+  'guides/images/forslag3_soverom.webp',
+  'guides/images/tegning1_fasade_soverom1.webp',
+  'guides/images/tegning2_detaljsnitt_led_cleat.webp',
+  'guides/images/tegning3_kuttplan_og_sagteknikk.webp',
+  'guides/images/tegning4_kabelplan_og_arbeidsrekkefolge.webp',
   'renders/stue.webp',
   'renders/kjokken.webp',
   'renders/spisestue-1.webp',
   'renders/spisestue-2.webp',
+  'renders/soverom-1.webp',
+  'env/hotel_warm.hdr',
+  'env/daylight_nordic.hdr',
+  'lightmaps/floor_ao.webp',
+  'lightmaps/ceil_ao.webp',
+  'models/sofa_hotel.glb',
+  'models/armchair_hotel.glb',
+  'models/bed_hotel.glb',
+  'models/curtain_hotel.glb',
+  'models/olive_tree.glb',
+  'models/olive_vase.glb',
+  'models/petal_lamp.glb',
+  'models/sconce_brass.glb',
+  'models/chair_boucle.glb',
+  'models/sideboard_fluted.glb',
+  'models/lamp_ceramic.glb',
+  'models/globe_flush.glb',
 ];
 const distDir = path.join(dir, 'dist');
 for (const rel of requiredDist) {

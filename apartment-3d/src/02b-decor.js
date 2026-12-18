@@ -1,9 +1,15 @@
 // ---------- pieces for the "Renovated" design: walnut, travertine, bronze and linen (from the client's mood renders) ----------
-M('herring_warm', 'Herringbone oak, warm brown', 'f', { gen: 'herring', o: { base: '#85562F', vary: 0.24, w: 0.09, L: 0.54, contrast: 0.34, seed: 31 }, rough: 0.82, bump: 1, rot: -45 });
-M('herring_dark', 'Herringbone oak, dark brown', 'f', { gen: 'herring', o: { base: '#5C3B28', vary: 0.2, w: 0.09, L: 0.54, contrast: 0.32, seed: 32 }, rough: 0.82, bump: 1, rot: -45 });
-M('paint_taupe', 'Taupe', 'wc', { color: '#806E5D', rough: 0.9 });
-M('paint_beige', 'Beige', 'wc', { color: '#CBBDA6', rough: 0.9 });
-M('vinyl_herring_dark', 'Click vinyl, dark herringbone', 'f', { gen: 'herring', o: { base: '#523829', vary: 0.16, w: 0.12, L: 0.6, contrast: 0.26, seed: 41 }, rough: 0.75, bump: 1, rot: -45 });
+M('herring_warm', 'Herringbone oak, warm brown', 'f', { gen: 'herring', o: { base: '#85562F', vary: 0.24, w: 0.09, L: 0.54, contrast: 0.34, seed: 31 }, rough: 0.62, clearcoat: 0.16, clearcoatRough: 0.44, bump: 1.15, rot: -45 });
+M('herring_dark', 'Herringbone oak, dark brown', 'f', { gen: 'herring', o: { base: '#5C3B28', vary: 0.2, w: 0.09, L: 0.54, contrast: 0.32, seed: 32 }, rough: 0.58, clearcoat: 0.20, clearcoatRough: 0.42, bump: 1.15, rot: -45 });
+M('herring_walnut_dark', 'Dark walnut herringbone (boutique hotel)', 'f', { gen: 'herring', o: { base: '#50301C', vary: 0.28, w: 0.10, L: 0.60, contrast: 0.30, rings: 10, seed: 47 }, rough: 0.42, clearcoat: 0.36, clearcoatRough: 0.26, bump: 0.95, rot: -45 });
+M('paint_taupe', 'Taupe', 'wc', { color: '#786757', rough: 0.92 });
+M('paint_umber_taupe', 'Boutique umber taupe', 'wc', { color: '#5A4C3E', rough: 0.93 });
+M('paint_beige', 'Beige', 'wc', { color: '#CBBDA6', rough: 0.92 });
+M('paint_studio_green', 'F&B Studio Green nr. 93', 'wc', { color: '#28342A', rough: 0.94 });
+M('paint_olive_heritage', 'F&B Olive No. 13', 'wc', { color: '#50543B', rough: 0.93 });
+M('limewash_marrakesh', 'Jotun 1623 Marrakesh kalkmaling', 'w', { gen: 'limewash', o: { base: '#807060', vary: 0.32, size: 2.4, seed: 73 }, rough: 0.94, bump: 0.85 });
+M('limewash_sand', 'Warm sand kalkmaling', 'w', { gen: 'limewash', o: { base: '#BFB095', vary: 0.28, size: 2.4, seed: 74 }, rough: 0.94, bump: 0.8 });
+M('vinyl_herring_dark', 'Click vinyl, dark herringbone', 'f', { gen: 'herring', o: { base: '#523829', vary: 0.16, w: 0.12, L: 0.6, contrast: 0.26, seed: 41 }, rough: 0.62, clearcoat: 0.14, clearcoatRough: 0.46, bump: 1.1, rot: -45 });
 M('gerflor_herring', 'Gerflor Blomma Natural herringbone (budget)', 'f', { gen: 'herring', o: { base: '#C6A378', vary: 0.15, w: 0.12, L: 0.6, contrast: 0.24, seed: 42 }, rough: 0.68, bump: 1, rot: -45 });
 M('tile_dove_60', 'Genesis Dove 60×60 (budget bath wall)', 'fw', { gen: 'tiles', o: { base: '#CFCBC2', grout: '#BDB8AF', tw: 0.6, th: 0.6, cols: 2, rows: 2, vary: 0.04, gw: 0.002, stone: { ang: -0.35 } }, rough: 0.42, bump: 1.2 });
 M('mosaic_terra', 'Terra Chiaro 5×5 mosaic (budget bath floor)', 'fw', { gen: 'tiles', o: { base: '#CBBFA9', grout: '#B3A690', tw: 0.05, th: 0.05, cols: 20, rows: 20, vary: 0.11, gw: 0.003 }, rough: 0.55, bump: 1.4 });
@@ -32,10 +38,11 @@ GEN.struct = o => { // embossed vinyl wallpaper: irregular raised blobs a few mi
   g.putImageData(D, 0, 0); gb.putImageData(B, 0, 0); return { c, size: [o.size, o.size], bump: b };
 };
 M('paint_greige_warm', 'Warm greige', 'wc', { color: '#B3A690', rough: 0.9 });
-M('tile_white_vert', 'White tile 7.5×30, vertical stack', 'w', { gen: 'tiles', o: { base: '#F4F2EC', grout: '#E2DED5', tw: 0.075, th: 0.3, cols: 12, rows: 3, vary: 0.035, sheen: 1, gw: 0.002 }, rough: 0.18, bump: 1.2 });
-M('quartz_white', 'White quartz', 'k', { gen: 'marble', o: { base: '#F2F0EB', vein: '#B5B0A6', size: 1.4, veins: 12 }, rough: 0.2 });
-M('travertine', 'Travertine', 'mk', { gen: 'travertine', o: { base: '#DDD1BC', size: 1.5 }, rough: 0.6, bump: 1 });
-M('wood_walnut_mid', 'Walnut veneer, medium', 'm', veneer('#7A5843', { seed: 33, vary: 0.05, cathedral: 0.15, contrast: 0.24 }));
+M('tile_white_vert', 'White tile 7.5×30, vertical stack', 'w', { gen: 'tiles', o: { base: '#F4F2EC', grout: '#E2DED5', tw: 0.075, th: 0.3, cols: 12, rows: 3, vary: 0.035, sheen: 1, gw: 0.002 }, rough: 0.18, clearcoat: 0.65, clearcoatRough: 0.12, bump: 1.2 });
+M('quartz_white', 'White quartz', 'k', { gen: 'marble', o: { base: '#F2F0EB', vein: '#B5B0A6', size: 1.4, veins: 12 }, rough: 0.18, clearcoat: 0.55, clearcoatRough: 0.15 });
+M('travertine', 'Travertine', 'mk', { gen: 'travertine', o: { base: '#DDD1BC', size: 1.5 }, rough: 0.55, clearcoat: 0.12, clearcoatRough: 0.45, bump: 1.1 });
+M('wood_walnut_mid', 'Walnut veneer, medium', 'm', { ...veneer('#5B3D2A', { seed: 33, vary: 0.08, cathedral: 0.35, contrast: 0.22, rings: 9 }), rough: 0.46, clearcoat: 0.22, clearcoatRough: 0.38, bump: 0.26 });
+M('walnut_architect', 'American walnut veneer (oiled)', 'mw', { ...veneer('#3E2517', { seed: 49, vary: 0.14, cathedral: 0.75, contrast: 0.28, rings: 8, res: 1024 }), rough: 0.44, clearcoat: 0.28, clearcoatRough: 0.32, bump: 0.30 });
 M('ceramic_speckle', 'Speckled ceramic', 'm', { gen: 'noise', o: { base: '#DDD6C9', size: 0.4, chips: ['#8E8576', '#A79E8E', '#5F584E'], chipN: 2500, cmin: 1, cmax: 2.5, grain: 8 }, rough: 0.45 });
 GEN.travertine = o => { // banded limestone with small open pores (not tiled: one tile covers 1.5 m)
   const S = 512, mk = () => { const c = mkCanvas(S, S); return [c, c.getContext('2d')]; }, [c, g] = mk(), [b, gb] = mk();
@@ -49,7 +56,7 @@ GEN.travertine = o => { // banded limestone with small open pores (not tiled: on
   g.putImageData(D, 0, 0); gb.putImageData(B, 0, 0); return { c, size: [o.size, o.size], bump: b };
 };
 META.add('lampI'); META.add('lampR');
-const BRONZE = mat('#94704A', 0.32, 0.85);
+const BRONZE = mat('#7C5A35', 0.24, 0.90);
 
 // soft light wash (LED strips, lit shelves, wall lights), drawn only while the lamps are on; faces +z
 const GLOWTEX = {};
@@ -68,7 +75,7 @@ function glow(g, w, h, x, y, z, color = '#ffcf8f', a = 0.5, kind = 'top') {
   const m = new THREE.MeshBasicMaterial({ map: glowTex(kind), color, transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false });
   const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); me.position.set(x, y + h / 2, z); me.userData.ns = true; me.userData.noAO = true; g.add(me); return me;
 }
-const ledMat = () => LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#ffd9a0', emissiveIntensity: 1.6 }) : mat('#d9d4ca', 0.5);
+const ledMat = () => LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffcb7a', emissiveIntensity: 2.3 }) : mat('#d9d4ca', 0.5);
 
 // ---------- small styling objects ----------
 const VASES = [[[0, 0], [0.05, 0], [0.075, 0.05], [0.085, 0.11], [0.06, 0.17], [0.03, 0.2], [0.032, 0.22], [0, 0.22]], [[0, 0], [0.04, 0], [0.09, 0.06], [0.1, 0.1], [0.09, 0.14], [0.05, 0.17], [0.045, 0.19], [0, 0.19]], [[0, 0], [0.035, 0], [0.04, 0.12], [0.045, 0.24], [0.035, 0.26], [0, 0.26]]];
@@ -140,7 +147,7 @@ function displayUnit(p) { // walnut cabinet with open shelves above, LED strip u
   for (let i = 0; i < floors.length; i++) {
     const y = floors[i], yc = tops[i];
     bx(g, w - 0.08, 0.005, 0.02, 0, yc - 0.006, zc + sd / 2 - 0.035, led);
-    glow(g, w - 0.05, (yc - y) * 0.96, 0, y, -d / 2 + 0.016, '#ffc98a', 0.55);
+    glow(g, w - 0.04, (yc - y) * 0.98, 0, y, -d / 2 + 0.016, '#ffbe66', 0.78);
     if (p.fill === 'bar') {
       if (i === 0) for (let k = 0; k < 3; k++) bottle(g, xl + 0.02 + k * 0.09, y, zs, k + 1);
       else if (i === 1) { const m = Math.max(2, Math.floor((xr - xl) / 0.085)); for (let k = 0; k < m; k++) bottle(g, xl + 0.02 + k * (xr - xl - 0.04) / (m - 1), y, zs, k); }
@@ -160,7 +167,7 @@ function coffeeBlock(p) { // thick stone top on two plinths
   const g = G(), m = woodOr(p.c1, 0.5), { w, d, h } = p, t = 0.08;
   bx(g, w, t, d, 0, h - t, 0, m, { r: 0.01 });
   for (const s of [-1, 1]) bx(g, 0.22, h - t, d * 0.66, s * (w / 2 - 0.3), 0, 0, m, { r: 0.006 });
-  if (p.decor) { const R = rng(strHash(p.id || 'cb')), yb = bookStack(g, -w * 0.18, h, -0.03, 2, R); candle(g, -w * 0.18 + 0.06, yb, 0.0, 0.07); candle(g, -w * 0.18 - 0.04, yb, -0.05, 0.1); bowl(g, w * 0.24, h, 0.08, 0.11, BRONZE); vase(g, w * 0.06, h, -0.14, 0.95, mat('#5E4A38', 0.35), 1); }
+  if (p.decor) { const R = rng(strHash(p.id || 'cb')), yb = bookStack(g, -w * 0.18, h, -0.03, 2, R); candle(g, -w * 0.18 + 0.06, yb, 0.0, 0.07); candle(g, -w * 0.18 - 0.04, yb, -0.05, 0.1); bowl(g, w * 0.24, h, 0.08, 0.11, BRONZE); if (!HERO_MODELS.has('olive_vase')) vase(g, w * 0.06, h, -0.14, 0.95, mat('#5E4A38', 0.35), 1); }
   return g;
 }
 // ---------- dining ----------
@@ -224,28 +231,34 @@ function glassDoors(g, p, n, z) { // framed clear-glass doors with a lit interio
     if (p.knob && p.knob !== 'none') handle(g, p.knob, x + (n === 1 || i % 2 === 0 ? 1 : -1) * (dw / 2 - 0.03), 0.08, z + 0.0095, dw, false);
   }
 }
-// misty landscape painting (as above the sofa and the sideboard in the renders)
+// moody atmospheric oil-painting landscape (rich museum depth & dark gallery frame)
 function landscapeMat(c1, c2, seed, aspect) {
-  const k = 'land' + c1 + c2 + seed + aspect.toFixed(2); if (RUGTEX.has(k)) return RUGTEX.get(k);
-  const W = 1024, H = Math.round(W / aspect), cv = mkCanvas(W, H), g = cv.getContext('2d'), R = rng(seed), hz = H * (0.5 + R() * 0.08);
-  const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, tone(c1, -0.08)); sky.addColorStop(1, tone(c1, 0.3)); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 70; i++) { g.fillStyle = rgba(tone(c1, R() < 0.5 ? 0.35 : -0.12), 0.1); g.beginPath(); g.ellipse(R() * W, R() * hz * 0.9, 60 + R() * 160, 10 + R() * 30, 0, 0, 7); g.fill(); }
+  const k = 'land2' + c1 + c2 + seed + aspect.toFixed(2); if (RUGTEX.has(k)) return RUGTEX.get(k);
+  const W = 1024, H = Math.round(W / aspect), cv = mkCanvas(W, H), g = cv.getContext('2d'), R = rng(seed), hz = H * (0.48 + R() * 0.08);
+  const sky = g.createLinearGradient(0, 0, 0, hz);
+  sky.addColorStop(0, tone(c1, -0.36)); sky.addColorStop(0.6, tone(c1, -0.06)); sky.addColorStop(1, '#dfc99e');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // Atmospheric luminous clouds
+  for (let i = 0; i < 85; i++) { g.fillStyle = rgba(tone(c1, R() < 0.55 ? 0.28 : -0.32), 0.14); g.beginPath(); g.ellipse(R() * W, R() * hz * 0.92, 65 + R() * 180, 14 + R() * 38, 0, 0, 7); g.fill(); }
   const ridge = (y0, amp, col, a, f) => { g.fillStyle = rgba(col, a); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) g.lineTo(x, y0 - amp * fbm(x / f + y0, y0 * 0.01, 3)); g.lineTo(W, H); g.fill(); };
-  ridge(hz, H * 0.14, mixHex(c1, c2, 0.3), 0.55, 220); ridge(hz + H * 0.04, H * 0.1, mixHex(c1, c2, 0.5), 0.7, 140);
-  const water = tone(c1, 0.22), wx = W * (0.35 + R() * 0.3); g.fillStyle = water; g.beginPath(); g.moveTo(wx - W * 0.04, hz + H * 0.05); g.bezierCurveTo(wx + W * 0.1, hz + H * 0.15, wx - W * 0.3, hz + H * 0.3, wx - W * 0.15, H); g.lineTo(wx + W * 0.35, H); g.bezierCurveTo(wx + W * 0.05, hz + H * 0.3, wx + W * 0.2, hz + H * 0.14, wx + W * 0.04, hz + H * 0.05); g.fill();
-  for (let i = 0; i < 40; i++) { g.strokeStyle = rgba(tone(c1, 0.4), 0.25); g.lineWidth = 1 + R() * 2; const y = hz + H * 0.08 + R() * H * 0.4, x = wx - W * 0.1 + (R() - 0.5) * W * 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20 + R() * 50, y); g.stroke(); }
-  const tree = (cx, cy, r, dark) => { for (let i = 0; i < 260; i++) { const a = R() * 6.28, rr = r * Math.sqrt(R()); g.fillStyle = rgba(tone(c2, (R() - 0.5) * 0.5 - (dark ? 0.25 : 0)), 0.18 + R() * 0.2); g.beginPath(); g.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 1.2, 4 + R() * 12, 3 + R() * 8, R() * 3, 0, 7); g.fill(); } g.strokeStyle = rgba(tone(c2, -0.5), 0.5); g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy + r * 0.6); g.lineTo(cx + (R() - 0.5) * 6, cy + r * 1.6); g.stroke(); };
-  for (let i = 0; i < 9; i++) { const left = i < 5, cx = left ? R() * W * 0.32 : W * (0.68 + R() * 0.32), r = H * (0.08 + R() * 0.1); tree(cx, hz - r * 0.2 + R() * H * 0.12, r, false); }
-  for (let i = 0; i < 6; i++) tree(W * (0.15 + R() * 0.7), hz - H * 0.02, H * 0.04, false);
-  g.fillStyle = rgba(tone(c2, -0.35), 0.75); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, H - H * 0.08 - H * 0.06 * fbm(x / 90, 7, 2)); g.lineTo(W, H); g.fill();
-  const id = g.getImageData(0, 0, W, H), dd = id.data; for (let i = 0; i < dd.length; i += 4) { const p = i / 4, v = (vnoise((p % W) / 1.6, Math.floor(p / W) / 1.6) - 0.5) * 16; dd[i] += v; dd[i + 1] += v; dd[i + 2] += v; } g.putImageData(id, 0, 0);
+  ridge(hz, H * 0.16, mixHex(c1, c2, 0.52), 0.72, 220); ridge(hz + H * 0.04, H * 0.12, tone(c2, -0.25), 0.85, 140);
+  const water = '#d4bf96', wx = W * (0.36 + R() * 0.28); g.fillStyle = water; g.beginPath(); g.moveTo(wx - W * 0.04, hz + H * 0.05); g.bezierCurveTo(wx + W * 0.1, hz + H * 0.15, wx - W * 0.3, hz + H * 0.3, wx - W * 0.15, H); g.lineTo(wx + W * 0.32, H); g.bezierCurveTo(wx + W * 0.05, hz + H * 0.3, wx + W * 0.2, hz + H * 0.14, wx + W * 0.04, hz + H * 0.05); g.fill();
+  for (let i = 0; i < 55; i++) { g.strokeStyle = rgba('#f5e7c4', 0.32); g.lineWidth = 1.2 + R() * 2.4; const y = hz + H * 0.08 + R() * H * 0.4, x = wx - W * 0.1 + (R() - 0.5) * W * 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 22 + R() * 55, y); g.stroke(); }
+  const tree = (cx, cy, r, dark) => { for (let i = 0; i < 290; i++) { const a = R() * 6.28, rr = r * Math.sqrt(R()); g.fillStyle = rgba(tone(c2, (R() - 0.55) * 0.55 - (dark ? 0.42 : 0.24)), 0.24 + R() * 0.28); g.beginPath(); g.ellipse(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 1.15, 5 + R() * 14, 3 + R() * 9, R() * 3, 0, 7); g.fill(); } g.strokeStyle = rgba(tone(c2, -0.65), 0.7); g.lineWidth = 3.5; g.beginPath(); g.moveTo(cx, cy + r * 0.55); g.lineTo(cx + (R() - 0.5) * 6, cy + r * 1.6); g.stroke(); };
+  for (let i = 0; i < 10; i++) { const left = i < 5, cx = left ? R() * W * 0.34 : W * (0.66 + R() * 0.34), r = H * (0.09 + R() * 0.11); tree(cx, hz - r * 0.22 + R() * H * 0.14, r, i % 2 === 0); }
+  for (let i = 0; i < 7; i++) tree(W * (0.14 + R() * 0.72), hz - H * 0.02, H * 0.045, false);
+  // Deep dark vignette foreground bank (classical oil contrast)
+  g.fillStyle = rgba(tone(c2, -0.62), 0.92); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, H - H * 0.11 - H * 0.08 * fbm(x / 85, 7, 2)); g.lineTo(W, H); g.fill();
+  const vig = g.createRadialGradient(W * 0.5, H * 0.46, W * 0.2, W * 0.5, H * 0.5, W * 0.65);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(18,14,10,0.42)'); g.fillStyle = vig; g.fillRect(0, 0, W, H);
+  const id = g.getImageData(0, 0, W, H), dd = id.data; for (let i = 0; i < dd.length; i += 4) { const p = i / 4, v = (vnoise((p % W) / 1.5, Math.floor(p / W) / 1.5) - 0.5) * 18; dd[i] += v; dd[i + 1] += v; dd[i + 2] += v; } g.putImageData(id, 0, 0);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
-  const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.003, roughness: 0.7 }); RUGTEX.set(k, m); return m;
+  const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.004, roughness: 0.62 }); RUGTEX.set(k, m); return m;
 }
 function landscapeArt(p) {
-  const g = G(), fm = mat(p.c3, 0.35, 0.6), fw = 0.035;
-  for (const [w, h, x, y] of [[p.w, fw, 0, 0], [p.w, fw, 0, p.h - fw], [fw, p.h, -p.w / 2 + fw / 2, 0], [fw, p.h, p.w / 2 - fw / 2, 0]]) bx(g, w, h, 0.04, x, y, 0, fm, { r: 0.004 });
-  const pl = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 2 * fw, p.h - 2 * fw), landscapeMat(p.c1, p.c2, strHash(p.id || 'l'), (p.w - 2 * fw) / (p.h - 2 * fw))); pl.position.set(0, p.h / 2, 0.004); g.add(pl);
+  const g = G(), fm = mat('#281E17', 0.34, 0.45), fw = 0.032;
+  for (const [w, h, x, y] of [[p.w, fw, 0, 0], [p.w, fw, 0, p.h - fw], [fw, p.h, -p.w / 2 + fw / 2, 0], [fw, p.h, p.w / 2 - fw / 2, 0]]) bx(g, w, h, 0.042, x, y, 0, fm, { r: 0.003 });
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 2 * fw, p.h - 2 * fw), landscapeMat(p.c1, p.c2, strHash(p.id || 'l'), (p.w - 2 * fw) / (p.h - 2 * fw))); pl.position.set(0, p.h / 2, 0.006); g.add(pl);
   bx(g, p.w - 2 * fw, p.h - 2 * fw, 0.012, 0, fw, -0.008, mat('#e8e4dc', 0.9));
   return g;
 }
@@ -263,3 +276,270 @@ def('chair_uph', { name: 'Upholstered dining chair', cat: 'Dining', w: 0.5, d: 0
 def('sideboard_fluted', { name: 'Fluted sideboard', cat: 'Living', w: 1.8, d: 0.45, h: 0.8, c1: '#5E4231', c2: 'wood_walnut', decor: true, colors: [['c1', C.front], ['c2', C.body, 'm']], params: [{ k: 'decor', label: 'Styling (candles, bowl, books)', type: 'bool' }], wallSnap: true, build: sideboardFluted });
 def('lamp_ceramic', { name: 'Ceramic table lamp', cat: 'Decor', w: 0.4, d: 0.4, h: 0.66, y: 0.8, c1: '#EFE6D6', c2: 'ceramic_speckle', lamp: true, colors: [['c1', 'Shade'], ['c2', 'Base', 'm']], build: lampCeramic });
 def('tall_cab', { name: 'Tall cabinet / built-in fridge', cat: 'Kitchen', w: 0.6, d: 0.6, h: 2.36, c1: '#F2F2EF', knob: 'bar', colors: [['c1', C.front]], params: [KNOBS], wallSnap: true, build: tallCab });
+
+// ---------- Blender 5.3 Hero GLB integrations + Forslag 3 Walnut Panel Wall & Olive Greenery ----------
+function voileMat() {
+  const k = 'mat_voile';
+  if (MATC.has(k)) return MATC.get(k);
+  const m = new THREE.MeshPhysicalMaterial({ color: '#FAF8F4', roughness: 0.85, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, sheen: 0.35, sheenColor: new THREE.Color('#ffffff') });
+  m.envMapIntensity = ENV_I.v * 0.6; MATC.set(k, m); return m;
+}
+function leafMat(col) {
+  const k = 'leaf|' + col;
+  if (MATC.has(k)) return MATC.get(k);
+  const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.56, side: THREE.DoubleSide, sheen: 0.25, sheenColor: new THREE.Color('#a4b096') });
+  m.envMapIntensity = ENV_I.v * 0.8; MATC.set(k, m); return m;
+}
+
+// Wrap existing hero furniture builders with Blender 5.3 sculpted GLBs (instant fallback to procedural if offline/Artifact)
+{
+  const baseSofa = CAT.sofa.build;
+  CAT.sofa.build = p => {
+    const h = heroClone('sofa_hotel', {
+      slot_c1: fab(p.c1, 'linen'),
+      slot_c1_dark: fab(tone(isHex(p.c1) ? p.c1 : '#7A6856', -0.14), 'linen'),
+      slot_c2: woodOr(p.c2, 0.44),
+      slot_c3: fab(p.c3 || '#5F5C3E', 'velvet'),
+    }, p.w, p.d, p.h);
+    return h || baseSofa(p);
+  };
+  const baseArm = CAT.armchair.build;
+  CAT.armchair.build = p => {
+    const h = heroClone('armchair_hotel', {
+      slot_c1: fab(p.c1, 'linen'),
+      slot_c1_dark: fab(tone(isHex(p.c1) ? p.c1 : '#85725F', -0.14), 'linen'),
+      slot_c2: woodOr(p.c2, 0.44),
+    }, p.w, p.d, p.h);
+    return h || baseArm(p);
+  };
+  const baseBed = CAT.bed_double.build;
+  CAT.bed_double.build = p => {
+    const h = heroClone('bed_hotel', {
+      slot_c1: fab(p.c1, 'linen'),
+      slot_c1_dark: fab(tone(isHex(p.c3 || p.c1) ? (p.c3 || p.c1) : '#9E8E7B', -0.22), 'linen'),
+      slot_c2: fab(p.c2, 'woven'),
+      slot_c3: fab(p.c3 || p.c2, 'linen'),
+      slot_linen_white: fab('#F5F2EB', 'linen'),
+      slot_throw: fab(p.c4 || '#5A614A', 'woven'),
+      slot_dark: DARK,
+    }, p.w, p.d, p.h);
+    return h || baseBed(p);
+  };
+  const baseCurtain = CAT.curtain.build;
+  CAT.curtain.build = p => {
+    const g = G();
+    const h = heroClone('curtain_hotel', {
+      slot_c1: fab(p.c1, 'linen'),
+      slot_voile: voileMat(),
+      slot_brass: BRASS,
+    }, p.w, p.d, p.h);
+    if (!h) return baseCurtain(p);
+    g.add(h);
+    return g;
+  };
+  const basePetal = CAT.petal.build;
+  CAT.petal.build = p => {
+    const h = heroClone('petal_lamp', {
+      slot_opal: shadeMat(p.c1, true),
+      slot_brass: mat(p.c2 || '#94704A', 0.28, 0.88),
+    }, p.w, p.w, 0.26);
+    if (!h) return basePetal(p);
+    const g = G(), metal = mat(p.c2 || '#94704A', 0.28, 0.88);
+    g.add(h);
+    // Stem + ceiling canopy up to p.h
+    g.add(new THREE.Mesh(lathe([[0, p.h], [0.068, p.h], [0.068, p.h - 0.012], [0.052, p.h - 0.022], [0, p.h - 0.022]], 28), metal));
+    cy(g, 0.006, 0.006, Math.max(0.02, p.h - 0.14), 0, 0.12, 0, metal, 12);
+    if (LAMPS_ON.v) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), new THREE.MeshStandardMaterial({ color: '#fff8e8', emissive: '#ffd58e', emissiveIntensity: 2.4 }));
+      b.position.y = 0.095; b.userData.ns = true; g.add(b);
+    }
+    return g;
+  };
+  const baseSconce = CAT.sconce.build;
+  CAT.sconce.build = p => {
+    const g = G(), op = new THREE.MeshPhysicalMaterial({ color: p.c1 || '#FFF8EC', roughness: 0.18, clearcoat: 0.45, emissive: LAMPS_ON.v ? new THREE.Color('#ffcb74') : new THREE.Color('#000000'), emissiveIntensity: LAMPS_ON.v ? 2.4 : 0 });
+    op.envMapIntensity = ENV_I.v;
+    const h = heroClone('sconce_brass', { slot_brass: mat(p.c2 || '#B08C4F', 0.24, 0.92), slot_opal: op }, p.w * 1.4, p.d, p.h);
+    if (!h) return baseSconce(p);
+    g.add(h);
+    // Warm architectural radial + vertical cone wall wash behind sconce
+    glow(g, 0.62, 1.15, 0, -0.38, -p.d / 2 + 0.004, '#ffba62', 0.66, 'radial');
+    glow(g, 0.34, 0.42, 0, 0.02, -p.d / 2 + 0.006, '#ffe2a6', 0.55, 'radial');
+    return g;
+  };
+  const baseChair = CAT.chair_uph.build;
+  CAT.chair_uph.build = p => {
+    const h = heroClone('chair_boucle', { slot_c1: fab(p.c2, 'woven'), slot_c2: woodOr(p.c1, 0.44) }, p.w, p.d, p.h);
+    return h || baseChair(p);
+  };
+  const baseSideboard = CAT.sideboard_fluted.build;
+  CAT.sideboard_fluted.build = p => {
+    const h = heroClone('sideboard_fluted', {
+      slot_c1: woodOr(p.c1 === '#5E4231' ? 'walnut_architect' : p.c1, 0.46),
+      slot_c2: woodOr(p.c2, 0.48),
+      slot_dark: DARK,
+      slot_brass: BRASS,
+    }, p.w, p.d, p.h);
+    if (!h) return baseSideboard(p);
+    const g = G(); g.add(h);
+    if (p.decor) {
+      const R = rng(strHash(p.id || 'sb'));
+      bookStack(g, -p.w * 0.14, p.h, 0.0, 2, R);
+      bowl(g, p.w * 0.04, p.h, 0.02, 0.11, mat('#3A332C', 0.35));
+      candlestick(g, p.w * 0.22, p.h, -0.05, 0.19);
+      candlestick(g, p.w * 0.27, p.h, -0.01, 0.15);
+      const ov = heroClone('olive_vase', { slot_pot: mat('#4A3A2D', 0.38), slot_bark: mat('#5B4A3A', 0.88), slot_leaf_a: leafMat('#4A5D3C'), slot_leaf_b: leafMat('#6F7E62') }, 0.38, 0.38, 0.50);
+      if (ov) { ov.position.set(p.w * 0.38, p.h, -0.04); g.add(ov); }
+    }
+    return g;
+  };
+  const baseLampCer = CAT.lamp_ceramic.build;
+  CAT.lamp_ceramic.build = p => {
+    const h = heroClone('lamp_ceramic', {
+      slot_c2: woodOr(p.c2, 0.46),
+      slot_opal: shadeMat(p.c1, true),
+      slot_brass: BRASS,
+    }, p.w, p.d, p.h);
+    return h || baseLampCer(p);
+  };
+  const baseCoffeeBlock = CAT.coffee_block.build;
+  CAT.coffee_block.build = p => {
+    const g = baseCoffeeBlock(p);
+    if (p.decor) {
+      const ov = heroClone('olive_vase', { slot_pot: mat('#4E3F33', 0.36), slot_bark: mat('#5B4A3A', 0.88), slot_leaf_a: leafMat('#4A5D3C'), slot_leaf_b: leafMat('#6F7E62') }, 0.34, 0.34, 0.44);
+      if (ov) { ov.position.set(p.w * 0.06, p.h, -0.10); g.add(ov); }
+    }
+    return g;
+  };
+}
+
+// Potted Mediterranean Olive Tree (Blender 5.3 hero model with fallback)
+function oliveTree(p) {
+  const h = heroClone('olive_tree', {
+    slot_pot: woodOr(p.c1 || 'ceramic_speckle', 0.65),
+    slot_soil: mat('#2E241C', 0.96),
+    slot_bark: mat('#5E4E3E', 0.88),
+    slot_leaf_a: leafMat('#4C5F3E'),
+    slot_leaf_b: leafMat('#728065'),
+  }, p.w, p.d, p.h);
+  if (h) return h;
+  const g = G();
+  cy(g, 0.18, 0.14, 0.4, 0, 0, 0, woodOr(p.c1 || 'ceramic_speckle', 0.65), 24);
+  cy(g, 0.025, 0.015, p.h * 0.55, 0, 0.36, 0, mat('#5E4E3E', 0.9), 10);
+  blob(g, 0.28, 0, p.h * 0.78, 0, leafMat('#4C5F3E'), 1.1, 1.2, 1.1);
+  return g;
+}
+function oliveVase(p) {
+  const h = heroClone('olive_vase', {
+    slot_pot: mat(p.c1 || '#4E3F33', 0.38),
+    slot_bark: mat('#5B4A3A', 0.88),
+    slot_leaf_a: leafMat('#4A5D3C'),
+    slot_leaf_b: leafMat('#718064'),
+  }, p.w, p.d, p.h);
+  if (h) return h;
+  const g = G(); vase(g, 0, 0, 0, 1.0, mat(p.c1 || '#4E3F33', 0.38), 1); return g;
+}
+
+// Forslag 3: Floating Architectural American Walnut Panel Wall with 10 mm shadow gaps, recessed brass accent, black switches & 2850K LED halo
+function walnutPanelWall(p) {
+  const g = G(), { w, d, h } = p;
+  const woodM = woodOr(p.c1 || 'walnut_architect', 0.44);
+  const backM = mat('#0a0605', 0.96);
+  const brassM = mat('#9E7A3D', 0.28, 0.90);
+  const swM = mat('#1d1d1f', 0.42, 0.15);
+  const gap = 0.010, botClear = 0.010;
+  const lowerH = Math.max(0.8, (h - botClear - gap) * 0.72), upperH = Math.max(0.25, h - botClear - gap - lowerH);
+  const cols = w > 2.95 ? 6 : 4;
+  const colW = (w - (cols - 1) * gap) / cols;
+  const cavD = Math.max(0.014, d * 0.48), panD = Math.max(0.012, d - cavD);
+
+  // Deep matte-black recessed backing behind entire assembly (creates crisp 10 mm shadow gaps)
+  bx(g, w - 0.014, h - botClear - 0.01, cavD, 0, botClear, -d / 2 + cavD / 2, backM);
+  // Delicate recessed brushed-brass hairline accent deep inside the 10 mm horizontal shadow gap
+  if (p.brass !== false) {
+    bx(g, w - 0.012, 0.0035, 0.002, 0, botClear + lowerH + gap / 2 - 0.00175, -d / 2 + cavD + 0.001, brassM);
+  }
+  // Individual beveled American walnut veneer panels (bookmatched columns)
+  for (let i = 0; i < cols; i++) {
+    const cx = -w / 2 + colW / 2 + i * (colW + gap);
+    bx(g, colW, lowerH, panD, cx, botClear, d / 2 - panD / 2, woodM, { r: 0.0025, vgrain: true });
+    bx(g, colW, upperH, panD, cx, botClear + lowerH + gap, d / 2 - panD / 2, woodM, { r: 0.0025, vgrain: true });
+  }
+  // Matte-black European double light switches & sockets flanking the bed above both floating nightstands
+  if (w >= 2.3) {
+    const sx = Math.min(w * 0.36, 1.14);
+    for (const s of [-1, 1]) {
+      bx(g, 0.145, 0.078, 0.009, s * sx, 0.66, d / 2 + 0.0045, swM, { r: 0.002 });
+      bx(g, 0.044, 0.044, 0.006, s * sx - 0.032, 0.677, d / 2 + 0.010, mat('#252528', 0.38), { r: 0.0015 });
+      cy(g, 0.019, 0.019, 0.004, s * sx + 0.032, 0.699, d / 2 + 0.009, mat('#151517', 0.5), 16).rotation.x = Math.PI / 2;
+    }
+  }
+  // Blazing 2850K hidden LED alu-profile 28 mm below top edge + luminous warm golden halo on limewash above
+  const ledStrip = LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff8e2', emissive: '#ffcf76', emissiveIntensity: 3.0 }) : mat('#d9d4ca', 0.5);
+  bx(g, w - 0.04, 0.012, 0.014, 0, h - 0.026, -d / 2 + cavD - 0.001, ledStrip);
+  if (LAMPS_ON.v) {
+    const halo = glow(g, w + 0.22, 0.30, 0, h - 0.02, -d / 2 + 0.004, '#ffc46a', 0.92, 'top');
+    if (halo) halo.rotation.z = Math.PI;
+    const core = glow(g, w + 0.06, 0.11, 0, h - 0.01, -d / 2 + 0.006, '#ffe8b4', 0.85, 'top');
+    if (core) core.rotation.z = Math.PI;
+  }
+  return g;
+}
+
+// Floating minimalist American walnut nightstand with curated hotel bedside styling
+function nightstandFloat(p) {
+  const g = G(), m = woodOr(p.c1 || 'walnut_architect', 0.44), { w, d, h } = p;
+  bx(g, w, h, d - 0.018, 0, 0, -0.009, m, { r: 0.004, vgrain: true });
+  front(g, w - 0.006, h - 0.008, 0.018, 0, 0.004, d / 2 - 0.009, p.c1 || 'walnut_architect', 'flat');
+  bx(g, 0.065, 0.007, 0.009, 0, h * 0.72, d / 2 + 0.0045, BRASS, { r: 0.002 });
+  // Curated bedside styling: stacked linen books + ceramic catch-all + warm glowing amber candle jar
+  const R = rng(strHash(p.id || 'ns'));
+  bookStack(g, -w * 0.10, h, 0.01, 2, R);
+  cy(g, 0.032, 0.030, 0.068, w * 0.25, h, -0.04, mat('#2c221b', 0.22, 0.1), 20);
+  if (LAMPS_ON.v) {
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffbb52', emissiveIntensity: 3.4 }));
+    fl.scale.y = 1.8; fl.position.set(w * 0.25, h + 0.078, -0.04); fl.userData.ns = true; g.add(fl);
+  }
+  return g;
+}
+
+// Minimalist boutique brass & opal glass globe flush-mount ceiling lamp (Soverom 1 Forslag 3)
+function globeFlush(p) {
+  const op = new THREE.MeshPhysicalMaterial({ color: p.c1 || '#FFF8EC', roughness: 0.16, clearcoat: 0.5, emissive: LAMPS_ON.v ? new THREE.Color('#ffd07a') : new THREE.Color('#000000'), emissiveIntensity: LAMPS_ON.v ? 2.5 : 0 });
+  op.envMapIntensity = ENV_I.v;
+  const h = heroClone('globe_flush', { slot_brass: mat(p.c2 || '#B08C4F', 0.24, 0.92), slot_opal: op }, p.w, p.d, p.h);
+  if (h) return h;
+  const g = G();
+  cy(g, 0.07, 0.06, 0.03, 0, p.h - 0.03, 0, mat(p.c2 || '#B08C4F', 0.24, 0.92), 24);
+  const sp = new THREE.Mesh(new THREE.SphereGeometry(p.w * 0.45, 24, 16), op);
+  sp.position.y = p.w * 0.45; sp.userData.ns = true; g.add(sp);
+  return g;
+}
+
+// Curated kitchen countertop styling: walnut cutting boards, stoneware olive-oil bottles & fresh potted herbs
+function kitchenDecor(p) {
+  const g = G();
+  const wd = woodOr('walnut_architect', 0.46), cer = mat('#DDD5C7', 0.52), oil = mat('#2B3322', 0.14, 0.1), oil2 = mat('#3A281A', 0.14, 0.1);
+  // Two leaning oiled walnut cutting boards
+  const b1 = bx(g, 0.26, 0.34, 0.018, -0.10, 0, -0.08, wd, { r: 0.008, vgrain: true }); b1.rotation.x = -0.16;
+  const b2 = bx(g, 0.20, 0.27, 0.016, -0.04, 0, -0.05, woodOr('wood_oak', 0.5), { r: 0.008, vgrain: true }); b2.rotation.x = -0.22; b2.rotation.y = 0.08;
+  // Ceramic tray + olive oil bottles
+  cy(g, 0.11, 0.105, 0.016, 0.14, 0, 0.02, cer, 24);
+  cy(g, 0.026, 0.028, 0.19, 0.11, 0.016, 0.00, oil, 18); cy(g, 0.009, 0.012, 0.05, 0.11, 0.206, 0.00, BRASS, 12);
+  cy(g, 0.022, 0.024, 0.15, 0.17, 0.016, 0.04, oil2, 18); cy(g, 0.008, 0.010, 0.04, 0.17, 0.166, 0.04, BRASS, 12);
+  // Fresh potted kitchen herbs (olive-green foliage)
+  cy(g, 0.062, 0.050, 0.11, -0.24, 0, 0.04, mat('#C9C0B2', 0.65), 20);
+  const lm = leafMat('#466134'), lm2 = leafMat('#5A7842');
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.72, r = 0.02 + (i % 3) * 0.016;
+    blob(g, 0.032 + (i % 2) * 0.01, -0.24 + Math.cos(a) * r, 0.135 + (i % 3) * 0.026, 0.04 + Math.sin(a) * r, i % 2 ? lm : lm2, 1.15, 0.85, 1.1);
+  }
+  return g;
+}
+
+def('olive_tree', { name: 'Potted olive tree', cat: 'Decor', w: 0.68, d: 0.68, h: 1.68, c1: 'ceramic_speckle', colors: [['c1', 'Planter', 'm']], build: oliveTree });
+def('olive_vase', { name: 'Olive branches in vase', cat: 'Decor', w: 0.38, d: 0.38, h: 0.50, y: 0.75, c1: '#4E3F33', colors: [['c1', 'Vase']], build: oliveVase });
+def('walnut_wall', { name: 'Floating walnut panel wall (LED)', cat: 'Bedroom', w: 3.55, d: 0.037, h: 2.12, y: 0, c1: 'walnut_architect', brass: true, lamp: true, lampI: 2.2, lampR: 4.0, colors: [['c1', 'Veneer', 'm']], params: [{ k: 'brass', label: 'Brushed brass inlay in shadow gap', type: 'bool' }], wallSnap: true, build: walnutPanelWall });
+def('nightstand_float', { name: 'Floating walnut nightstand', cat: 'Bedroom', w: 0.40, d: 0.34, h: 0.20, y: 0.34, c1: 'walnut_architect', colors: [['c1', C.main, 'm']], wallSnap: true, build: nightstandFloat });
+def('globe_flush', { name: 'Opal globe ceiling light (brass)', cat: 'Bedroom', w: 0.24, d: 0.24, h: 0.28, hang: true, c1: '#FFF8EC', c2: '#B08C4F', lamp: true, lampI: 4.6, lampR: 5.5, colors: [['c1', 'Glass'], ['c2', 'Brass']], build: globeFlush });
+def('kitchen_decor', { name: 'Kitchen counter styling (boards & herbs)', cat: 'Kitchen', w: 0.58, d: 0.24, h: 0.35, y: 0.91, colors: [], build: kitchenDecor });

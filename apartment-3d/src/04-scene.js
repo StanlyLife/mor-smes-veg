@@ -5,12 +5,53 @@ const canvas = $('#c'), stage = $('#stage');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#e6ebe9', 140, 1300);
-{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; pm.dispose(); }
+scene.fog = new THREE.Fog('#e6ebe9', 260, 1900);
+const ENV_MAPS = { fallback: null, warm: null, day: null };
+const AO_MAPS = { floor: null, ceil: null }, AO_MATS = new Map();
+{ const pm = new THREE.PMREMGenerator(renderer); ENV_MAPS.fallback = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; scene.environment = ENV_MAPS.fallback; pm.dispose(); }
+function syncEnvMap() {
+  const S = state?.settings;
+  const isWarm = warmth > 0.30 || (S?.lamps && (S.hour >= 17.5 || S.hour <= 7.5));
+  const target = (isWarm ? ENV_MAPS.warm : ENV_MAPS.day) || ENV_MAPS.warm || ENV_MAPS.day || ENV_MAPS.fallback;
+  if (target && scene.environment !== target) {
+    scene.environment = target;
+    if (typeof compareSyncLights === 'function') compareSyncLights();
+  }
+}
+function initEnvMaps() {
+  if (!['http:', 'https:'].includes(location.protocol) || window.claude?.use) return;
+  const rgbe = new RGBELoader();
+  const loadHdr = file => new Promise(res => rgbe.load('env/' + file, tex => res(tex), undefined, () => res(null)));
+  Promise.all([loadHdr('hotel_warm.hdr'), loadHdr('daylight_nordic.hdr')]).then(([tWarm, tDay]) => {
+    if (!tWarm && !tDay) return;
+    const pm = new THREE.PMREMGenerator(renderer);
+    pm.compileEquirectangularShader();
+    if (tWarm) { ENV_MAPS.warm = pm.fromEquirectangular(tWarm).texture; tWarm.dispose(); }
+    if (tDay) { ENV_MAPS.day = pm.fromEquirectangular(tDay).texture; tDay.dispose(); }
+    pm.dispose();
+    PERF.push(['hdri', (tWarm ? 1 : 0) + (tDay ? 1 : 0)]);
+    syncEnvMap(); markDirty();
+  });
+  const tl = new THREE.TextureLoader();
+  const loadAo = (key, file) => new Promise(res => {
+    tl.load('lightmaps/' + file, tex => {
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = Math.min(4, maxAniso);
+      AO_MAPS[key] = tex;
+      AO_MATS.clear();
+      res(true);
+    }, undefined, () => res(false));
+  });
+  Promise.all([loadAo('floor', 'floor_ao.webp'), loadAo('ceil', 'ceil_ao.webp')]).then(r => {
+    if (r.some(Boolean)) { PERF.push(['lightmaps', r.filter(Boolean).length]); if (state) { buildFloors(); markDirty(); } }
+  });
+}
 const groups = {};
 for (const k of ['walls', 'openings', 'trim', 'floors', 'ceil', 'struct', 'roof', 'context', 'items', 'planGuides', 'helpers', 'lamps']) { groups[k] = new THREE.Group(); scene.add(groups[k]); }
 const persp = new THREE.PerspectiveCamera(50, 1, 0.05, 4000);
@@ -24,42 +65,73 @@ const hemi = new THREE.HemisphereLight('#eef3f6', '#d6cdbd', 1.1);
 const amb = new THREE.AmbientLight('#ffffff', 0.35);
 const sun = new THREE.DirectionalLight('#fff3e0', 2.6);
 const QUALITY = { high: (() => { try { const v = localStorage.getItem('msv11c.hq'); return v ? v === '1' : !matchMedia('(pointer: coarse)').matches; } catch { return true; } })() };
-sun.castShadow = true; sun.shadow.mapSize.set(QUALITY.high ? 4096 : 2048, QUALITY.high ? 4096 : 2048);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 90 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 sun.target.position.set(4.4, 0, 3.2);
 scene.add(hemi, amb, sun, sun.target);
 
 // ambient occlusion (soft contact shadows in corners, under furniture) + 4x MSAA, through an effect composer
-let composer = null, renderPass = null, gtao = null, bloom = null;
+// Photographic filmic S-curve contrast, subtle rich vibrance & 24mm architectural lens vignette
+const GRADE_SHADER = {
+  uniforms: { tDiffuse: { value: null }, uContrast: { value: 0.16 }, uSat: { value: 1.12 }, uVig: { value: 0.17 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uContrast; uniform float uSat; uniform float uVig; varying vec2 vUv;
+    void main() {
+      vec4 tex = texture2D(tDiffuse, vUv);
+      vec3 c = tex.rgb;
+      // Subtle photographic S-curve for deeper blacks & crisp warm highlights
+      vec3 sc = c * c * (3.0 - 2.0 * c);
+      c = mix(c, sc, uContrast);
+      // Gentle vibrance/saturation lift (preserves skin/linen neutrality while enriching walnut & brass)
+      float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(luma), c, uSat);
+      // Natural 24mm architectural lens vignette
+      vec2 p = (vUv - 0.5) * vec2(1.18, 1.0);
+      float vig = smoothstep(0.95, 0.28, length(p));
+      c *= mix(1.0 - uVig, 1.0, vig);
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), tex.a);
+    }`,
+};
+let composer = null, renderPass = null, gtao = null, bloom = null, gradePass = null;
 function setupComposer() {
   const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600, pr = renderer.getPixelRatio();
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: 4 }));
   renderPass = new RenderPass(scene, persp); composer.addPass(renderPass);
   gtao = new GTAOPass(scene, persp, w, h);
-  gtao.updateGtaoMaterial({ radius: 0.32, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: 16 });
-  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+  gtao.updateGtaoMaterial({ radius: 0.44, distanceExponent: 1.45, thickness: 1.25, scale: 1.32, samples: 12 });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
   const ov = gtao.overrideVisibility.bind(gtao);
   gtao.overrideVisibility = function () { ov(); this.scene.traverse(o => { if (o.userData.noAO || o.isLineSegments2 || (o.material && !Array.isArray(o.material) && o.material.transparent) || o.userData.env) o.visible = false; }); };
   composer.addPass(gtao);
-  bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.5, 1.1); composer.addPass(bloom);
+  bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.24, 0.52, 0.92); composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  gradePass = new ShaderPass(GRADE_SHADER); composer.addPass(gradePass);
 }
 function renderFrame(fast) {
   if (typeof compareRender === 'function' && compareRender(camera)) return;
   if (!fast && QUALITY.high && view.mode !== 'plan' && !view.underlay) {
     if (!composer) setupComposer();
-    renderPass.camera = camera; gtao.camera = camera; bloom.enabled = !!state.settings.shadows && warmth > 0.25; composer.render();
+    renderPass.camera = camera; gtao.camera = camera;
+    bloom.enabled = (!!state.settings.shadows && warmth > 0.22) || (!!state.settings.lamps && (warmth > 0.18 || dayLevel < 0.55));
+    composer.render();
   } else renderer.render(scene, camera);
 }
 let dirty = true;
 const markDirty = () => { dirty = true; };
-function clear(g) { for (const c of [...g.children]) { g.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } }
+function clear(g) { for (const c of [...g.children]) { g.remove(c); c.traverse(o => { if (o.geometry && !o.userData?.sharedGeo) o.geometry.dispose(); }); } }
 function mixHex(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return rgbHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t); }
 function cssVar(n) { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#cccccc'; }
 
-// ---------- sun & sky ----------
-const skyCanvas = mkCanvas(4, 256), skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
+// ---------- sun & 360° Norwegian Øyeren sky dome ----------
+const skyCanvas = mkCanvas(1024, 512), skyTex = new THREE.CanvasTexture(skyCanvas);
+skyTex.colorSpace = THREE.SRGBColorSpace; skyTex.wrapS = THREE.RepeatWrapping;
+const SKY_DOME = new THREE.Mesh(
+  new THREE.SphereGeometry(520, 48, 24),
+  new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+);
+SKY_DOME.position.set(4.4, 2.0, 3.2); SKY_DOME.userData.env = true; SKY_DOME.userData.noAO = true; SKY_DOME.renderOrder = -10;
+scene.add(SKY_DOME);
 function sunPos(hour = state.settings.hour, season = state.settings.season) {
   const lat = 59.95 * DEG;
   const decl = ({ winter: -23.44, spring: 0, summer: 23.44, autumn: 0 }[season] ?? 0) * DEG;
@@ -85,32 +157,134 @@ function updateSun() {
     sun.intensity = alt > 0 ? (2.8 + 0.5 * warmth) * clamp((alt / DEG + 1) / 3, 0, 1) : 0;
     sun.color.set(mixHex('#fff4e3', '#ff8636', warmth));
   } else { sun.intensity = 0.75; sun.color.set('#fff8ef'); }
-  hemi.intensity = (0.15 + 0.6 * dayLevel) * (1 - 0.55 * warmth);
-  hemi.color.set(mixHex('#eef3f6', '#ffd2a8', warmth));
-  const ei = (0.12 + 0.43 * dayLevel) * (1 - 0.55 * warmth) + (S.lamps ? 0.1 : 0); if (Math.abs(ei - ENV_I.v) > 0.005) { ENV_I.v = ei; for (const m of MATC.values()) m.envMapIntensity = ei; }
-  amb.intensity = (0.06 + 0.08 * dayLevel) * (1 - 0.5 * warmth) + (S.lamps ? 0.12 : 0);
-  renderer.toneMappingExposure = 1.15 + 0.1 * warmth;
+  const eve = S.lamps && (warmth > 0.25 || dayLevel < 0.55 || S.hour >= 17.5 || S.hour <= 7.5);
+  hemi.intensity = eve ? 0.11 : (0.16 + 0.56 * dayLevel) * (1 - 0.52 * warmth);
+  hemi.color.set(eve ? '#ffd7ae' : mixHex('#eef5fb', '#ffd0a2', warmth));
+  hemi.groundColor.set(eve ? '#22140b' : mixHex('#9a8d7b', '#3a2618', warmth));
+  const ei = eve ? 0.30 : ((0.16 + 0.44 * dayLevel) * (1 - 0.45 * warmth) + (S.lamps ? 0.10 : 0));
+  if (Math.abs(ei - ENV_I.v) > 0.005) {
+    ENV_I.v = ei;
+    for (const m of MATC.values()) m.envMapIntensity = ei;
+    for (const m of AO_MATS.values()) m.envMapIntensity = ei;
+  }
+  amb.intensity = eve ? 0.018 : ((0.05 + 0.08 * dayLevel) * (1 - 0.55 * warmth) + (S.lamps ? 0.04 : 0));
+  renderer.toneMappingExposure = eve ? 1.12 : (1.04 + 0.08 * warmth);
   const wantShadow = shadows && view.mode !== 'plan' && sun.intensity > 0.05;
   if (sun.castShadow !== wantShadow) sun.castShadow = wantShadow;
   const sb = $('#sunBtn'); if (sb) { sb.classList.toggle('on', shadows); sb.setAttribute('aria-pressed', shadows); }
-  updateSky(); buildLamps(); buildRays();
+  renderer.shadowMap.needsUpdate = true;
+  syncEnvMap(); updateSky(); buildLamps(); buildRays();
   if (typeof compareSyncLights === 'function') compareSyncLights();
   markDirty();
 }
 function updateSky() {
-  const g = skyCanvas.getContext('2d'), night = 1 - dayLevel;
-  const top = mixHex(mixHex('#A6C1D6', '#5a6a94', warmth), '#0a1115', night * 0.85), bot = mixHex(mixHex('#E3EAED', '#f3a967', warmth), '#141b1f', night * 0.85);
-  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, top); gr.addColorStop(0.75, mixHex(top, bot, 0.6)); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
-  skyTex.needsUpdate = true; scene.background = view.underlay ? null : skyTex; scene.fog.color.set(bot); markDirty();
+  const g = skyCanvas.getContext('2d'), W = 1024, H = 512, hy = 274;
+  const eve = warmth > 0.25 || dayLevel < 0.45, night = clamp(1 - dayLevel, 0, 1);
+  // Crisp Nordic twilight (cobalt zenith -> coral-gold horizon) vs vivid sunny Nordic blue sky
+  const zenith = eve ? mixHex('#182a4c', '#0b1222', night * 0.55) : '#3874c2';
+  const mid = eve ? mixHex('#5d658a', '#1b2640', night * 0.55) : '#7fb4e6';
+  const hor = eve ? mixHex('#e8995e', '#45343c', night * 0.65) : '#d4e8f8';
+  const gr = g.createLinearGradient(0, 0, 0, hy);
+  gr.addColorStop(0, zenith); gr.addColorStop(0.54, mid); gr.addColorStop(0.84, eve ? mixHex(mid, hor, 0.72) : '#b5d6f2'); gr.addColorStop(1, hor);
+  g.fillStyle = gr; g.fillRect(0, 0, W, hy + 4);
+
+  // Soft sunlit Nordic cumulus / evening wispy clouds
+  const R = rng(eve ? 88 : 42);
+  for (let i = 0; i < 42; i++) {
+    const cx = R() * W, cy = 45 + R() * (hy - 95), rw = 40 + R() * 110, rh = 7 + R() * 18;
+    const cCol = eve ? (cy > hy - 85 ? 'rgba(255,196,136,0.32)' : 'rgba(180,165,195,0.18)') : 'rgba(255,255,255,0.56)';
+    for (const ox of [-W, 0, W]) {
+      const cg = g.createRadialGradient(cx + ox, cy, rh * 0.1, cx + ox, cy, rw);
+      cg.addColorStop(0, cCol); cg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = cg; g.save(); g.translate(cx + ox, cy); g.scale(1, rh / rw); g.beginPath(); g.arc(0, 0, rw, 0, 7); g.fill(); g.restore();
+    }
+  }
+
+  // Lower hemisphere: Øyeren water shimmer + dark pine forested valley below horizon
+  const gnd = g.createLinearGradient(0, hy - 4, 0, H);
+  gnd.addColorStop(0, eve ? '#485974' : '#6192b8');
+  gnd.addColorStop(0.18, eve ? '#2c3d52' : '#4a7ba0');
+  gnd.addColorStop(0.45, eve ? '#1f2b24' : '#3a5738');
+  gnd.addColorStop(1, eve ? '#141c17' : '#2a3f27');
+  g.fillStyle = gnd; g.fillRect(0, hy - 4, W, H - hy + 4);
+
+  // Layered Norwegian mountain & forested ridge silhouettes rising cleanly into window view!
+  const ridge = (y0, amp, freq, col, ph) => {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, hy + 18);
+    for (let x = 0; x <= W; x += 4) {
+      const a = (x / W) * Math.PI * 2;
+      const h = (Math.sin(a * freq + ph) * 0.5 + Math.sin(a * freq * 2.1 + ph * 1.6) * 0.32 + Math.sin(a * freq * 5.3 + ph * 2.7) * 0.18) * 0.5 + 0.5;
+      g.lineTo(x, y0 - amp * h);
+    }
+    g.lineTo(W, hy + 18); g.closePath(); g.fill();
+  };
+  ridge(hy - 6, 36, 3, eve ? '#394761' : '#7496b2', 0.4);
+  ridge(hy + 2, 26, 5, eve ? '#273540' : '#4c7058', 2.0);
+  ridge(hy + 12, 16, 9, eve ? '#1a2720' : '#355336', 4.1);
+
+  // Subtle warm twilight reflection band on Øyeren lake + distant cozy shoreline lights at dusk
+  if (eve) {
+    const ref = g.createLinearGradient(0, hy + 8, 0, hy + 48);
+    ref.addColorStop(0, 'rgba(244,174,114,0.40)'); ref.addColorStop(1, 'rgba(244,174,114,0)');
+    g.fillStyle = ref; g.fillRect(0, hy + 8, W, 40);
+    for (let i = 0; i < 75; i++) {
+      g.fillStyle = R() < 0.7 ? 'rgba(255,214,142,0.82)' : 'rgba(255,244,210,0.60)';
+      g.fillRect(R() * W, hy + 4 + R() * 14, 1.8 + R() * 1.6, 1.6);
+    }
+  }
+  skyTex.needsUpdate = true;
+  SKY_DOME.visible = view.mode !== 'plan' && !view.underlay;
+  scene.background = view.underlay ? null : new THREE.Color(eve ? '#1b2638' : '#b7d6ee');
+  scene.fog.color.set(eve ? '#2d3748' : '#c8dff2');
+  markDirty();
 }
 function buildLamps() {
   clear(groups.lamps);
   if (!state.settings.lamps) return;
-  let n = 0;
+  let n = 0, hasKitchenUpper = false;
   for (const it of state.items) {
-    const d = CAT[it.type]; if (!d?.lamp || n >= 14 || !itemShown(it)) continue;
-    const y = d.hang ? ceilAt(it.x, it.z) - (roomAtPt(it.x, it.z)?.drop || 0) - it.h - 0.1 : (it.y || 0) + it.h * 0.85;
-    const l = new THREE.PointLight('#ffd7a0', d.lampI ?? (d.hang ? 3.2 : 2.2), d.lampR ?? 7, 1.6); l.position.set(it.x, y, it.z); groups.lamps.add(l); n++;
+    if (it.type === 'upper' && it.x < 3.6 && it.z < 2.25) hasKitchenUpper = true;
+    const d = CAT[it.type]; if (!itemShown(it)) continue;
+    const rad = (it.rot || 0) * DEG, fx = Math.sin(rad), fz = Math.cos(rad);
+    const rx = Math.cos(rad), rz = -Math.sin(rad);
+    if (it.type === 'display' && n < 16) {
+      // Warm amber spill from lit walnut shelving & bar cabinet onto nearby sofa & walls
+      const l = new THREE.PointLight('#ffbb62', 1.45, 3.0, 2.0);
+      l.position.set(it.x + fx * 0.28, 1.48, it.z + fz * 0.28);
+      groups.lamps.add(l); n++; continue;
+    }
+    if (!d?.lamp || n >= 16) continue;
+    if (it.type === 'walnut_wall') {
+      // Two evenly spaced 2850K indirect top-halo point lights bathing the entire 3.30 m Marrakesh band & ceiling
+      const span = Math.min(1.05, it.w * 0.30);
+      for (const s of [-1, 1]) {
+        if (n >= 16) break;
+        const l = new THREE.PointLight('#ffbd62', 2.2, 3.8, 2.0);
+        l.position.set(it.x + fx * 0.20 + rx * s * span, (it.y || 0) + it.h + 0.08, it.z + fz * 0.20 + rz * s * span);
+        groups.lamps.add(l); n++;
+      }
+      continue;
+    }
+    let lx = it.x, ly, lz = it.z;
+    let col = '#ffd08e', inten = d.lampI ?? (d.hang ? 4.8 : 2.2), range = d.lampR ?? (d.hang ? 6.0 : 3.6), decay = 2.0;
+    if (it.type === 'sconce') {
+      lx = it.x + fx * 0.16; lz = it.z + fz * 0.16; ly = (it.y || 0) + it.h * 0.60;
+      col = '#ffba64'; inten = 2.1; range = 3.6;
+    } else if (it.type === 'tablelamp' || it.type === 'lamp_ceramic') {
+      lx = it.x; lz = it.z; ly = (it.y || 0) + it.h * 0.72;
+      col = '#ffc272'; inten = 2.0; range = 3.4;
+    } else {
+      ly = d.hang ? ceilAt(it.x, it.z) - (roomAtPt(it.x, it.z)?.drop || 0) - it.h - 0.08 : (it.y || 0) + it.h * 0.85;
+    }
+    const l = new THREE.PointLight(col, inten, range, decay);
+    l.position.set(lx, ly, lz);
+    groups.lamps.add(l); n++;
+  }
+  if (hasKitchenUpper && n < 16) {
+    // Rich warm under-cabinet LED wash across the U-shaped kitchen white quartz & vertical tiles
+    const kl = new THREE.PointLight('#ffd08a', 2.1, 3.8, 2.0);
+    kl.position.set(1.15, 1.32, 1.12);
+    groups.lamps.add(kl);
   }
 }
 // ---------- light rays through the windows (soft additive volumes from each sunlit pane to the floor or the far wall) ----------
@@ -121,8 +295,8 @@ const RAY_MAT = new THREE.ShaderMaterial({
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
     void main() {
-      float edge = pow(sin(3.14159 * clamp(vR.x, 0.0, 1.0)), 0.9);
-      float fall = pow(1.0 - clamp(vR.y, 0.0, 1.0), 1.3) * smoothstep(0.0, 0.06, vR.y);
+      float edge = pow(sin(3.14159 * clamp(vR.x, 0.0, 1.0)), 2.4);
+      float fall = pow(1.0 - clamp(vR.y, 0.0, 1.0), 1.6) * smoothstep(0.0, 0.14, vR.y);
       float dust = 0.7 + 0.3 * n(vec2(vR.x * 16.0, vR.y * 3.0)) + 0.15 * step(0.985, h(floor(vec2(vR.x * 90.0, vR.y * 140.0))));
       gl_FragColor = vec4(uColor * uStrength * edge * fall * dust, 1.0);
     }`,
@@ -136,7 +310,7 @@ function buildRays() {
   const D = sun.target.position.clone().sub(sun.position).normalize(); // direction the light travels
   if (D.y > -0.01) return;
   RAY_MAT.uniforms.uColor.value.set(mixHex('#fff1d6', '#ffa458', warmth));
-  RAY_MAT.uniforms.uStrength.value = 0.16 + 0.3 * warmth;
+  RAY_MAT.uniforms.uStrength.value = 0.07 + 0.13 * warmth;
   const hd = norm([D.x, D.z]), hl = Math.hypot(D.x, D.z);
   for (const w of state.walls) {
     const { d, n } = wallFrame(w), ht = w.t / 2;
@@ -166,24 +340,87 @@ function buildRays() {
 const FIXED_TYPES = new Set(['closet', 'radiator', 'box', 'column', 'backsplash']);
 const isFixture = it => FIXED_TYPES.has(it.type) || ['Kitchen', 'Bath', 'Structure'].includes(CAT[it.type]?.cat);
 const itemShown = it => view.furniture || isFixture(it);
-function applyFurniture() { for (const it of state.items) { const o = itemObjs.get(it.id); if (o) o.visible = itemShown(it); } buildLamps(); if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
+function applyFurniture() { for (const it of state.items) { const o = itemObjs.get(it.id); if (o) o.visible = itemShown(it); } buildLamps(); renderer.shadowMap.needsUpdate = true; if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
 
 // ---------- environment ----------
 function buildGround() {
   const cv = mkCanvas(1024, 1024), g = cv.getContext('2d'), R = rng(21);
-  g.fillStyle = '#7f9866'; g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 220; i++) { g.fillStyle = ['#8fa66d', '#71895a', '#a3a874', '#6b7f55', '#9a9a8a'][Math.floor(R() * 5)]; g.save(); g.translate(R() * 1024, R() * 1024); g.rotate(R() * 3); g.fillRect(-20, -12, 20 + R() * 60, 12 + R() * 30); g.restore(); }
-  g.fillStyle = '#6f8fa3'; g.beginPath(); g.moveTo(0, 60); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, 300 + Math.sin(x / 90) * 40 + Math.sin(x / 33) * 12); g.lineTo(1024, 0); g.lineTo(0, 0); g.fill();
-  g.fillStyle = '#62775a'; g.fillRect(0, 0, 1024, 70);
-  g.strokeStyle = '#9b9890'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 560); g.bezierCurveTo(300, 520, 700, 600, 1024, 540); g.stroke();
+  g.fillStyle = '#5e704c'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 260; i++) { g.fillStyle = ['#6c7e54', '#526442', '#7d855b', '#495a3c', '#7c7e6e'][Math.floor(R() * 5)]; g.save(); g.translate(R() * 1024, R() * 1024); g.rotate(R() * 3); g.fillRect(-20, -12, 24 + R() * 68, 14 + R() * 34); g.restore(); }
+  // Øyeren lake to the east (-z) with subtle water shimmer
+  const lake = g.createLinearGradient(0, 0, 0, 320); lake.addColorStop(0, '#5a788b'); lake.addColorStop(1, '#7999ab');
+  g.fillStyle = lake; g.beginPath(); g.moveTo(0, 60); for (let x = 0; x <= 1024; x += 24) g.lineTo(x, 300 + Math.sin(x / 90) * 40 + Math.sin(x / 33) * 12); g.lineTo(1024, 0); g.lineTo(0, 0); g.fill();
+  g.fillStyle = '#4f6249'; g.fillRect(0, 0, 1024, 70);
+  g.strokeStyle = '#8b8981'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 560); g.bezierCurveTo(300, 520, 700, 600, 1024, 540); g.stroke();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(1300, 64), new THREE.MeshLambertMaterial({ map: t }));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(115, 48), new THREE.MeshLambertMaterial({ map: t }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(4.4, -6.8, 3.2); ground.receiveShadow = true;
-  const hills = new THREE.CylinderGeometry(1250, 1250, 1, 96, 1, true), pos = hills.attributes.position;
-  for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0) { const a = Math.atan2(pos.getZ(i), pos.getX(i)); pos.setY(i, 40 + 50 * (0.5 + 0.5 * Math.sin(a * 5 + 1)) + 30 * Math.sin(a * 13)); } else pos.setY(i, -10);
-  hills.computeVertexNormals();
-  const hm = new THREE.Mesh(hills, new THREE.MeshLambertMaterial({ color: '#4d6150', side: THREE.BackSide })); hm.position.set(4.4, -6.8, 3.2);
-  const env = new THREE.Group(); env.add(ground, hm); env.userData.env = true; return env;
+
+  // Layered Norwegian Fjerdingby / Øyeren forested hill panorama around the horizon
+  const hcv = mkCanvas(2048, 256), hg = hcv.getContext('2d');
+  hg.clearRect(0, 0, 2048, 256);
+  const ridgeLayer = (yBase, amp, freq, col, seedOff) => {
+    hg.fillStyle = col; hg.beginPath(); hg.moveTo(0, 256);
+    for (let x = 0; x <= 2048; x += 8) {
+      const a = (x / 2048) * Math.PI * 2;
+      const n = Math.sin(a * freq + seedOff) * 0.5 + Math.sin(a * freq * 2.3 + seedOff * 1.7) * 0.3 + Math.sin(a * freq * 5.7 + seedOff * 3.1) * 0.2;
+      hg.lineTo(x, yBase - amp * (0.5 + 0.5 * n));
+    }
+    hg.lineTo(2048, 256); hg.closePath(); hg.fill();
+  };
+  ridgeLayer(120, 64, 3, '#6e818a', 0.5);   // distant hazy blue-grey mountains across Øyeren
+  ridgeLayer(162, 52, 5, '#54695c', 2.1);   // mid-distance forested ridge
+  ridgeLayer(200, 38, 9, '#3e5241', 4.3);   // near pine tree silhouette line
+  const ht = new THREE.CanvasTexture(hcv); ht.colorSpace = THREE.SRGBColorSpace; ht.wrapS = THREE.RepeatWrapping;
+  const hills = new THREE.CylinderGeometry(1180, 1180, 145, 96, 1, true);
+  const hm = new THREE.Mesh(hills, new THREE.MeshLambertMaterial({ map: ht, transparent: true, alphaTest: 0.02, side: THREE.BackSide }));
+  hm.position.set(4.4, 24, 3.2);
+
+  const env = new THREE.Group(); env.add(ground);
+
+  // Lush Scandinavian pine & birch treetops framing windows (fog: false so foliage stays vivid through windows!)
+  const RT = rng(404);
+  const trunkM = new THREE.MeshLambertMaterial({ color: '#45362b', fog: false });
+  const birchM = new THREE.MeshLambertMaterial({ color: '#cfc9be', fog: false });
+  const pineMats = ['#233722', '#2c4228', '#1d2f1d'].map(c => new THREE.MeshLambertMaterial({ color: c, fog: false }));
+  const birchMats = ['#3a552c', '#486834', '#58783e'].map(c => new THREE.MeshLambertMaterial({ color: c, fog: false }));
+  const addTree = (tx, tz, scale, isBirch) => {
+    const tr = new THREE.Group();
+    const h = (7.2 + RT() * 3.8) * scale;
+    const baseY = -6.8;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.18 * scale, h * 0.72, 7), isBirch ? birchM : trunkM);
+    trunk.position.y = baseY + h * 0.36; tr.add(trunk);
+    if (isBirch) {
+      const lm = birchMats[Math.floor(RT() * birchMats.length)];
+      for (let k = 0; k < 4; k++) {
+        const cr = new THREE.Mesh(new THREE.IcosahedronGeometry((1.05 + RT() * 0.45) * scale, 1), lm);
+        cr.position.set((RT() - 0.5) * 1.1 * scale, baseY + h * (0.68 + k * 0.08), (RT() - 0.5) * 1.1 * scale);
+        cr.scale.set(1.1, 0.90 + RT() * 0.2, 1.05); tr.add(cr);
+      }
+    } else {
+      const lm = pineMats[Math.floor(RT() * pineMats.length)];
+      for (let k = 0; k < 4; k++) {
+        const t2 = k / 3;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry((1.7 - t2 * 1.0) * scale, (2.8 - t2 * 0.6) * scale, 8), lm);
+        cone.position.y = baseY + h * (0.48 + t2 * 0.18); tr.add(cone);
+      }
+    }
+    tr.position.set(tx, 0, tz);
+    env.add(tr);
+  };
+  // West yard trees (visible through Stue & Soverom 2 windows at z = 8.42)
+  for (const [tx, tz, sc, b] of [
+    [11.5, 16.5, 1.05, true], [6.5, 20.5, 1.12, false], [1.5, 19.0, 1.0, true],
+    [-4.0, 22.0, 1.15, false], [14.5, 23.5, 1.1, false], [8.8, 26.0, 1.2, true],
+    [3.5, 28.5, 1.15, false], [17.0, 14.0, 0.95, true], [-1.5, 15.5, 0.95, false],
+  ]) addTree(tx, tz, sc, b);
+  // East slope treetops flanking the open Øyeren lake vista (kept clear of Spisestue center x=3..7)
+  for (const [tx, tz, sc, b] of [
+    [-5.5, -14.5, 0.90, true], [-1.2, -19.5, 0.85, false], [10.8, -16.5, 0.92, true],
+    [14.5, -13.0, 1.0, false], [16.0, -5.5, 1.05, true], [17.0, 4.0, 1.1, false],
+  ]) addTree(tx, tz, sc, b);
+
+  env.userData.env = true; return env;
 }
 const ENV = buildGround(); scene.add(ENV);
 let facadeM = null;
@@ -198,6 +435,7 @@ function facadeMat() {
 function buildContext() {
   clear(groups.context);
   ENV.visible = view.mode !== 'plan' && !view.underlay;
+  SKY_DOME.visible = ENV.visible;
   if (!state.settings.context || view.mode === 'plan') return;
   const g = groups.context, f = facadeMat(), dark = mat('#3a3d40', 0.9), con = mat('#a6a39c', 0.9);
   bx(g, 33.03, 6.55, 8.82, -24 + 33.03 / 2, -6.8, 4.21, f, { uv: true });
@@ -306,6 +544,7 @@ function buildWalls() {
     if (!view.low) for (const x of ops) buildOpening(w, { d, n, ht }, x.o, roomSide(x.o.pos, 1), roomSide(x.o.pos, -1));
     buildTrim(w, { d, ht, u0, u1, es: e.s, ee: e.e }, zones, P);
   }
+  renderer.shadowMap.needsUpdate = true;
 }
 // an open passage that only bounds two rooms: dashes on the floor in the plan view
 const OPEN_MAT = new THREE.MeshBasicMaterial({ color: '#8a8f93' });
@@ -328,8 +567,14 @@ const SKIRT = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.0
 const SKIRT_TALL = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.016, 0); s.lineTo(0.016, 0.092); s.bezierCurveTo(0.016, 0.104, 0.007, 0.104, 0.007, 0.112); s.lineTo(0.007, 0.12); s.lineTo(0, 0.12); s.closePath(); return s; })();
 const CROWN = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.01, 0); s.lineTo(0.012, 0.008); s.lineTo(0.02, 0.01); s.quadraticCurveTo(0.026, 0.07, 0.084, 0.08); s.lineTo(0.088, 0.088); s.lineTo(0.1, 0.09); s.lineTo(0.1, 0.11); s.lineTo(0, 0.11); s.closePath(); return s; })();
 const COVE = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.006, 0); s.quadraticCurveTo(0.008, 0.042, 0.048, 0.044); s.lineTo(0.05, 0.05); s.lineTo(0, 0.05); s.closePath(); return s; })();
+function roomPaintHex(r) {
+  if (!r?.wall) return null;
+  if (r.wall[0] === '#') return r.wall;
+  const def = MATS[r.wall];
+  return def?.color || def?.o?.base || null;
+}
 function buildTrim(w, fr, zones, P) {
-  const S = state.settings, { d, ht } = fr, n = [-d[1], d[0]], sk = mat(S.skirting, 0.5), co = mat('#F3F2EE', 0.7), g = groups.trim, classic = S.trim === 'classic';
+  const S = state.settings, { d, ht } = fr, n = [-d[1], d[0]], skDef = mat(S.skirting, 0.5), coDef = mat('#F3F2EE', 0.7), g = groups.trim, classic = S.trim === 'classic';
   for (const s of [1, -1]) {
     const runs = [];
     for (const z of zones[s]) {
@@ -339,6 +584,9 @@ function buildTrim(w, fr, zones, P) {
     }
     const Pf = (u, y, off) => P(u, y, s * ht + off);
     for (const r of runs) {
+      const drenchHex = r.room.colorDrench ? roomPaintHex(r.room) : null;
+      const sk = drenchHex ? mat(drenchHex, 0.42) : skDef;
+      const co = drenchHex ? mat(drenchHex, 0.54) : coDef;
       if (r.room.skirt !== false && !r.door) profileRun(g, Pf, d, n, r.ua, r.ub, 0, s, classic ? SKIRT_TALL : SKIRT, sk);
       if (S.cornice && S.ceilMode === 'flat' && !view.low && view.mode !== 'plan' && !hasPocket(r.room, w.id)) profileRun(g, Pf, d, n, r.ua, r.ub, S.ceilH - (r.room.drop || 0) - (classic ? 0.11 : 0.05), s, classic ? CROWN : COVE, co);
     }
@@ -378,7 +626,8 @@ function buildOpening(w, fr, o, roomA, roomB) {
   g.position.set(w.a[0] + d[0] * o.pos, 0, w.a[1] + d[1] * o.pos); g.rotation.y = Math.atan2(-d[1], d[0]);
   const white = mat('#F5F4F0', 0.5), W = o.w, H = o.h, S = o.sill || 0;
   const sides = []; if (roomA) sides.push(1); if (roomB) sides.push(-1);
-  const casing = (s, y0, top) => { const z = s * (ht + 0.009); bx(g, 0.07, top - y0 + 0.07, 0.018, -W / 2 - 0.035, y0, z, white, { r: 0.005 }); bx(g, 0.07, top - y0 + 0.07, 0.018, W / 2 + 0.035, y0, z, white, { r: 0.005 }); bx(g, W + 0.14, 0.07, 0.018, 0, top, z, white, { r: 0.005 }); };
+  const sideMatFor = s => { const rm = s > 0 ? roomA : roomB; const h = rm?.colorDrench ? roomPaintHex(rm) : null; return h ? mat(h, 0.42) : white; };
+  const casing = (s, y0, top) => { const cm = sideMatFor(s), z = s * (ht + 0.009); bx(g, 0.07, top - y0 + 0.07, 0.018, -W / 2 - 0.035, y0, z, cm, { r: 0.005 }); bx(g, 0.07, top - y0 + 0.07, 0.018, W / 2 + 0.035, y0, z, cm, { r: 0.005 }); bx(g, W + 0.14, 0.07, 0.018, 0, top, z, cm, { r: 0.005 }); };
   const lever = (parent, x, y, z, dirx, zs) => { const rose = cy(parent, 0.026, 0.026, 0.01, x, 0, 0, STEEL, 24); rose.rotation.x = Math.PI / 2; rose.position.set(x, y, z); const neck = cy(parent, 0.009, 0.009, 0.04, x, 0, 0, STEEL, 12); neck.rotation.x = Math.PI / 2; neck.position.set(x, y, z + zs * 0.02); const lv = bx(parent, 0.13, 0.017, 0.017, x - dirx * 0.06, y - 0.0085, z + zs * 0.042, STEEL, { r: 0.007 }); return lv; };
   if (o.type === 'window') {
     const fw = 0.055, fd = 0.1, fm = mat(o.color || '#F5F4F0', 0.42), panes = o.panes || 1, inner = sides.length ? sides[0] : 1;
@@ -400,7 +649,8 @@ function buildOpening(w, fr, o, roomA, roomB) {
     const cs = o.type === 'opening' ? (o.casing === false ? [] : (sides.length ? sides : [1, -1])) : sides;
     for (const s of cs) casing(s, 0, H);
     if (o.type === 'opening') { // lining on the reveal of a cased opening
-      for (const s of [-1, 1]) bx(g, 0.016, H, 2 * ht + 0.004, s * (W / 2 - 0.008), 0, 0, white, { r: 0.003 }); bx(g, W, 0.016, 2 * ht + 0.004, 0, H - 0.016, 0, white, { r: 0.003 });
+      const openM = (roomA?.colorDrench ? sideMatFor(1) : roomB?.colorDrench ? sideMatFor(-1) : white);
+      for (const s of [-1, 1]) bx(g, 0.016, H, 2 * ht + 0.004, s * (W / 2 - 0.008), 0, 0, openM, { r: 0.003 }); bx(g, W, 0.016, 2 * ht + 0.004, 0, H - 0.016, 0, openM, { r: 0.003 });
     } else {
       const dir = o.hinge === 'end' ? -1 : 1, sw = o.swing || 1, lw = W - 0.03, lh = H - 0.015, col = o.color || (o.type === 'front' ? '#E7E6E1' : '#F4F3EF');
       for (const s of [-1, 1]) bx(g, 0.03, H, 2 * ht + 0.004, s * (W / 2 - 0.015), 0, 0, white, { r: 0.004 }); bx(g, W, 0.03, 2 * ht + 0.004, 0, H - 0.03, 0, white, { r: 0.004 });
@@ -423,10 +673,29 @@ function buildOpening(w, fr, o, roomA, roomB) {
 }
 function shapeGeo(poly, yFn, up) {
   const geo = new THREE.ShapeGeometry(new THREE.Shape(poly.map(p => new THREE.Vector2(p[0], p[1]))));
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getY(i); pos.setXYZ(i, x, yFn(x, z), z); }
+  const pos = geo.attributes.position, uv1 = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getY(i);
+    pos.setXYZ(i, x, yFn(x, z), z);
+    uv1[i * 2] = clamp(x / 9.2, 0, 1);
+    uv1[i * 2 + 1] = clamp(1 - z / 8.8, 0, 1);
+  }
+  geo.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
   if (up) { const idx = geo.index.array; for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } }
   geo.computeVertexNormals(); return geo;
+}
+function aoMat(base, kind) {
+  const tex = AO_MAPS[kind];
+  if (!tex || view.underlay || !state?.walls || state.walls.length !== 16) return base;
+  const k = base.uuid + '|' + kind;
+  if (!AO_MATS.has(k)) {
+    const c = base.clone();
+    c.aoMap = tex;
+    c.aoMapIntensity = kind === 'floor' ? 0.92 : 0.98;
+    c.envMapIntensity = ENV_I.v;
+    AO_MATS.set(k, c);
+  }
+  return AO_MATS.get(k);
 }
 // curtain pocket (room.pocket = wall id): a slot along that wall in a lowered ceiling, open up to the main ceiling, with the curtain track inside
 const POCKET_W = 0.15;
@@ -468,17 +737,17 @@ function buildFloors() {
   clear(groups.floors); clear(groups.ceil);
   for (const f of FACES) {
     const r = f.room;
-    const fm = new THREE.Mesh(shapeGeo(f.face.poly, () => 0, true), floorMat(r.floor)); fm.receiveShadow = true; fm.userData = { kind: 'floor', roomId: r.id }; groups.floors.add(fm);
-    const cm = getMat(r.ceil), cy = (x, z) => ceilAt(x, z) - (r.drop || 0), ps = pocketSplit(f);
+    const fm = new THREE.Mesh(shapeGeo(f.face.poly, () => 0, true), aoMat(floorMat(r.floor), 'floor')); fm.receiveShadow = true; fm.userData = { kind: 'floor', roomId: r.id }; groups.floors.add(fm);
+    const cm = aoMat(getMat(r.ceil), 'ceil'), cy = (x, z) => ceilAt(x, z) - (r.drop || 0), ps = pocketSplit(f);
     if (!ps && r.hallCeil && r.id === 'r_entry') {
       const hallPoly = clipHalf(f.face.poly, [0, -1], -4.21);
       const entryPoly = clipHalf(f.face.poly, [0, 1], 4.21);
-      if (hallPoly) { const hc = new THREE.Mesh(shapeGeo(hallPoly, cy, false), getMat(r.hallCeil)); hc.castShadow = hc.receiveShadow = true; hc.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(hc); }
+      if (hallPoly) { const hc = new THREE.Mesh(shapeGeo(hallPoly, cy, false), aoMat(getMat(r.hallCeil), 'ceil')); hc.castShadow = hc.receiveShadow = true; hc.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(hc); }
       if (entryPoly) { const ec = new THREE.Mesh(shapeGeo(entryPoly, cy, false), cm); ec.castShadow = ec.receiveShadow = true; ec.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(ec); }
     } else {
       const pieces = ps ? [...ps.main.map(p => [p, cy]), [ps.slot, (x, z) => ceilAt(x, z) - 0.002]] : [[f.face.poly, cy]];
       for (const [poly, yf] of pieces) { const c = new THREE.Mesh(shapeGeo(poly, yf, false), ps && poly === ps.slot ? dimMat(cm, 0.78) : cm); c.castShadow = c.receiveShadow = true; c.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(c); }
-      if (ps) for (const o of ps.extras(cm)) { o.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(o); }
+      if (ps) for (const o of ps.extras(getMat(r.ceil))) { o.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(o); }
     }
   }
   if (view.underlay) return;
@@ -522,24 +791,70 @@ function buildRoof() {
   const m = mb.mesh(k => k === '_s' ? mat('#EDEBE5', 0.9) : k === '_f' ? mat('#3b3e41', 0.8) : getMat(k));
   m.castShadow = true; m.receiveShadow = true; m.userData = { kind: 'roof' }; groups.roof.add(m);
 }
-// ---------- items ----------
+// ---------- items + grounded physical contact shadows ----------
 const itemObjs = new Map();
+let CONTACT_TEX = null;
+function contactShadowTex() {
+  if (CONTACT_TEX) return CONTACT_TEX;
+  const S = 256, cv = mkCanvas(S, S), g = cv.getContext('2d');
+  // Smooth rounded-rectangle drop shadow with double falloff (tight core darkness + wide soft penumbra)
+  g.clearRect(0, 0, S, S);
+  const pad = 42, r = 38;
+  const rrect = (x, y, w, h, rad) => { g.beginPath(); g.moveTo(x + rad, y); g.lineTo(x + w - rad, y); g.quadraticCurveTo(x + w, y, x + w, y + rad); g.lineTo(x + w, y + h - rad); g.quadraticCurveTo(x + w, y + h, x + w - rad, y + h); g.lineTo(x + rad, y + h); g.quadraticCurveTo(x, y + h, x, y + h - rad); g.lineTo(x, y + rad); g.quadraticCurveTo(x, y, x + rad, y); g.closePath(); };
+  for (let i = 0; i < 16; i++) {
+    const t = i / 15, inset = pad * (0.2 + 0.95 * t), rad = r * (1.2 - 0.5 * t);
+    g.fillStyle = `rgba(14, 8, 4, ${(0.045 + 0.065 * t * t).toFixed(3)})`;
+    rrect(inset, inset, S - 2 * inset, S - 2 * inset, rad);
+    g.fill();
+  }
+  return (CONTACT_TEX = new THREE.CanvasTexture(cv));
+}
+const SHADOW_HEAVY = new Set(['sofa', 'sofa2', 'sofa_l', 'bed_double', 'bed_single', 'coffee_block', 'display', 'sideboard_fluted', 'sideboard', 'tvbench', 'closet', 'wardrobe', 'base', 'sink', 'oven', 'dishwasher', 'tall_cab']);
+const SHADOW_LIGHT = new Set(['armchair', 'dining', 'dining_round', 'coffee', 'coffee_round', 'chair_uph', 'chair', 'olive_tree', 'side_drum', 'desk', 'dresser', 'nightstand', 'pouf', 'footstool', 'nightstand_float']);
+function rugTopAt(x, z) {
+  let y = 0;
+  for (const r of state?.items || []) {
+    if (r.type !== 'rug' && r.type !== 'rug_round') continue;
+    const a = (r.rot || 0) * DEG, dx = x - r.x, dz = z - r.z;
+    const lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a);
+    if (Math.abs(lx) < r.w / 2 + 0.05 && Math.abs(lz) < r.d / 2 + 0.05) {
+      y = Math.max(y, r.pat === 'shag' ? 0.025 : r.pat === 'chunky' ? 0.021 : 0.011);
+    }
+  }
+  return y;
+}
+function addContactShadow(o, it) {
+  const heavy = SHADOW_HEAVY.has(it.type), light = SHADOW_LIGHT.has(it.type);
+  if (!heavy && !light) return;
+  const isFloat = it.type === 'nightstand_float';
+  const pad = heavy ? 1.15 : isFloat ? 1.38 : 1.20;
+  const op = heavy ? 0.64 : isFloat ? 0.34 : 0.46;
+  const m = new THREE.MeshBasicMaterial({ map: contactShadowTex(), transparent: true, opacity: op, depthWrite: false });
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(it.w * pad, it.d * pad), m);
+  sh.rotation.x = -Math.PI / 2;
+  sh.position.y = isFloat ? -(it.y || 0) + rugTopAt(it.x, it.z) + 0.005 : rugTopAt(it.x, it.z) + 0.004;
+  sh.userData = { itemId: it.id, ns: true, noAO: true };
+  sh.renderOrder = 2;
+  o.add(sh);
+}
 function itemY(it) { const d = CAT[it.type]; return d?.hang ? ceilAt(it.x, it.z) - (roomAtPt(it.x, it.z)?.drop || 0) - it.h : (it.y || 0); }
 function makeItemObj(it) {
   const d = CAT[it.type]; if (!d) return null;
   const o = new THREE.Group(); o.add(d.build(it));
   o.position.set(it.x, itemY(it), it.z); o.rotation.y = (it.rot || 0) * DEG;
   o.traverse(m => { if (m.isMesh) { m.userData.itemId = it.id; m.castShadow = !m.userData.ns && m.material !== GLASS; m.receiveShadow = true; } });
+  addContactShadow(o, it);
   o.userData.itemId = it.id; o.visible = itemShown(it); return o;
 }
-function buildItems() { clear(groups.items); itemObjs.clear(); for (const it of state.items) { const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); } } }
+function buildItems() { clear(groups.items); itemObjs.clear(); for (const it of state.items) { const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); } } renderer.shadowMap.needsUpdate = true; }
 function rebuildItem(it) {
-  const old = itemObjs.get(it.id); if (old) { groups.items.remove(old); old.traverse(m => m.geometry?.dispose()); }
+  const old = itemObjs.get(it.id); if (old) { groups.items.remove(old); old.traverse(m => { if (m.geometry && !m.userData?.sharedGeo) m.geometry.dispose(); }); }
   const o = makeItemObj(it); if (o) { groups.items.add(o); itemObjs.set(it.id, o); }
+  renderer.shadowMap.needsUpdate = true;
   if (view.mode === 'plan') buildPlanGuides();
   markDirty();
 }
-function moveItemObj(it) { const o = itemObjs.get(it.id); if (o) { o.position.set(it.x, itemY(it), it.z); o.rotation.y = (it.rot || 0) * DEG; } if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
+function moveItemObj(it) { const o = itemObjs.get(it.id); if (o) { o.position.set(it.x, itemY(it), it.z); o.rotation.y = (it.rot || 0) * DEG; } renderer.shadowMap.needsUpdate = true; if (view.mode === 'plan') buildPlanGuides(); markDirty(); }
 
 // ---------- Plan-view architectural 2D door-swing arcs & furniture clearance checks ----------
 const planLabels = [];
@@ -626,5 +941,6 @@ function rebuild(o = { all: true }) {
   if (o.all || o.lamps) buildLamps();
   if (o.all || o.walls || o.items || o.guides) buildPlanGuides();
   if (typeof refreshSelection === 'function') refreshSelection();
+  renderer.shadowMap.needsUpdate = true;
   PERF.push(['rebuild', Math.round(performance.now() - t0)]); markDirty();
 }

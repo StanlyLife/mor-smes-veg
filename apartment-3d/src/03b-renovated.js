@@ -92,54 +92,125 @@ function rehabState() {
   rehabCeiling(s);
   return s;
 }
-// bring a saved first version of the design up to date, leaving anything the user changed
+// bring a saved earlier version of the design up to date, leaving anything the user changed
 function upgradeRenovated(s) {
-  if (s.reno >= 2 || s.settings.trim !== 'classic' || s.rooms.find(r => r.id === 'r_living')?.panels !== 'tall') return;
-  for (const r of s.rooms) if ((r.id === 'r_dining' || r.id === 'r_entry') && r.wall === 'paint_greige') r.wall = 'paint_greige_warm';
-  const swap = { '#8C7A66': '#7A6856', '#958370': '#85725F', '#6F6A4B': '#5F5C3E' };
-  for (const it of s.items) if (it.type === 'sofa' || it.type === 'armchair') for (const k of ['c1', 'c3']) if (swap[it[k]]) it[k] = swap[it[k]];
-  if (s.settings.shadows && s.settings.hour === 19) s.settings.shadows = false;
-  s.reno = 2;
+  if (s.reno >= 5 || s.settings.trim !== 'classic' || s.rooms.find(r => r.id === 'r_living')?.panels !== 'tall') return;
+  if ((s.reno || 1) < 2) {
+    for (const r of s.rooms) if ((r.id === 'r_dining' || r.id === 'r_entry') && r.wall === 'paint_greige') r.wall = 'paint_greige_warm';
+    const swap = { '#8C7A66': '#7A6856', '#958370': '#85725F', '#6F6A4B': '#5F5C3E' };
+    for (const it of s.items) if (it.type === 'sofa' || it.type === 'armchair') for (const k of ['c1', 'c3']) if (swap[it[k]]) it[k] = swap[it[k]];
+  }
+  // v3 realism upgrade: boutique hotel dark walnut herringbone, color-drenching, golden-dusk shadows, Forslag 3 Soverom 1
+  Object.assign(s.settings, { shadows: true, hour: 18.25, season: 'autumn', lamps: true });
+  for (const r of s.rooms) {
+    if (r.id === 'r_bath') continue;
+    if (['herring_warm', 'herring_dark', 'oak_honey'].includes(r.floor)) r.floor = 'herring_walnut_dark';
+    if (r.id === 'r_living') { if (r.wall === 'paint_taupe') r.wall = 'paint_umber_taupe'; r.colorDrench = true; }
+    if (r.id === 'r_dining') r.colorDrench = true;
+    if (r.id === 'r_bed1' && ['paint_listing', 'wallpaper_struct', 'paint_white'].includes(r.wall)) {
+      r.wall = 'limewash_marrakesh'; r.ceil = 'paint_warm';
+    }
+  }
+  if (!s.items.some(it => it.type === 'walnut_wall')) {
+    const inBed1 = it => it.x > 6.05 && it.x < 8.93 && it.z > -0.1 && it.z < 4.23;
+    s.items = s.items.filter(it => !inBed1(it));
+    const addBed = [], I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; addBed.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
+    I('walnut_wall', 8.81, 1.78, 270, { w: 3.30, h: 2.12, c1: 'walnut_architect', brass: true });
+    I('sconce', 8.71, 0.64, 270, { y: 1.18, c1: '#FAF2E2', c2: '#B89452' });
+    I('sconce', 8.71, 2.92, 270, { y: 1.18, c1: '#FAF2E2', c2: '#B89452' });
+    I('globe_flush', 7.38, 1.85, 0, { w: 0.24, d: 0.24, h: 0.28, c1: '#FFF8EC', c2: '#B08C4F' });
+    I('bed_double', 7.765, 1.78, 270, { c1: '#F4F1EA', c2: '#B5A897', c3: '#D5CBBF', c4: '#5A614A' });
+    I('nightstand_float', 8.62, 0.64, 270, { c1: 'walnut_architect' });
+    I('nightstand_float', 8.62, 2.92, 270, { c1: 'walnut_architect' });
+    I('rug', 7.32, 1.78, 90, { w: 2.5, d: 1.75, pat: 'chunky', c1: '#E5DDD0', c2: '#D4CBB8' });
+    I('closet', 7.47, 3.89, 180, { w: 2.72, d: 0.58, c1: '#E8E2D8' });
+    I('radiator', 7.16, 0.05, 0, { w: 1.0 });
+    I('curtain', 7.16, 0.07, 0, { w: 1.75, c1: '#DDD4C5' });
+    s.items = [...s.items, ...addBed];
+  }
+  if (!s.items.some(it => it.type === 'olive_tree')) {
+    const I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; s.items.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
+    I('olive_tree', 6.06, 8.04, 25, { w: 0.72, d: 0.72, h: 1.72, c1: 'ceramic_speckle' });
+    I('olive_tree', 5.64, 3.84, 210, { w: 0.56, d: 0.56, h: 1.45, c1: 'ceramic_speckle' });
+    I('olive_vase', 4.82, 2.0, 20, { y: 0.75, w: 0.34, d: 0.34, h: 0.46, c1: '#4E3F33' });
+  } else {
+    for (const it of s.items) {
+      if (it.type === 'olive_tree' && Math.abs(it.x - 5.12) < 0.05) { it.x = 6.06; it.z = 8.04; }
+      if (it.type === 'walnut_wall' && Math.abs(it.h - 2.16) < 0.02) it.h = 2.12;
+      if (it.type === 'petal' && it.x > 6.5 && it.z < 3.5) { it.type = 'globe_flush'; it.w = 0.24; it.d = 0.24; it.h = 0.28; it.c1 = '#FFF8EC'; it.c2 = '#B08C4F'; }
+      if (it.type === 'display' && it.c1 === 'wood_walnut') { it.c1 = 'walnut_architect'; it.c3 = 'walnut_architect'; }
+    }
+  }
+  if (!s.items.some(it => it.type === 'kitchen_decor')) {
+    const I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; s.items.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
+    I('kitchen_decor', 0.26, 0.72, 90);
+    I('olive_vase', 2.45, 0.28, 30, { y: 0.91, w: 0.28, d: 0.28, h: 0.36, c1: '#C5BBAE' });
+  }
+  s.reno = 5;
 }
 function renovatedState() {
   const s = defaultState(), S = s.settings, room = id => s.rooms.find(r => r.id === id);
-  Object.assign(S, { trim: 'classic', skirting: '#F3F1EC', cornice: true, lamps: true });
-  Object.assign(room('r_living'), { floor: 'herring_warm', wall: 'paint_taupe', panels: 'tall' });
-  Object.assign(room('r_dining'), { floor: 'herring_warm', wall: 'paint_greige_warm', panels: 'dado' });
-  Object.assign(room('r_entry'), { floor: 'herring_warm', wall: 'paint_greige_warm' });
-  Object.assign(room('r_kitchen'), { floor: 'herring_dark', wall: 'paint_white' });
+  Object.assign(S, { trim: 'classic', skirting: '#F3F1EC', cornice: true, lamps: true, shadows: true, hour: 18.25, season: 'autumn' });
+  Object.assign(room('r_living'), { floor: 'herring_walnut_dark', wall: 'paint_umber_taupe', panels: 'tall', colorDrench: true });
+  Object.assign(room('r_dining'), { floor: 'herring_walnut_dark', wall: 'paint_greige_warm', panels: 'dado', colorDrench: true });
+  Object.assign(room('r_entry'), { floor: 'herring_walnut_dark', wall: 'paint_greige_warm' });
+  Object.assign(room('r_kitchen'), { floor: 'herring_walnut_dark', wall: 'paint_white' });
+  Object.assign(room('r_bed1'), { floor: 'herring_walnut_dark', wall: 'limewash_marrakesh', ceil: 'paint_warm' });
+  Object.assign(room('r_bed2'), { floor: 'herring_walnut_dark', wall: 'paint_beige' });
   const inside = (it, x0, x1, z0, z1) => it.x > x0 && it.x < x1 && it.z > z0 && it.z < z1;
-  s.items = s.items.filter(it => !inside(it, 3.6, 8.93, 4.23, 8.52) && !inside(it, 3.6, 6.05, -0.1, 4.23) && !inside(it, -0.1, 3.6, -0.1, 2.27));
+  s.items = s.items.filter(it =>
+    !inside(it, 3.6, 8.93, 4.23, 8.52) &&
+    !inside(it, 3.6, 6.05, -0.1, 4.23) &&
+    !inside(it, -0.1, 3.6, -0.1, 2.27) &&
+    !inside(it, 6.05, 8.93, -0.1, 4.23)
+  );
   const items = [], I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; items.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
 
   // ---- Stue (inside x 3.65–8.83, z 4.28–8.42; back wall toward Soverom 1 at z 4.28, window wall z 8.42)
+  I('petal', 7.25, 6.05, 0, { style: 'flush', w: 0.62, h: 0.26 });
   I('rug', 7.25, 5.85, 0, { w: 3.0, d: 2.2, pat: 'chunky', c1: '#E3DBCD', c2: '#D3C9B7' });
-  I('display', 6.13, 4.49, 0, { w: 0.58, d: 0.42, fill: 'decor' });
+  I('display', 6.13, 4.49, 0, { w: 0.58, d: 0.42, fill: 'decor', c1: 'walnut_architect', c2: 'walnut_architect', c3: 'walnut_architect' });
   I('sofa', 7.45, 4.75, 0, { w: 2.0, d: 0.92, c1: '#7A6856', c2: 'wood_walnut', c3: '#5F5C3E' });
   I('art', 7.45, 4.3, 0, { style: 'landscape', w: 1.2, h: 0.8, y: 1.24, c1: '#CFC7B4', c2: '#4E5A43', c3: '#8B6B3E' });
   I('sconce', 6.62, 4.36, 0); I('sconce', 8.28, 4.36, 0);
-  I('display', 8.62, 5.75, 270, { w: 0.8, d: 0.42, fill: 'bar', c2: 'travertine' });
+  I('display', 8.62, 5.75, 270, { w: 0.8, d: 0.42, fill: 'bar', c1: 'walnut_architect', c2: 'travertine', c3: 'walnut_architect' });
   I('tablelamp', 8.66, 6.0, 270, { y: 0.88, style: 'mushroom', c1: '#B08A4E', c2: '#94704A', w: 0.22, d: 0.22, h: 0.34 });
   I('coffee_block', 7.45, 5.85, 0, { decor: true });
   I('armchair', 5.95, 5.95, 90, { c1: '#85725F', c2: 'wood_walnut' }); I('side_drum', 6.05, 5.15, 0);
   I('armchair', 8.15, 6.75, 218, { c1: '#85725F', c2: 'wood_walnut' }); I('side_drum', 8.55, 7.45, 0, { h: 0.5 });
   I('tvbench', 3.86, 6.95, 90, { w: 1.8, d: 0.42, h: 0.5, c1: 'wood_walnut', c2: '#2a2a2a' }); I('tv', 3.87, 6.95, 90, { y: 0.5 });
-  I('petal', 7.25, 6.05, 0, { style: 'flush', w: 0.62, h: 0.26 });
+  I('olive_tree', 6.06, 8.04, 25, { w: 0.72, d: 0.72, h: 1.72, c1: 'ceramic_speckle' });
   I('radiator', 7.6, 8.37, 180, { w: 1.8 }); I('curtain', 7.6, 8.36, 180, { w: 2.6, c1: '#E4DCCD' });
 
   // ---- Spisestue (inside x 3.65–5.99, z 0.0–4.18; Soverom 1 wall at x 5.99, kitchen opening in the wall at x 3.65)
+  I('petal', 4.82, 2.0, 0, { style: 'pendant', w: 0.72, h: 0.62 });
   I('rug', 4.82, 2.0, 90, { w: 2.5, d: 1.75, pat: 'jute', c1: '#BDA785', c2: '#A08A68' });
   I('dining', 4.82, 2.0, 90, { w: 1.6, d: 0.9, style: 'soft', c1: 'wood_walnut' });
+  I('olive_vase', 4.82, 2.0, 20, { y: 0.75, w: 0.34, d: 0.34, h: 0.46, c1: '#4E3F33' });
   for (const z of [1.62, 2.38]) { I('chair_uph', 4.27, z, 90); I('chair_uph', 5.37, z, 270); }
   I('sideboard_fluted', 5.765, 1.3, 270, { w: 1.8, decor: true });
   I('art', 5.97, 1.4, 270, { style: 'landscape', w: 1.15, h: 0.8, y: 1.25, c1: '#D3C6AE', c2: '#55603F', c3: '#8B6B3E' });
   I('lamp_ceramic', 5.78, 0.68, 270, { y: 0.8 });
   I('art', 3.67, 2.95, 90, { style: 'landscape', w: 0.5, h: 0.68, y: 1.3, c1: '#D8CDB8', c2: '#5D6448', c3: '#9C7B45' });
-  I('petal', 4.82, 2.0, 0, { style: 'pendant', w: 0.72, h: 0.62 });
+  I('olive_tree', 5.64, 3.84, 210, { w: 0.56, d: 0.56, h: 1.45, c1: 'ceramic_speckle' });
   I('radiator', 5.29, 0.05, 0, { w: 0.8, h: 0.42, y: 0.1 });
+
+  // ---- Soverom 1 (Forslag 3: floating American walnut panel wall, 10 mm shadow gaps + brass inlay, 2850K LED halo, Marrakesh limewash)
+  I('globe_flush', 7.38, 1.85, 0, { w: 0.24, d: 0.24, h: 0.28, c1: '#FFF8EC', c2: '#B08C4F' });
+  I('walnut_wall', 8.81, 1.78, 270, { w: 3.30, h: 2.12, c1: 'walnut_architect', brass: true });
+  I('sconce', 8.71, 0.64, 270, { y: 1.18, c1: '#FAF2E2', c2: '#B89452' });
+  I('sconce', 8.71, 2.92, 270, { y: 1.18, c1: '#FAF2E2', c2: '#B89452' });
+  I('bed_double', 7.765, 1.78, 270, { c1: '#F4F1EA', c2: '#B5A897', c3: '#D5CBBF', c4: '#5A614A' });
+  I('nightstand_float', 8.62, 0.64, 270, { c1: 'walnut_architect' });
+  I('nightstand_float', 8.62, 2.92, 270, { c1: 'walnut_architect' });
+  I('rug', 7.32, 1.78, 90, { w: 2.5, d: 1.75, pat: 'chunky', c1: '#E5DDD0', c2: '#D4CBB8' });
+  I('closet', 7.47, 3.89, 180, { w: 2.72, d: 0.58, c1: '#E8E2D8' });
+  I('radiator', 7.16, 0.05, 0, { w: 1.0 });
+  I('curtain', 7.16, 0.07, 0, { w: 1.75, c1: '#DDD4C5' });
 
   // ---- Kjøkken (inside x 0–3.55, z 0–2.22; window x 1.95–3.45 in the east wall z 0, opening to the dining room in the wall at x 3.55)
   const K = { c1: 'wood_walnut_mid', c2: 'quartz_white', front: 'flat', knob: 'none' };
+  I('spots', 1.8, 1.1, 0);
   I('base', 0.3, 1.11, 90, { ...K, w: 2.22 });
   I('base', 0.8, 0.3, 0, { ...K, w: 0.4, style: 'drawers', n: 3 }); I('oven', 1.3, 0.3, 0, K);
   I('base', 1.9, 0.3, 0, { ...K, w: 0.6, style: 'drawers', n: 3 }); I('base', 2.525, 0.3, 0, { ...K, w: 0.65, style: 'drawers', n: 3 }); I('base', 3.2, 0.3, 0, { ...K, w: 0.7, style: 'drawers', n: 3 });
@@ -150,9 +221,10 @@ function renovatedState() {
   I('upper', 0.5, 0.175, 0, { ...U, w: 1.0 }); I('hood', 1.3, 0.175, 0, { c1: K.c1, h: 0.86 }); I('upper_open', 1.75, 0.175, 0, { c1: K.c1, w: 0.3, h: 0.86, cornice: false });
   I('upper', 0.6, 2.045, 180, { ...U, w: 1.2 }); I('upper', 1.775, 2.045, 180, { ...U, w: 1.15 });
   I('backsplash', 0.006, 1.11, 90, { w: 2.22, c1: 'tile_white_vert' }); I('backsplash', 1.175, 2.214, 180, { w: 2.35, c1: 'tile_white_vert' }); I('backsplash', 0.975, 0.006, 0, { w: 1.95, c1: 'tile_white_vert' });
-  I('spots', 1.8, 1.1, 0);
+  I('kitchen_decor', 0.26, 0.72, 90);
+  I('olive_vase', 2.45, 0.28, 30, { y: 0.91, w: 0.28, d: 0.28, h: 0.36, c1: '#C5BBAE' });
 
   s.items = [...items, ...s.items]; // new lights first so they get the lamp slots
-  s.reno = 2;
+  s.reno = 5;
   return s;
 }

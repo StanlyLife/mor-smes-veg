@@ -230,7 +230,7 @@ function placeAt(e) {
   toast(`Placed ${CAT[it.type].name} · drag to adjust or R to rotate`);
 }
 function cancelTools() {
-  if (ghost) { groups.helpers.remove(ghost); ghost.traverse(m => m.geometry?.dispose()); ghost = null; }
+  if (ghost) { groups.helpers.remove(ghost); ghost.traverse(m => { if (m.geometry && !m.userData?.sharedGeo) m.geometry.dispose(); }); ghost = null; }
   placing = null; wallStart = null; measureStart = null; cursorPt = null; drawToolPreview(); renderHint();
 }
 

@@ -80,6 +80,7 @@ function itemPanel(it) {
   const dims = d.chaise && it.cl ? `${cm(it.w)} × ${cm(it.d)}/${cm(it.cl)} cm` : `${cm(it.w)} × ${cm(it.d)} cm`;
   let h = head(esc(d.name), `${d.brand ? d.brand + ' · ' : ''}${itemSub(d)} · ${dims}`) + '<div class="pbody">';
   if (d.url) h += `<a class="item-link" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">View ${esc(d.brand || '')} product page ↗</a>`;
+  if (it.type === 'walnut_wall') h += `<a class="item-link" href="./byggeguide.html">📐 Åpne komplett bygge- og kjøpsguide + tegninger (Forslag 3) ↗</a>`;
   h += `<div class="qbar">
     <button class="btn" id="it-r90" title="Rotate 90° (R)">↻ +90°</button>
     <button class="btn" id="it-swap" title="Browse similar items in this category">Swap</button>
@@ -165,6 +166,7 @@ const wire = {
       const list = r.id === 'r_bath' ? ROOM_PALETTES.bath : ROOM_PALETTES.dry;
       const p = list[+b.dataset.pal]; if (!p) return;
       r.floor = p.floor; r.wall = p.wall; r.ceil = p.ceil;
+      if ('colorDrench' in p) r.colorDrench = p.colorDrench; else delete r.colorDrench;
       if (r.id === 'r_bath') {
         for (const it of state.items) {
           if (it.type === 'box' && it.x < 2.2 && it.z > 2.2 && it.z < 4.3) it.c1 = p.wall;
@@ -186,6 +188,7 @@ const wire = {
     dr.addEventListener('input', f); dr.addEventListener('change', f);
     $('#rm-pocket', insp)?.addEventListener('change', e => { if (e.target.value) { r.pocket = e.target.value; if ((r.drop || 0) < 0.05) r.drop = 0.07; } else delete r.pocket; rebuild({ walls: true, items: true }); commit(); renderInspector(); });
     $('#rm-skirt', insp).addEventListener('change', e => { r.skirt = e.target.checked; buildWalls(); commit(); });
+    $('#rm-drench', insp)?.addEventListener('change', e => { r.colorDrench = e.target.checked; buildWalls(); commit(); });
     $('#rm-panels', insp).addEventListener('change', e => { if (e.target.value) r.panels = e.target.value; else delete r.panels; buildWalls(); commit(); });
     $('#rm-allfloor', insp).onclick = () => { state.rooms.forEach(q => { if (q.id !== 'r_bath' || q.id === r.id) q.floor = r.floor; }); buildFloors(); commit(); renderLeft(); toast('Floor applied to all rooms except the bathroom'); };
     $('#rm-clear', insp).onclick = () => { let n = 0; for (const w of state.walls) for (const side of ['A', 'B']) { if (!w.finish?.[side]) continue; const { L, d, n: nn } = wallFrame(w), sg = side === 'A' ? 1 : -1, p = add(add(w.a, mul(d, L / 2)), mul(nn, sg * (w.t / 2 + 0.06))); if (roomAtPt(p[0], p[1])?.id === r.id) { delete w.finish[side]; n++; } } buildWalls(); commit(); toast(n ? `Cleared ${n} wall override${n > 1 ? 's' : ''}` : 'No wall overrides in this room'); };
@@ -236,10 +239,10 @@ function openingPanel(w, o) {
 }
 const ROOM_PALETTES = {
   dry: [
+    { name: 'Boutique Hotel', sub: 'Dark walnut · umber drenched', floor: 'herring_walnut_dark', wall: 'paint_umber_taupe', ceil: 'paint_warm', colorDrench: true, dots: ['#492E1F', '#6E5F4F', '#EEE7DA'] },
+    { name: 'Walnut & Limewash', sub: 'Dark herring · Marrakesh', floor: 'herring_walnut_dark', wall: 'limewash_marrakesh', ceil: 'paint_warm', dots: ['#492E1F', '#93816E', '#EEE7DA'] },
     { name: 'Budget Plan', sub: 'Gerflor oak · warm white', floor: 'gerflor_herring', wall: 'paint_warm', ceil: 'paint_white', dots: ['#C6A378', '#EEE7DA', '#F3F1EA'] },
-    { name: 'Warm Nordic', sub: 'Natural oak · soft beige', floor: 'oak_natural', wall: 'paint_beige', ceil: 'paint_white', dots: ['#D0AC7C', '#CBBDA6', '#F3F1EA'] },
-    { name: 'Cozy Walnut', sub: 'Warm herring · taupe', floor: 'herring_warm', wall: 'paint_taupe', ceil: 'paint_white', dots: ['#85562F', '#806E5D', '#F3F1EA'] },
-    { name: 'Crisp Sage', sub: 'White oak · sage walls', floor: 'oak_white', wall: 'paint_sage', ceil: 'paint_white', dots: ['#E2D4BD', '#A8B49F', '#F3F1EA'] },
+    { name: 'Studio Green', sub: 'Dark walnut · deep green', floor: 'herring_walnut_dark', wall: 'paint_studio_green', ceil: 'paint_warm', colorDrench: true, dots: ['#492E1F', '#2F3B31', '#EEE7DA'] },
   ],
   bath: [
     { name: 'Budget Tile', sub: 'Terra · Dove · oak slats', floor: 'mosaic_terra', wall: 'tile_dove_60', ceil: 'slats_oak', dots: ['#CBBFA9', '#CFCBC2', '#CFAF85'] },
@@ -258,6 +261,7 @@ function roomPanel(r, s) {
   h += `<div class="sec"><h4>Walls</h4>${swGrid('rw', wallKeys(), r.wall, { custom: true })}</div>`;
   h += `<div class="sec"><h4>Ceiling</h4>${swGrid('rc', matKeys('c'), r.ceil, { custom: true })}${r.id === 'r_entry' ? `<div class="sec"><h4>Hallway ceiling (Gang til bad)</h4>${swGrid('rhc', matKeys('c'), r.hallCeil || null, { def: true, custom: true })}</div>` : ''}</div>`;
   if (typeof roomCostHtml === 'function') h += roomCostHtml(r);
+  if (r.id === 'r_bed1') h += `<div class="sec"><h4>Byggeguide (Forslag 3)</h4><a class="item-link" href="./byggeguide.html">📐 Valnøtt-hotellvegg: innkjøp, kuttplan &amp; tegninger ↗</a></div>`;
   if (f) h += `<details class="acc"><summary>Dimensions &amp; wall lengths</summary><div class="acc-body">${dimsSection(f.face.inner, r.ref, r.refNote, r)}<button class="btn" id="rm-plan" style="justify-content:center">Measure in floor plan</button></div></details>`;
   const pw = f ? [...new Set(f.face.ws)].filter(w => w && !w.open && (w.openings || []).some(o => o.type === 'window' || o.type === 'balcony')) : [], ip = f ? interiorPoint(f.face.poly) : [0, 0];
   const compass = w => { const m = [(w.a[0] + w.b[0]) / 2 - ip[0], (w.a[1] + w.b[1]) / 2 - ip[1]]; return Math.abs(m[0]) > Math.abs(m[1]) ? (m[0] > 0 ? 'south' : 'north') : (m[1] > 0 ? 'west' : 'east'); };
@@ -266,6 +270,7 @@ function roomPanel(r, s) {
     <label class="field"><span>Lowered ceiling (cm below main ceiling)</span><input type="number" id="rm-drop" min="0" max="80" step="1" value="${cm(r.drop || 0)}"></label>
     ${pocketSel}
     <label class="check"><input type="checkbox" id="rm-skirt"${r.skirt !== false ? ' checked' : ''}> Skirting boards</label>
+    <label class="check"><input type="checkbox" id="rm-drench"${r.colorDrench ? ' checked' : ''}> Color-drenched trim &amp; casings</label>
     <label class="field"><span>Wall panelling</span><select id="rm-panels">${[['', 'None'], ['tall', 'Tall frame panels'], ['dado', 'Dado rail with panels above and below']].map(([k, v]) => `<option value="${k}"${(r.panels || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
     <div class="row"><button class="btn" id="rm-allfloor">Use floor everywhere</button><button class="btn" id="rm-clear">Reset wall faces</button></div>
   </div></details>`;
@@ -414,7 +419,12 @@ const STD_META = {
   chair: ['Chairs & benches', null, ['nordic']], chair_uph: ['Chairs & benches', null, ['curved']], stool: ['Chairs & benches', ['Dining', 'Kitchen'], ['round']], bench: ['Chairs & benches', ['Dining', 'Decor'], ['nordic']],
   bed_double: ['Beds'], bed_single: ['Beds'],
   wardrobe: ['Wardrobes', ['Bedroom', 'Decor']], closet: ['Wardrobes', ['Bedroom', 'Decor']],
-  dresser: ['Dressers & nightstands'], nightstand: ['Dressers & nightstands'],
+  dresser: ['Dressers & nightstands'], nightstand: ['Dressers & nightstands'], nightstand_float: ['Dressers & nightstands', ['Bedroom'], ['wall', 'nordic']],
+  walnut_wall: ['Wall & mirrors', ['Bedroom', 'Living'], ['wall', 'fluted']],
+  globe_flush: ['Lighting', ['Bedroom', 'Living', 'Dining', 'Decor'], ['round']],
+  kitchen_decor: ['Plants & decor', ['Kitchen', 'Decor'], ['nordic']],
+  olive_tree: ['Plants & decor', ['Living', 'Dining', 'Bedroom', 'Decor'], ['nordic']],
+  olive_vase: ['Plants & decor', ['Dining', 'Living', 'Bedroom', 'Decor'], ['round']],
   desk: ['Desks & office'], office_chair: ['Desks & office'],
   base: ['Cabinets & islands'], sink: ['Cabinets & islands'], counter_open: ['Cabinets & islands'], island: ['Cabinets & islands'], tall_cab: ['Cabinets & islands'],
   upper: ['Wall cabinets', null, ['wall']], upper_open: ['Wall cabinets', null, ['wall']], spice: ['Wall cabinets', null, ['wall']],
@@ -636,17 +646,18 @@ let thumbR = null; const THUMBS = new Map();
 function thumbFor(type) {
   if (THUMBS.has(type)) return THUMBS.get(type);
   try {
-    if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(160, 120); thumbR.outputColorSpace = THREE.SRGBColorSpace; thumbR.toneMapping = THREE.ACESFilmicToneMapping; }
+    if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(160, 120); thumbR.outputColorSpace = THREE.SRGBColorSpace; thumbR.toneMapping = THREE.AgXToneMapping; }
     const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#ffffff', '#8a8070', 1.7)); const dl = new THREE.DirectionalLight('#ffffff', 2.2); dl.position.set(3, 5, 4); sc.add(dl);
     const it = newItem(type, 0, 0); it.id = 'thumb-' + type; const o = CAT[type].build(it); sc.add(o);
     const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), r = Math.max(0.15, b.getSize(new THREE.Vector3()).length() / 2);
     const cam = new THREE.PerspectiveCamera(32, 4 / 3, 0.01, 100); cam.position.set(c.x + r * 1.7, c.y + r * 1.3, c.z + r * 2.4); cam.lookAt(c);
-    thumbR.render(sc, cam); const url = thumbR.domElement.toDataURL('image/png'); THUMBS.set(type, url); o.traverse(m => m.geometry?.dispose()); return url;
+    thumbR.render(sc, cam); const url = thumbR.domElement.toDataURL('image/png'); THUMBS.set(type, url); o.traverse(m => { if (m.geometry && !m.userData?.sharedGeo) m.geometry.dispose(); }); return url;
   } catch { return ''; }
 }
 function buildTab() {
   const S = state.settings, hh = Math.floor(S.hour), mm = Math.round((S.hour - hh) * 60);
   return `<details class="acc" open><summary>Daylight &amp; lamps</summary><div class="acc-body">
+    <div class="row" style="margin-bottom:6px"><button class="btn" id="b-mood-hotel">✦ Hotel evening</button><button class="btn" id="b-mood-day">☀ Nordic daylight</button></div>
     <label class="field"><span>Time of day: <b id="b-hrv">${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</b></span><input type="range" id="b-hr" min="5" max="22" step="0.25" value="${S.hour}"></label>
     <label class="field"><span>Season</span><select id="b-season">${[['winter', 'Winter (Dec)'], ['spring', 'Spring (Mar)'], ['summer', 'Summer (Jun)'], ['autumn', 'Autumn (Sep)']].map(([k, v]) => `<option value="${k}"${k === S.season ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="check"><input type="checkbox" id="b-lamps"${S.lamps ? ' checked' : ''}> Lamps on</label>
@@ -689,6 +700,8 @@ function wireBuild(el) {
   bindSw(el, 'b-sk', (v, live) => { S.skirting = v; buildWalls(); if (!live) { commit(); renderLeft(); } });
   bindSw(el, 'b-ext', v => { S.extFinish = v; buildWalls(); commit(); renderLeft(); });
   const hr = $('#b-hr', el); hr.addEventListener('input', () => { S.hour = +hr.value; S.shadows = true; const h = Math.floor(S.hour), m = Math.round((S.hour - h) * 60); $('#b-hrv', el).textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; updateSun(); }); hr.addEventListener('change', commit);
+  $('#b-mood-hotel', el)?.addEventListener('click', () => { Object.assign(S, { hour: 18.25, season: 'autumn', shadows: true, lamps: true }); LAMPS_ON.v = true; updateSun(); rebuild({ items: true, walls: true }); commit(); renderLeft(); toast('Hotel evening lighting'); });
+  $('#b-mood-day', el)?.addEventListener('click', () => { Object.assign(S, { hour: 13.0, season: 'summer', shadows: true, lamps: false }); LAMPS_ON.v = false; updateSun(); rebuild({ items: true, walls: true }); commit(); renderLeft(); toast('Nordic daylight'); });
   $('#b-season', el).onchange = e => { S.season = e.target.value; if (S.shadows) { S.hour = goldenHour(S.season); renderLeft(); } updateSun(); commit(); };
   $('#b-lamps', el).onchange = e => { S.lamps = e.target.checked; LAMPS_ON.v = S.lamps; updateSun(); rebuild({ items: true, walls: true }); commit(); };
   $('#b-hq', el).onchange = e => { QUALITY.high = e.target.checked; try { localStorage.setItem('msv11c.hq', QUALITY.high ? '1' : '0'); } catch { } markDirty(); };
@@ -701,7 +714,7 @@ const PHOTO_BASE = '../listing/images/';
 const PHOTOS = [['01', 'Balkong', 'Balcony with the view east to Øyeren'], ['02', 'Utsikt', 'View over Fjerdingby and the lake'], ['03', 'Stue', 'Living room toward the dining room'], ['04', 'Stue', 'Living room, west window'], ['05', 'Plan', 'Floor plan (Anticimex)'], ['06', 'Stue', 'Living room, TV wall'], ['07', 'Stue', 'Living room, corner sofa'], ['08', 'Stue', 'Living room'], ['09', 'Stue', 'Opening to the dining room'], ['10', 'Spisestue', 'Dining room and balcony door'], ['11', 'Spisestue', 'Dining room toward the living room'], ['12', 'Spisestue', 'Balcony door, open'], ['13', 'Balkong', 'Covered balcony'], ['14', 'Stue', 'Details'], ['15', 'Balkong', 'Balcony, yellow cladding'], ['16', 'Balkong', 'Balcony toward the south'], ['17', 'Spisestue', 'View through the balcony door'], ['18', 'Spisestue', 'Dining room toward the kitchen'], ['19', 'Kjøkken', 'Kitchen with counter under the window'], ['20', 'Kjøkken', 'Kitchen, U-shape'], ['21', 'Kjøkken', 'Kitchen toward the dining room'], ['22', 'Soverom 1', 'Main bedroom'], ['23', 'Soverom 1', 'Main bedroom, sliding wardrobe'], ['24', 'Soverom 2', 'Bedroom 2 as office'], ['25', 'Soverom 2', 'Bedroom 2 from the door'], ['26', 'Soverom 2', 'Bedroom 2, wardrobe (not included)'], ['27', 'Bad', 'Bathroom from the hallway'], ['28', 'Bad', 'Bathroom, washer and vanity'], ['29', 'Bad', 'Shower with glass doors'], ['30', 'Bad', 'Bathroom details'], ['31', 'Entré', 'Hallway wardrobe'], ['32', 'Entré', 'Entrance door'], ['33', 'Bygg', 'Building from outside'], ['34', 'Bygg', 'Parking'], ['35', 'Bygg', 'Shared barbecue area'], ['36', 'Bygg', 'Shared garden']];
 let photosOk = false;
 const RENDER_BASE = 'renders/';
-const RENDERS = [['stue', 'Stue', 'Renovated living room'], ['kjokken', 'Kjøkken', 'Renovated kitchen'], ['spisestue-1', 'Spisestue', 'Renovated dining room'], ['spisestue-2', 'Spisestue', 'Renovated dining room, alternative']];
+const RENDERS = [['stue', 'Stue', 'Renovated living room'], ['kjokken', 'Kjøkken', 'Renovated kitchen'], ['spisestue-1', 'Spisestue', 'Renovated dining room'], ['spisestue-2', 'Spisestue', 'Renovated dining room, alternative'], ['soverom-1', 'Soverom 1', 'Floating American walnut panel wall & Marrakesh limewash']];
 function listingTab() {
   const F = [['Status', 'Sold (FINN 476645768)'], ['Asking price', '3 250 000 kr'], ['Total incl. debt', '3 632 710 kr'], ['Shared debt', '300 370 kr'], ['Monthly costs', '6 768 kr'], ['Internal area', 'BRA-i 69 m²'], ['Storage', '2 basement rooms, 8 m²'], ['Balcony', '8 m², east, covered'], ['Floor', '3rd (top)'], ['Built', '1963'], ['Energy label', 'D'], ['Heating', 'District heating (since 2023), radiators'], ['Bathroom', 'Renovated 2019'], ['Parking', 'Fixed space']];
   const TG = [['tg3', 'TG3', 'Bathroom: the floor drain sits only inside the shower zone, so water outside the shower cannot reach it.'], ['tg2', 'TG2', 'Bathroom: mould on silicone, hollow tiles, floor cracks, weak fall to drain, threshold upstand not verified.'], ['tg2', 'TG2', 'Kitchen: copper water pipes and cast-iron waste pipes near end of life.'], ['tg2', 'TG2', 'Radiators and pipework: old.'], ['tg2', 'TG2', 'Windows (unknown year, 1986) and doors: worn and old.'], ['tg2', 'TG2', 'Roof not inspected; age of roofing unknown. Balcony deck tiles worn.'], ['hms', 'HMS', 'Balcony railing is under 1.0 m.']];
@@ -909,8 +922,12 @@ if (/[?&]record\b/.test(location.search) || SHOTS) { // headless video export (f
 }
 makeControls(); syncDesignLabel(); renderLeft(); renderHint(); updateUndo();
 // build the scene after the loading note has painted (wood, fabric and tile textures are generated on first use)
-setTimeout(() => { updateSun(); rebuild({ all: true }); onResize(); renderLeft(); saveNow(); requestAnimationFrame(frame); }, 60);
+setTimeout(() => {
+  updateSun(); rebuild({ all: true }); onResize(); renderLeft(); saveNow(); requestAnimationFrame(frame);
+  initEnvMaps();
+  initHeroAssets(() => { THUMBS.clear(); rebuild({ items: true }); markDirty(); });
+}, 60);
 { const p = new Image(); p.onload = () => { photosOk = true; if (curTab === 'listing') renderLeft(); }; p.src = PHOTO_BASE + '01.jpg'; }
 { const u = $('#underImg'); u.onload = () => { UNDER.ok = true; renderHint(); }; u.src = PHOTO_BASE + '05.jpg'; }
 cloudInit();
-window.__planner = { get state() { return state; }, get camera() { return camera; }, CAT, THREE, newItem, itemObjs, setView, setTool, select, goToRoom, walk, persp, get controls() { return controls; }, markDirty };
+window.__planner = { get state() { return state; }, get camera() { return camera; }, CAT, THREE, newItem, itemObjs, setView, setTool, select, goToRoom, walk, persp, get controls() { return controls; }, markDirty, switchDesign, store, HERO_MODELS, ENV_MAPS, AO_MAPS, updateSun, rebuild };

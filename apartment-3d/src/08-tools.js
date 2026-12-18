@@ -147,11 +147,12 @@ function compareBaseOptions() {
 }
 function compareDispose() {
   if (!COMPARE.scene) return;
-  COMPARE.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  COMPARE.scene.traverse(o => { if (o.geometry && !o.userData?.sharedGeo) o.geometry.dispose(); });
   COMPARE.scene = null; COMPARE.sun = null; COMPARE.hemi = null; COMPARE.amb = null;
 }
 function compareSyncLights() {
   if (!COMPARE.scene || !COMPARE.sun) return;
+  COMPARE.scene.environment = scene.environment;
   COMPARE.scene.background = scene.background;
   COMPARE.scene.fog = scene.fog;
   COMPARE.sun.position.copy(sun.position);
@@ -287,7 +288,7 @@ const CAMERA_VIEWS = [
   { name: 'Kjøkken · U-shape & window', tag: 'Walk', mode: 'walk', pos: [3.10, 1.20], yaw: 1.53, pitch: -0.10 },
   { name: 'Bad · Inside doorway (tiles & spiletak)', tag: 'Walk', mode: 'walk', pos: [1.85, 3.62], yaw: 1.19, pitch: -0.02 },
   { name: 'Entré & gang · Slatted ceiling view', tag: 'Walk', mode: 'walk', pos: [2.42, 4.95], yaw: -0.16, pitch: 0.14 },
-  { name: 'Soverom 1 · Master bedroom', tag: 'Walk', mode: 'walk', pos: [6.55, 3.35], yaw: -0.59, pitch: -0.08 },
+  { name: 'Soverom 1 · Master bedroom', tag: 'Walk', mode: 'walk', pos: [6.76, 3.16], yaw: -0.82, pitch: -0.06 },
   { name: 'Soverom 2 · Office / guest room', tag: 'Walk', mode: 'walk', pos: [3.15, 5.85], yaw: 2.45, pitch: -0.10 },
   { name: 'Balkong · East lake view', tag: 'Walk', mode: 'walk', pos: [4.50, -1.15], yaw: -1.52, pitch: -0.05 },
   { name: 'Plan · Architectural floor plan', tag: 'Plan', mode: 'plan' },

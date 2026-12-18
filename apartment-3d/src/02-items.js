@@ -218,19 +218,28 @@ function rugMat(pat, c1, c2, w, d) {
   if (pat === 'border') { g.strokeStyle = c2; g.lineWidth = 52; g.strokeRect(80, 80, S - 160, S - 160); g.lineWidth = 12; g.strokeRect(168, 168, S - 336, S - 336); }
   if (pat === 'waves') { g.strokeStyle = c2; g.lineWidth = 9; for (let i = -6; i < 30; i++) { g.beginPath(); for (let x = 0; x <= S; x += 16) g.lineTo(x, i * 40 + Math.sin(x / 70) * 22 + Math.sin(x / 23 + i) * 4); g.stroke(); } }
   if (pat === 'kilim') { g.fillStyle = c2; for (let r = 0; r < 12; r++) for (let c = 0; c < 8; c++) { const x = c * 128 + 64, y = r * 85 + 42; g.beginPath(); g.moveTo(x, y - 30); g.lineTo(x + 40, y); g.lineTo(x, y + 30); g.lineTo(x - 40, y); g.closePath(); if ((r + c) % 2) g.fill(); else { g.lineWidth = 8; g.strokeStyle = c2; g.stroke(); } } }
-  if (pat === 'chunky') { // hand-knotted wool: rows of soft loops
-    for (let y = 0; y < S + 22; y += 22) for (let x = ((y / 22) % 2) * 9 - 9; x < S + 18; x += 18) { const gr = g.createRadialGradient(x - 2, y - 3, 1, x, y, 13); gr.addColorStop(0, tone(c1, 0.12)); gr.addColorStop(0.65, c1); gr.addColorStop(1, tone(c1, -0.25)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, 10, 12.5, 0, 0, 7); g.fill(); }
+  if (pat === 'chunky') { // hand-knotted wool: organic chunky bouclé loops with deep crevice shadows
+    const R2 = rng(19);
+    for (let y = 0; y < S + 20; y += 18) for (let x = ((Math.round(y / 18)) % 2) * 9 - 9; x < S + 18; x += 17) {
+      const sh = (R2() - 0.5) * 0.12, lc = tone(c1, sh);
+      const gr = g.createRadialGradient(x - 2, y - 3, 1, x, y, 12);
+      gr.addColorStop(0, tone(lc, 0.14)); gr.addColorStop(0.55, lc); gr.addColorStop(1, tone(lc, -0.34));
+      g.fillStyle = gr; g.beginPath(); g.ellipse(x + (R2() - 0.5) * 1.5, y + (R2() - 0.5) * 1.5, 9.2, 11.2, (R2() - 0.5) * 0.18, 0, 7); g.fill();
+    }
   }
   if (pat === 'jute') { // chunky basket weave
     const s = 32, R2 = rng(9);
-    for (let y = 0; y < S; y += s) for (let x = 0; x < S; x += s) { const hz = ((x + y) / s) % 2; for (let k = 0; k < 4; k++) { const col = tone(k % 2 ? c1 : c2, (R2() - 0.5) * 0.12), gr = hz ? g.createLinearGradient(0, y + k * 8, 0, y + k * 8 + 8) : g.createLinearGradient(x + k * 8, 0, x + k * 8 + 8, 0); gr.addColorStop(0, tone(col, -0.25)); gr.addColorStop(0.5, tone(col, 0.1)); gr.addColorStop(1, tone(col, -0.25)); g.fillStyle = gr; if (hz) g.fillRect(x, y + k * 8, s, 8); else g.fillRect(x + k * 8, y, 8, s); } }
+    for (let y = 0; y < S; y += s) for (let x = 0; x < S; x += s) { const hz = ((x + y) / s) % 2; for (let k = 0; k < 4; k++) { const col = tone(k % 2 ? c1 : c2, (R2() - 0.5) * 0.14), gr = hz ? g.createLinearGradient(0, y + k * 8, 0, y + k * 8 + 8) : g.createLinearGradient(x + k * 8, 0, x + k * 8 + 8, 0); gr.addColorStop(0, tone(col, -0.32)); gr.addColorStop(0.5, tone(col, 0.12)); gr.addColorStop(1, tone(col, -0.32)); g.fillStyle = gr; if (hz) g.fillRect(x, y + k * 8, s, 8); else g.fillRect(x + k * 8, y, 8, s); } }
   }
   const R = rng(5), id = g.getImageData(0, 0, S, S), dd = id.data;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const q = (y * S + x) * 4, v = (R() - 0.5) * (pat === 'shag' || pat === 'jute' ? 46 : 22) + (vnoise(x / 2.2, y / 6) - 0.5) * 18; dd[q] += v; dd[q + 1] += v; dd[q + 2] += v; }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const q = (y * S + x) * 4, v = (R() - 0.5) * (pat === 'shag' || pat === 'jute' ? 46 : 26) + (vnoise(x / 2.2, y / 6) - 0.5) * 18; dd[q] += v; dd[q + 1] += v; dd[q + 2] += v; }
   g.putImageData(id, 0, 0);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.repeat.set(1 / w, 1 / d); t.offset.set(0.5, 0.5);
-  const b = new THREE.CanvasTexture(cv); b.repeat.copy(t.repeat); b.offset.copy(t.offset);
-  const m = new THREE.MeshStandardMaterial({ map: t, bumpMap: b, bumpScale: pat === 'shag' || pat === 'chunky' ? 0.012 : pat === 'jute' ? 0.008 : 0.005, roughness: 1 }); m.envMapIntensity = ENV_I.v * 0.5; RUGTEX.set(k, m); return m;
+  const nm = new THREE.CanvasTexture(heightToNormal(cv, pat === 'chunky' ? 2.4 : pat === 'jute' ? 1.9 : 1.1));
+  nm.wrapS = nm.wrapT = THREE.RepeatWrapping; nm.repeat.copy(t.repeat); nm.offset.copy(t.offset); nm.anisotropy = maxAniso;
+  const ns = pat === 'chunky' ? 0.95 : pat === 'jute' ? 0.78 : 0.45;
+  const m = new THREE.MeshPhysicalMaterial({ map: t, normalMap: nm, normalScale: new THREE.Vector2(ns, ns), roughness: 0.96, sheen: 0.55, sheenRoughness: 0.75, sheenColor: new THREE.Color(tone(c1, 0.25)) });
+  m.envMapIntensity = ENV_I.v * 0.45; RUGTEX.set(k, m); return m;
 }
 function rug(g, w, d, p, round) {
   const m = rugMat(p.pat, p.c1, p.c2, w, d), th = p.pat === 'shag' ? 0.025 : p.pat === 'chunky' ? 0.02 : 0.01;
@@ -337,9 +346,9 @@ function upperCab(p) {
     for (let i = 0; i < n; i++) { front(g, dw - 0.004, h - 0.004, 0.019, -w / 2 + dw * (i + 0.5), 0.002, z, c, 'glass'); handle(g, p.knob || 'knob', -w / 2 + dw * (i + 0.5) + (n === 1 || i % 2 === 0 ? 1 : -1) * (dw / 2 - 0.045), 0.07, z + 0.0095, dw, false); }
   } else cabinetFronts(g, w, h, d, 0, c, n, 0, { kind: fk, upper: true, z, knob: p.knob });
   if (p.cornice !== false) cornice(g, w, d, h, body);
-  const led = LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#ffe7b8', emissiveIntensity: 1.2 }) : mat('#e9e6dd', 0.5);
+  const led = LAMPS_ON.v ? new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#ffcf80', emissiveIntensity: 2.2 }) : mat('#e9e6dd', 0.5);
   bx(g, w - 0.06, 0.008, 0.03, 0, -0.008, d / 2 - 0.07, led);
-  if (p.y > 1.2 && p.y < 1.7) glow(g, w - 0.02, 0.5, 0, -0.5, -d / 2 + 0.016, '#ffd29a', 0.4); // light wash on the splashback
+  if (p.y > 1.2 && p.y < 1.7) glow(g, w, 0.58, 0, -0.58, -d / 2 + 0.015, '#ffca7a', 0.72); // warm under-cabinet LED wash on splashback
   return g;
 }
 function upperOpen(p) {

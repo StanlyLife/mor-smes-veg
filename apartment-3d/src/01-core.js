@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -10,6 +13,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 // ---------- utilities ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -252,24 +256,29 @@ function ntab() { if (NT) return NT; NT = new Float32Array(NTS * NTS); for (let 
 function nt(x, y) { const T = NT; x %= NTS; y %= NTS; if (x < 0) x += NTS; if (y < 0) y += NTS; const xi = x | 0, yi = y | 0, xf = x - xi, yf = y - yi, x1 = xi + 1 === NTS ? 0 : xi + 1, y1 = yi + 1 === NTS ? 0 : yi + 1; const a = T[yi * NTS + xi], b = T[yi * NTS + x1], c = T[y1 * NTS + xi], d = T[y1 * NTS + x1]; return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; }
 // write one board into colour/relief/gloss buffers (wraps around the canvas edges so the texture tiles)
 function woodRect(D, B, Rg, S, x0, y0, w, h, horiz, ppm, col, seed, o) {
-  const R = rng(seed >>> 0), ox = R() * 180, oy = R() * 180, cath = R() < (o.cathedral ?? 0.4), k = 0.6 + R() * 1.6, ringF = (o.rings ?? 36) * (0.8 + R() * 0.5);
-  const con = o.contrast ?? 0.3, dk = hexRgb(tone(col, -con)), lt = hexRgb(tone(col, con * 0.35)), bev = o.bevel ?? 0.0012;
-  const Lm = (horiz ? w : h) / ppm, Wm = (horiz ? h : w) / ppm, gloss = 0.85 + R() * 0.3; ntab();
+  const R = rng(seed >>> 0), ox = R() * 180, oy = R() * 180, cath = R() < (o.cathedral ?? 0.55), k = 0.5 + R() * 1.1;
+  const ringF = (o.rings ?? 12) * (0.75 + R() * 0.45);
+  const con = o.contrast ?? 0.26, dk = hexRgb(tone(col, -con)), lt = hexRgb(tone(col, con * 0.42)), bev = o.bevel ?? 0.0012;
+  const Lm = (horiz ? w : h) / ppm, Wm = (horiz ? h : w) / ppm, gloss = 0.78 + R() * 0.34; ntab();
   for (let j = 0; j < h; j++) {
     const py = ((y0 + j) % S + S) % S;
     for (let i = 0; i < w; i++) {
       const px = ((x0 + i) % S + S) % S, q = py * S + px, a = (horiz ? i : j) / ppm, b = (horiz ? j : i) / ppm;
-      const warp = nt((a * 0.8 + ox) * 2, (b * 5 + oy) * 2);
-      const bb = b + (cath ? (a - Lm * 0.5) * (a - Lm * 0.5) * 0.12 * k : 0);
-      const ring = 0.5 + 0.5 * Math.sin((bb * ringF + warp * 4.5) * 6.2832);
-      const streak = nt((a * 1.4 + ox) * 2, (b * 90 + oy) * 2);
-      let t = 0.5 * streak + 0.5 * ring * ring;
-      if (NV[(((a * 260 + ox) | 0) * 31 + ((b * 1500 + oy) | 0) * 17) & 255] > 0.9) t *= 0.62; // pores
+      const warp = nt((a * 0.45 + ox) * 2, (b * 2.4 + oy) * 2);
+      const bb = b + (cath ? (a - Lm * 0.5) * (a - Lm * 0.5) * 0.09 * k : 0);
+      const rawRing = 0.5 + 0.5 * Math.sin((bb * ringF + warp * 3.4) * 6.2832);
+      const ring = Math.pow(rawRing, 1.55);
+      const fiber = nt((a * 0.9 + ox) * 2, (b * 48 + oy) * 2);
+      const micro = nt((a * 2.8 + ox) * 2, (b * 155 + oy) * 2);
+      const wash = nt((a * 0.28 + ox) * 2, (b * 1.2 + oy) * 2);
+      let t = 0.34 * fiber + 0.22 * micro + 0.26 * ring + 0.18 * wash;
+      const pore = NV[(((a * 210 + ox) | 0) * 31 + ((b * 1400 + oy) | 0) * 17) & 255] > 0.91;
+      if (pore) t *= 0.66;
       t = clamp(t, 0, 1);
-      const e = Math.min(a, Lm - a, b, Wm - b), ef = bev > 0 && e < bev ? 0.5 + 0.5 * e / bev : 1;
+      const e = Math.min(a, Lm - a, b, Wm - b), ef = bev > 0 && e < bev ? 0.52 + 0.48 * e / bev : 1;
       D[q * 4] = (dk[0] + (lt[0] - dk[0]) * t) * ef; D[q * 4 + 1] = (dk[1] + (lt[1] - dk[1]) * t) * ef; D[q * 4 + 2] = (dk[2] + (lt[2] - dk[2]) * t) * ef; D[q * 4 + 3] = 255;
-      const bv = bev > 0 && e < bev ? 255 * (e / bev) * 0.8 : 205 + 40 * t; B[q * 4] = B[q * 4 + 1] = B[q * 4 + 2] = bv; B[q * 4 + 3] = 255;
-      const rv = clamp((150 + 70 * (1 - t)) * gloss, 0, 255); Rg[q * 4] = Rg[q * 4 + 1] = Rg[q * 4 + 2] = bev > 0 && e < bev ? 235 : rv; Rg[q * 4 + 3] = 255;
+      const bv = bev > 0 && e < bev ? 255 * (e / bev) * 0.8 : (pore ? 196 : 210 + 24 * t); B[q * 4] = B[q * 4 + 1] = B[q * 4 + 2] = bv; B[q * 4 + 3] = 255;
+      const rv = clamp((136 + 74 * (1 - t) + (pore ? 14 : 0)) * gloss, 0, 255); Rg[q * 4] = Rg[q * 4 + 1] = Rg[q * 4 + 2] = bev > 0 && e < bev ? 238 : rv; Rg[q * 4 + 3] = 255;
     }
   }
 }
@@ -322,6 +331,133 @@ GEN.deck = o => { // balcony deck tiles: 30 cm squares of five slats, alternatin
   });
   return { ...out, size: [size, size] };
 };
+// ---------- Sobel height-to-tangent-space normal map converter (for crisp PBR specular & grazing light) ----------
+function heightToNormal(srcCanvas, strength = 2.0) {
+  const W = srcCanvas.width, H = srcCanvas.height;
+  const sg = srcCanvas.getContext('2d'), sd = sg.getImageData(0, 0, W, H).data;
+  const out = mkCanvas(W, H), og = out.getContext('2d'), od = og.createImageData(W, H), D = od.data;
+  const lum = (x, y) => sd[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const tl = lum(x - 1, y - 1), t = lum(x, y - 1), tr = lum(x + 1, y - 1);
+    const l = lum(x - 1, y), r = lum(x + 1, y);
+    const bl = lum(x - 1, y + 1), b = lum(x, y + 1), br = lum(x + 1, y + 1);
+    const dx = ((tr + 2 * r + br) - (tl + 2 * l + bl)) * strength;
+    const dy = ((bl + 2 * b + br) - (tl + 2 * t + tr)) * strength;
+    const inv = 1 / Math.hypot(-dx, -dy, 1);
+    const q = (y * W + x) * 4;
+    D[q] = ((-dx * inv) * 0.5 + 0.5) * 255;
+    D[q + 1] = ((-dy * inv) * 0.5 + 0.5) * 255;
+    D[q + 2] = (inv * 0.5 + 0.5) * 255;
+    D[q + 3] = 255;
+  }
+  og.putImageData(od, 0, 0);
+  return out;
+}
+
+// ---------- artisan limewash (Jotun Lady Minerals kalkmaling) procedural PBR generator ----------
+GEN.limewash = o => {
+  const S = 512, c = mkCanvas(S, S), g = c.getContext('2d'), b = mkCanvas(S, S), gb = b.getContext('2d'), r = mkCanvas(S, S), gr = r.getContext('2d');
+  const R = rng(o.seed || 73), vary = o.vary || 0.30;
+  g.fillStyle = o.base; g.fillRect(0, 0, S, S);
+  gb.fillStyle = '#808080'; gb.fillRect(0, 0, S, S);
+  gr.fillStyle = '#e8e8e8'; gr.fillRect(0, 0, S, S);
+  // Layer 1: Large organic smoky mineral clouds (distinct kalkmaling mottling)
+  for (let i = 0; i < 65; i++) {
+    const x = R() * S, y = R() * S, rad = 65 + R() * 145;
+    const sh = (R() - 0.5) * vary * 1.15, col = tone(o.base, sh), al = 0.14 + R() * 0.16;
+    wrapDraw(S, x - rad, y - rad, rad * 2, rad * 2, (X, Y) => {
+      const cx = X + rad, cy = Y + rad;
+      const grad = g.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
+      grad.addColorStop(0, rgba(col, al)); grad.addColorStop(1, rgba(col, 0));
+      g.fillStyle = grad; g.fillRect(X, Y, rad * 2, rad * 2);
+    });
+  }
+  // Layer 2: Broad criss-cross limewash brush strokes with chalky trowel relief
+  for (let i = 0; i < 360; i++) {
+    const x = R() * S, y = R() * S, len = 48 + R() * 125, wid = 16 + R() * 38;
+    const ang = (R() < 0.5 ? 0.58 : -0.58) + (R() - 0.5) * 0.62;
+    const sh = (R() - 0.48) * vary, col = tone(o.base, sh), al = 0.12 + R() * 0.18;
+    wrapDraw(S, x - len, y - len, len * 2, len * 2, (X, Y) => {
+      const cx = X + len, cy = Y + len;
+      g.save(); g.translate(cx, cy); g.rotate(ang);
+      const grad = g.createRadialGradient(0, 0, wid * 0.08, 0, 0, len * 0.5);
+      grad.addColorStop(0, rgba(col, al)); grad.addColorStop(1, rgba(col, 0));
+      g.fillStyle = grad; g.scale(1, wid / len); g.beginPath(); g.arc(0, 0, len * 0.5, 0, 7); g.fill(); g.restore();
+      const bv = Math.round(128 + sh * 210);
+      gb.save(); gb.translate(cx, cy); gb.rotate(ang);
+      gb.fillStyle = `rgba(${bv},${bv},${bv},0.22)`; gb.scale(1, wid / len); gb.beginPath(); gb.arc(0, 0, len * 0.45, 0, 7); gb.fill(); gb.restore();
+      const rv = Math.round(220 + (R() - 0.5) * 44);
+      gr.save(); gr.translate(cx, cy); gr.rotate(ang);
+      gr.fillStyle = `rgba(${rv},${rv},${rv},0.26)`; gr.scale(1, wid / len); gr.beginPath(); gr.arc(0, 0, len * 0.45, 0, 7); gr.fill(); gr.restore();
+    });
+  }
+  // Layer 3: Fine mineral chalk micro-grain
+  const id = g.getImageData(0, 0, S, S), dd = id.data;
+  for (let i = 0; i < dd.length; i += 4) { const v = (R() - 0.5) * 12; dd[i] += v; dd[i + 1] += v; dd[i + 2] += v; }
+  g.putImageData(id, 0, 0);
+  return { c, size: [o.size || 2.4, o.size || 2.4], bump: b, rough: r };
+};
+
+// ---------- Blender 5.3 hero GLB async asset library (with seamless procedural fallback for single-file Artifact) ----------
+const HERO_MODELS = new Map();
+const HERO_LIST = ['sofa_hotel', 'armchair_hotel', 'bed_hotel', 'curtain_hotel', 'olive_tree', 'olive_vase', 'petal_lamp', 'sconce_brass', 'chair_boucle', 'sideboard_fluted', 'lamp_ceramic', 'globe_flush'];
+let HERO_LOADED = false;
+function initHeroAssets(onReady) {
+  if (HERO_LOADED || !['http:', 'https:'].includes(location.protocol)) return;
+  HERO_LOADED = true;
+  const draco = new DRACOLoader();
+  draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+  const loader = new GLTFLoader();
+  loader.setDRACOLoader(draco);
+  let loaded = 0;
+  Promise.allSettled(HERO_LIST.map(name => new Promise(resolve => {
+    loader.load(`models/${name}.glb`, gltf => {
+      HERO_MODELS.set(name, gltf.scene);
+      loaded++;
+      resolve(true);
+    }, undefined, () => resolve(false));
+  }))).then(() => {
+    draco.dispose();
+    PERF.push(['heroGLB:' + loaded, Math.round(performance.now())]);
+    if (loaded > 0 && typeof onReady === 'function') onReady(loaded);
+  });
+}
+function heroClone(name, slots, targetW, targetD, targetH) {
+  const proto = HERO_MODELS.get(name);
+  if (!proto) return null;
+  const root = proto.clone(true);
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const matName = o.material?.name || '';
+    let chosen = slots[matName] || null;
+    if (chosen) {
+      // Enable Blender-baked crevice AO vertex colors if the mesh carries COLOR_0
+      if (o.geometry?.attributes?.color && !chosen.vertexColors) {
+        const k = 'vc|' + chosen.uuid;
+        if (!MATC.has(k)) { const mc = chosen.clone(); mc.vertexColors = true; MATC.set(k, mc); }
+        chosen = MATC.get(k);
+      }
+      o.material = chosen;
+    } else if (o.geometry?.attributes?.color && o.material) {
+      o.material = o.material.clone();
+      o.material.vertexColors = true;
+    }
+    const noShadow = matName === 'slot_voile' || matName === 'slot_opal';
+    o.userData.sharedGeo = true;
+    o.userData.ns = noShadow;
+    o.castShadow = !noShadow;
+    o.receiveShadow = true;
+  });
+  if (targetW || targetD || targetH) {
+    const box = new THREE.Box3().setFromObject(root), sz = box.getSize(new THREE.Vector3());
+    const sx = targetW && sz.x > 1e-4 ? targetW / sz.x : 1;
+    const sy = targetH && sz.y > 1e-4 ? targetH / sz.y : 1;
+    const szz = targetD && sz.z > 1e-4 ? targetD / sz.z : 1;
+    root.scale.set(sx, sy, szz);
+  }
+  return root;
+}
+
 // woven fabric: heathered colour modulation + weave relief (tile = 20 cm)
 let FABTEX = null;
 function fabricTex() {
@@ -335,16 +471,17 @@ function fabricTex() {
     Bd[q] = Bd[q + 1] = Bd[q + 2] = 110 + 120 * th * (0.7 + 0.3 * slub); Bd[q + 3] = 255;
   }
   g.putImageData(DI, 0, 0); gb.putImageData(BI, 0, 0);
-  const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(b);
+  const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(heightToNormal(b, 1.4));
   for (const t of [t1, t2]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.anisotropy = 4; }
   t1.colorSpace = THREE.SRGBColorSpace;
-  return (FABTEX = { map: t1, bump: t2 });
+  return (FABTEX = { map: t1, normal: t2, bump: t2 });
 }
 function fab(c, kind = 'woven') { // upholstery and textiles
   if (!isHexC(c)) return getMat(c);
   const key = 'fab|' + kind + '|' + c; if (MATC.has(key)) return MATC.get(key);
   const T = fabricTex(), velvet = kind === 'velvet', linen = kind === 'linen';
-  const m = new THREE.MeshPhysicalMaterial({ color: c, map: T.map, bumpMap: T.bump, bumpScale: velvet ? 0.0006 : linen ? 0.0025 : 0.0018, roughness: velvet ? 0.75 : 0.92, sheen: velvet ? 1 : 0.6, sheenRoughness: velvet ? 0.32 : 0.55, sheenColor: new THREE.Color(tone(c, velvet ? 0.45 : 0.3)) });
+  const ns = velvet ? 0.25 : linen ? 0.65 : 0.48;
+  const m = new THREE.MeshPhysicalMaterial({ color: c, map: T.map, normalMap: T.normal, normalScale: new THREE.Vector2(ns, ns), roughness: velvet ? 0.78 : 0.92, sheen: velvet ? 1 : 0.65, sheenRoughness: velvet ? 0.32 : 0.55, sheenColor: new THREE.Color(tone(c, velvet ? 0.45 : 0.3)) });
   m.envMapIntensity = ENV_I.v; MATC.set(key, m); return m;
 }
 const isHexC = c => typeof c === 'string' && c[0] === '#';
@@ -424,7 +561,7 @@ const PAINTS = [
 ];
 PAINTS.forEach(([k, n, c]) => M(k, n, 'wc', { color: c, rough: 0.9 }));
 const wood = (base, extra = {}, rough = 0.55) => ({ gen: 'planks', o: Object.assign({ base, vary: 0.16, pw: 0.19, pl: 1.28, rows: 12 }, extra), rough, bump: 1.2 });
-const veneer = (base, extra = {}) => ({ gen: 'planks', o: Object.assign({ base, vary: 0.06, pw: 0.12, pl: 2.4, rows: 10, fixed: true, bevel: 0, contrast: 0.22, cathedral: 0.7, res: 512 }, extra), rough: 0.55, bump: 0.6 });
+const veneer = (base, extra = {}) => ({ gen: 'planks', o: Object.assign({ base, vary: 0.06, pw: 0.12, pl: 2.4, rows: 10, fixed: true, bevel: 0, contrast: 0.22, cathedral: 0.7, res: 512 }, extra), rough: 0.50, bump: 0.28 });
 // floors
 M('oak_honey', 'Honey oak 3-strip laminate (current)', 'f', wood('#BC8452', { pw: 0.066, rows: 36, pl: 0.5, board: 3, vary: 0.22, bevel: 0.0006, contrast: 0.32, rings: 44, seed: 3, res: 2048 }, 0.36));
 M('oak_natural', 'Natural oak planks', 'fk', wood('#D0AC7C', { seed: 4 }));
@@ -494,21 +631,30 @@ function texFor(key) {
   const def = MATS[key], t0 = performance.now(); const { c, size, bump, rough } = GEN[def.gen](def.o); PERF.push([key, Math.round(performance.now() - t0)]);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
   t.repeat.set(1 / size[0], 1 / size[1]);
-  let bt = null; if (bump && def.bump) { bt = new THREE.CanvasTexture(bump); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.anisotropy = maxAniso; bt.repeat.set(1 / size[0], 1 / size[1]); }
+  let nt2 = null;
+  if (bump && def.bump) {
+    nt2 = new THREE.CanvasTexture(heightToNormal(bump, (def.bump || 1) * 1.45));
+    nt2.wrapS = nt2.wrapT = THREE.RepeatWrapping; nt2.anisotropy = maxAniso; nt2.repeat.set(1 / size[0], 1 / size[1]);
+  }
   let rt = null; if (rough) { rt = new THREE.CanvasTexture(rough); rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.anisotropy = maxAniso; rt.repeat.set(1 / size[0], 1 / size[1]); }
-  if (def.rot) for (const x of [t, bt, rt]) if (x) x.rotation = def.rot * DEG;
-  const r = { t, c, size, bt, rt }; TEX.set(key, r); return r;
+  if (def.rot) for (const x of [t, nt2, rt]) if (x) x.rotation = def.rot * DEG;
+  const r = { t, c, size, nt: nt2, bt: nt2, rt }; TEX.set(key, r); return r;
 }
 function getMat(key) {
   if (!key) key = 'paint_white';
   if (MATC.has(key)) return MATC.get(key);
   let m;
-  if (key[0] === '#') m = new THREE.MeshStandardMaterial({ color: key, roughness: 0.9, bumpMap: paintBump(), bumpScale: 0.006 });
+  if (key[0] === '#') m = new THREE.MeshStandardMaterial({ color: key, roughness: 0.9, bumpMap: paintBump(), bumpScale: 0.004 });
   else {
     const def = MATS[key] || MATS.paint_white;
     const T = def.gen ? texFor(def.key) : null;
-    m = T ? new THREE.MeshStandardMaterial({ map: T.t, roughness: T.rt ? Math.min(1, (def.rough ?? 0.8) / 0.72) : def.rough ?? 0.8, roughnessMap: T.rt, metalness: def.metal ?? 0, bumpMap: T.bt, bumpScale: (def.bump || 1) * 0.004 })
-      : new THREE.MeshStandardMaterial({ color: def.color, roughness: def.rough ?? 0.9, metalness: def.metal ?? 0, bumpMap: !def.metal && /[wc]/.test(def.cats) ? paintBump() : null, bumpScale: 0.006 });
+    if (T) {
+      const ns = (def.bump || 1) * 0.42;
+      const opts = { map: T.t, roughness: T.rt ? Math.min(1, (def.rough ?? 0.8) / 0.72) : def.rough ?? 0.8, roughnessMap: T.rt, metalness: def.metal ?? 0, normalMap: T.nt, normalScale: T.nt ? new THREE.Vector2(ns, ns) : undefined };
+      m = def.clearcoat ? new THREE.MeshPhysicalMaterial({ ...opts, clearcoat: def.clearcoat, clearcoatRoughness: def.clearcoatRough ?? 0.35 }) : new THREE.MeshStandardMaterial(opts);
+    } else {
+      m = new THREE.MeshStandardMaterial({ color: def.color, roughness: def.rough ?? 0.9, metalness: def.metal ?? 0, bumpMap: !def.metal && /[wc]/.test(def.cats) ? paintBump() : null, bumpScale: 0.004 });
+    }
   }
   m.envMapIntensity = ENV_I.v; m.userData.key = key; MATC.set(key, m); return m;
 }
@@ -534,7 +680,7 @@ function swatchCss(key) {
 }
 const matName = k => !k ? 'Room default' : k[0] === '#' ? 'Custom colour ' + k.toUpperCase() : (MATS[k]?.name || k);
 
-const GLASS = new THREE.MeshPhysicalMaterial({ color: '#eef6f8', transparent: true, opacity: 0.1, roughness: 0.04, metalness: 0, depthWrite: false, side: THREE.DoubleSide, specularIntensity: 0.5, envMapIntensity: 0.45 });
+const GLASS = new THREE.MeshPhysicalMaterial({ color: '#e6f0f5', transparent: true, opacity: 0.14, roughness: 0.03, metalness: 0.04, depthWrite: false, side: THREE.DoubleSide, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04, specularIntensity: 0.85, envMapIntensity: 1.35 });
 const MIRROR = new THREE.MeshStandardMaterial({ color: '#cfd8dc', roughness: 0.05, metalness: 0.9 });
 const STEEL = mat('#b9bec2', 0.35, 0.8);
 const DARK = mat('#1b1c1e', 0.4);
