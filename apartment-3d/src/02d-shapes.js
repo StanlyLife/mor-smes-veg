@@ -644,7 +644,7 @@ function sdp2Piano(p) {
 
   // Side panels, feet and cross brace
   for (const side of [-1, 1]) {
-    bx(g, .031, .018, .275, side * .622, 0, 0, dark, { r: .004 });
+    bx(g, .031, .018, .275, side * .622, 0, 0, body, { r: .004 });
     bx(g, .018, .677, .238, side * .622, .018, -.012, body, { r: .002 });
   }
   bx(g, 1.226, .185, .016, 0, .468, -.113, body, { r: .002 });
@@ -796,8 +796,8 @@ def('tv_media_wall', {
 def('gear4music_sdp2', {
   name: 'Gear4music SDP-2 digitalpiano', brand: 'Gear4music', cat: 'Living', sub: 'Instruments', rooms: ['Living', 'Bedroom'],
   tags: ['elpiano', 'el-piano', 'elektrisk piano', 'digital piano', 'electronic piano', 'gear4music piano', 'keyboard', 'sdp2', '88 tangenter'],
-  url: 'https://www.gear4music.no/no/Keyboard-and-pianoer/SDP-2-digitalt-oppreist-piano-fra-Gear4music-svart/4UG8',
-  w: 1.275, d: .28, h: .775, c1: '#26272b', musicRest: false,
+  url: 'https://www.gear4music.no/no/Keyboard-and-pianoer/SDP-2-Digitalt-oppreist-piano-fra-Gear4music-hvit/4TDH',
+  w: 1.275, d: .28, h: .775, c1: '#F2F1ED', musicRest: false,
   colors: [['c1', 'Colour']], wallSnap: true, build: sdp2Piano,
   params: [{ k: 'musicRest', label: 'Notestativ', type: 'bool' }],
 });
