@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -23,8 +24,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const uid = p => p + Math.random().toString(36).slice(2, 9);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cm = v => Math.round(v * 100);
-const fmtM = v => v.toFixed(2) + ' m';
-const fmtA = v => v.toFixed(1) + ' m²';
+const fmtM = v => v.toFixed(2).replace('.', ',') + ' m';
+const fmtA = v => v.toFixed(1).replace('.', ',') + ' m²';
 function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
 function strHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
@@ -253,70 +254,166 @@ function fbm(x, y, o = 3) { let s = 0, a = 0.5, f = 1, n = 0; for (let i = 0; i 
 // precomputed periodic fbm field (512 x 512 samples, 2 per noise unit) for fast lookups in the texture generators
 const NTS = 512; let NT = null;
 function ntab() { if (NT) return NT; NT = new Float32Array(NTS * NTS); for (let y = 0; y < NTS; y++) for (let x = 0; x < NTS; x++) { let s = 0, a = 0.5, f = 1, n = 0; for (let o = 0; o < 4; o++) { s += a * vnoise(x / 2 * f, y / 2 * f); n += a; a *= 0.5; f *= 2; } NT[y * NTS + x] = s / n; } return NT; }
-function nt(x, y) { const T = NT; x %= NTS; y %= NTS; if (x < 0) x += NTS; if (y < 0) y += NTS; const xi = x | 0, yi = y | 0, xf = x - xi, yf = y - yi, x1 = xi + 1 === NTS ? 0 : xi + 1, y1 = yi + 1 === NTS ? 0 : yi + 1; const a = T[yi * NTS + xi], b = T[yi * NTS + x1], c = T[y1 * NTS + xi], d = T[y1 * NTS + x1]; return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; }
+function nt(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, mask = NTS - 1;
+  const x0 = xi & mask, x1 = (xi + 1) & mask, y0 = (yi & mask) * NTS, y1 = ((yi + 1) & mask) * NTS;
+  const a = NT[y0 + x0], b = NT[y0 + x1], c = NT[y1 + x0], d = NT[y1 + x1];
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
 // write one board into colour/relief/gloss buffers (wraps around the canvas edges so the texture tiles)
 function woodRect(D, B, Rg, S, x0, y0, w, h, horiz, ppm, col, seed, o) {
-  const R = rng(seed >>> 0), ox = R() * 180, oy = R() * 180, cath = R() < (o.cathedral ?? 0.55), k = 0.5 + R() * 1.1;
-  const ringF = (o.rings ?? 12) * (0.75 + R() * 0.45);
-  const con = o.contrast ?? 0.26, dk = hexRgb(tone(col, -con)), lt = hexRgb(tone(col, con * 0.42)), bev = o.bevel ?? 0.0012;
-  const Lm = (horiz ? w : h) / ppm, Wm = (horiz ? h : w) / ppm, gloss = 0.78 + R() * 0.34; ntab();
+  const R = rng(seed), ox = R() * 250, oy = R() * 250, cathedral = R() < (o.cathedral ?? .55);
+  const length = horiz ? w : h, width = horiz ? h : w, step = 1 / ppm, bevel = (o.bevel ?? .0012) * ppm;
+  const contrast = o.contrast ?? .26, dk = hexRgb(tone(col, -contrast)), lt = hexRgb(tone(col, contrast * .42));
+  const gloss = .86 + R() * .23, frequency = (o.rings || 12) * (3.5 + 2 * R());
+  const taper = (R() - .5) * .055, centre = (.25 + .5 * R()) * length * step;
+  const heart = (.2 + .6 * R()) * width * step, pitch = .035 + R() * .075;
+  ntab();
   for (let j = 0; j < h; j++) {
-    const py = ((y0 + j) % S + S) % S;
+    const row = ((y0 + j) % S + S) % S * S;
+    let px = (x0 % S + S) % S;
     for (let i = 0; i < w; i++) {
-      const px = ((x0 + i) % S + S) % S, q = py * S + px, a = (horiz ? i : j) / ppm, b = (horiz ? j : i) / ppm;
-      const warp = nt((a * 0.45 + ox) * 2, (b * 2.4 + oy) * 2);
-      const bb = b + (cath ? (a - Lm * 0.5) * (a - Lm * 0.5) * 0.09 * k : 0);
-      const rawRing = 0.5 + 0.5 * Math.sin((bb * ringF + warp * 3.4) * 6.2832);
-      const ring = Math.pow(rawRing, 1.55);
-      const fiber = nt((a * 0.9 + ox) * 2, (b * 48 + oy) * 2);
-      const micro = nt((a * 2.8 + ox) * 2, (b * 155 + oy) * 2);
-      const wash = nt((a * 0.28 + ox) * 2, (b * 1.2 + oy) * 2);
-      let t = 0.34 * fiber + 0.22 * micro + 0.26 * ring + 0.18 * wash;
-      const pore = NV[(((a * 210 + ox) | 0) * 31 + ((b * 1400 + oy) | 0) * 17) & 255] > 0.91;
-      if (pore) t *= 0.66;
-      t = clamp(t, 0, 1);
-      const e = Math.min(a, Lm - a, b, Wm - b), ef = bev > 0 && e < bev ? 0.52 + 0.48 * e / bev : 1;
-      D[q * 4] = (dk[0] + (lt[0] - dk[0]) * t) * ef; D[q * 4 + 1] = (dk[1] + (lt[1] - dk[1]) * t) * ef; D[q * 4 + 2] = (dk[2] + (lt[2] - dk[2]) * t) * ef; D[q * 4 + 3] = 255;
-      const bv = bev > 0 && e < bev ? 255 * (e / bev) * 0.8 : (pore ? 196 : 210 + 24 * t); B[q * 4] = B[q * 4 + 1] = B[q * 4 + 2] = bv; B[q * 4 + 3] = 255;
-      const rv = clamp((136 + 74 * (1 - t) + (pore ? 14 : 0)) * gloss, 0, 255); Rg[q * 4] = Rg[q * 4 + 1] = Rg[q * 4 + 2] = bev > 0 && e < bev ? 238 : rv; Rg[q * 4 + 3] = 255;
+      const q = (row + px) * 4;
+      if (++px === S) px = 0;
+      // Flow the fibres along the curved rings of flat-sawn boards. Quarter-sawn
+      // boards have straighter grain. Distances are in metres along and across.
+      const a = (horiz ? i : j) * step, b = (horiz ? j : i) * step;
+      const warp = nt(ox + a * 3, oy + b * 9);
+      const across = b + (a - centre) * taper + (warp - .5) * .030;
+      const dx = (a - centre) * pitch, dy = across - heart;
+      const grain = cathedral ? Math.sqrt(dx * dx + dy * dy + .00002) : across;
+      const wash = nt(oy + a * 2, ox + grain * 64);
+      const fibre = nt(ox + a * 6, oy + (across * .65 + grain * .35) * 264);
+      const fine = nt(oy + a * 55, ox + across * 890);
+      const phase = grain * frequency + .9 * wash + .22 * fibre;
+      const latewood = Math.max(0, 1 - Math.abs(phase - Math.floor(phase) - .5) * 6);
+      const fleck = NV[NP[NP[(a * 270 + ox) & 255] + ((across * 1060 + oy) & 255)]];
+      const pore = Math.max(0, .24 - fleck) * (1 - fine + latewood) + .65 * Math.max(0, .35 - fine);
+      const t = clamp(.553 + .57 * (wash - .5) + .48 * (fibre - .5) + .36 * (fine - .5) - .26 * latewood - pore, 0, 1);
+      // Symmetric sub-pixel seam coverage keeps the join narrow even in swatches.
+      const edge = Math.min(i, w - 1 - i, j, h - 1 - j);
+      const seam = bevel > edge ? Math.min(1, bevel - edge) : 0;
+      const shade = 1 - .22 * seam;
+      D[q] = (dk[0] + (lt[0] - dk[0]) * t) * shade;
+      D[q + 1] = (dk[1] + (lt[1] - dk[1]) * t) * shade;
+      D[q + 2] = (dk[2] + (lt[2] - dk[2]) * t) * shade;
+      D[q + 3] = 255;
+      B[q] = B[q + 1] = B[q + 2] = 192 + 25 * t - 14 * pore - 65 * seam;
+      B[q + 3] = 255;
+      Rg[q] = Rg[q + 1] = Rg[q + 2] = (143 + 77 * (1 - t) + 35 * seam) * gloss;
+      Rg[q + 3] = 255;
     }
   }
 }
 function woodCanvases(S, draw, vertical) {
-  const mk = () => { const c = mkCanvas(S, S); return [c, c.getContext('2d')]; };
-  const [c, g] = mk(), [b, gb] = mk(), [r, gr] = mk();
-  const D = g.createImageData(S, S), B = gb.createImageData(S, S), Rg = gr.createImageData(S, S);
+  const c = mkCanvas(S, S), g = c.getContext('2d');
+  const D = g.createImageData(S, S), B = g.createImageData(S, S), Rg = g.createImageData(S, S);
   draw(D.data, B.data, Rg.data);
-  g.putImageData(D, 0, 0); gb.putImageData(B, 0, 0); gr.putImageData(Rg, 0, 0);
-  if (!vertical) return { c, bump: b, rough: r };
-  const rot = src => { const [d, gd] = mk(); gd.translate(S, 0); gd.rotate(Math.PI / 2); gd.drawImage(src, 0, 0); return d; };
-  return { c: rot(c), bump: rot(b), rough: rot(r) };
+  g.putImageData(D, 0, 0);
+  // Use the raw height data for the normal calculation. Roughness varies more
+  // slowly than colour and relief, so box-filter it to a quarter of the pixels.
+  const half = S / 2, rough = mkCanvas(half, half), gr = rough.getContext('2d');
+  const out = gr.createImageData(half, half), src = Rg.data, row = S * 4;
+  for (let y = 0; y < half; y++) for (let x = 0; x < half; x++) {
+    const q = (y * half + x) * 4, i = (y * S + x) * 8 + 1;
+    out.data[q + 1] = (src[i] + src[i + 4] + src[i + row] + src[i + row + 4]) / 4;
+    out.data[q + 3] = 255; // Three.js samples only the green channel.
+  }
+  gr.putImageData(out, 0, 0);
+  if (!vertical) return { c, bump: B, rough };
+  const rot = canvas => {
+    const n = canvas.width, rotated = mkCanvas(n, n), ctx = rotated.getContext('2d');
+    ctx.translate(n, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(canvas, 0, 0);
+    return rotated;
+  };
+  const colour = rot(c);
+  g.putImageData(B, 0, 0);
+  return { c: colour, bump: rot(c), rough: rot(rough) };
 }
 function groove(D, B, Rg, S, y, h, alpha) { // darker line across the canvas (board edges in strip floors, gaps in decking)
   for (let j = y; j < y + h; j++) { const py = ((j % S) + S) % S; for (let x = 0; x < S; x++) { const q = (py * S + x) * 4; D[q] *= alpha; D[q + 1] *= alpha; D[q + 2] *= alpha; B[q] = B[q + 1] = B[q + 2] = 0; Rg[q] = Rg[q + 1] = Rg[q + 2] = 240; } }
 }
-GEN.planks = o => { // rows of boards along x; o.board = strips per board (3-strip laminate), o.vertical rotates
+GEN.planks = o => {
   const S = o.res || TS, size = o.pw * o.rows, ppm = S / size, R = rng(o.seed || 7);
+  const count = Math.max(1, Math.round(size / o.pl));
   const out = woodCanvases(S, (D, B, Rg) => {
     for (let r = 0; r < o.rows; r++) {
-      const y = Math.round(r * o.pw * ppm), h = Math.round((r + 1) * o.pw * ppm) - y; let x = -R() * o.pl * ppm;
-      while (x < S) { const L = o.pl * ppm * (o.fixed ? 1 : 0.55 + R() * 0.9), col = tone(o.base, (R() - 0.5) * o.vary); woodRect(D, B, Rg, S, Math.round(x), y, Math.round(L), h, true, ppm, col, R() * 4e9, o); x += L; }
-      if (o.board && (r + 1) % o.board === 0) groove(D, B, Rg, S, y + h - 1, 2, 0.55);
-      if (o.gap) groove(D, B, Rg, S, y + h - Math.max(2, Math.round(o.gapW * ppm)), Math.max(2, Math.round(o.gapW * ppm)), 0.3);
+      const y = Math.round(r * S / o.rows), h = Math.round((r + 1) * S / o.rows) - y;
+      // Fit one repeat of each row exactly, wrapping it at a staggered offset.
+      const lengths = Array.from({ length: count }, () => o.fixed ? 1 : .55 + R() * .9);
+      const scale = S / lengths.reduce((sum, v) => sum + v, 0);
+      let x = o.aligned ? 0 : Math.floor(R() * S);
+      for (const length of lengths) {
+        const end = x + length * scale, start = Math.round(x), col = tone(o.base, (R() - .5) * o.vary);
+        woodRect(D, B, Rg, S, start, y, Math.round(end) - start, h, true, ppm, col, R() * 4e9, o);
+        x = end;
+      }
+      if (o.board && (r + 1) % o.board === 0) groove(D, B, Rg, S, y + h - 1, 2, .55);
+      if (o.gap) {
+        const gap = Math.max(2, Math.round(o.gapW * ppm));
+        groove(D, B, Rg, S, y + h - gap, gap, .3);
+      }
     }
   }, o.vertical);
   return { ...out, size: [size, size] };
 };
-GEN.herring = o => { // 90° herringbone: cell = horizontal plank [0,L]x[0,w] + vertical plank [L,L+w]x[w-L,w], lattice (w,w) and (L,-L); repeats every 2L x 2L
-  const S = o.res || TS, L = o.L, w = o.w, P = 2 * L, ppm = S / P, k = Math.round(L / w), R = rng(o.seed || 17);
+GEN.herring = o => {
+  const S = o.res || TS, P = 2 * o.L, ppm = S / P, k = Math.round(o.L / o.w), R = rng(o.seed || 17);
+  // Shared lattice boundaries prevent gaps when the pixels per board aren't integral.
+  const grid = a => Math.round(a * S / (2 * k));
+  const colour = () => tone(o.base, (R() - .5) * o.vary);
   const out = woodCanvases(S, (D, B, Rg) => {
     for (let a = 0; a < 2 * k; a++) {
-      const x0 = a * w, y0 = a * w;
-      woodRect(D, B, Rg, S, Math.round(x0 * ppm), Math.round(y0 * ppm), Math.round(L * ppm), Math.round(w * ppm), true, ppm, tone(o.base, (R() - 0.5) * o.vary), R() * 4e9, o);
-      woodRect(D, B, Rg, S, Math.round((x0 + L) * ppm), Math.round((y0 + w - L) * ppm), Math.round(w * ppm), Math.round(L * ppm), false, ppm, tone(o.base, (R() - 0.5) * o.vary), R() * 4e9, o);
+      const start = grid(a), end = grid(a + k), next = grid(a + 1), top = grid(a + 1 - k);
+      woodRect(D, B, Rg, S, start, start, end - start, next - start, true, ppm, colour(), R() * 4e9, o);
+      woodRect(D, B, Rg, S, end, top, grid(a + k + 1) - end, next - top, false, ppm, colour(), R() * 4e9, o);
     }
   });
   return { ...out, size: [P, P] };
+};
+// Palermo 60002246. A rectangular repeat lets width and length stay independent.
+// The guide uses the same two-board lattice. Resample the height field before
+// computing normals so that highlights follow the grain in both directions.
+const PALERMO = { w: .10795, L: .6096, gap: .008, axis: 4.85 };
+GEN.palermo = o => {
+  const { w, L } = PALERMO, S = o.res || TS, rows = 11;
+  const raw = GEN.planks({ ...o, rows, pw: w, pl: L, fixed: true, aligned: true, seed: 91, bevel: .0015 });
+  const planks = { ...raw, size: [2 * L, rows * w] };
+  if (o.border) return planks;
+  const size = [Math.SQRT2 * L * 2, Math.SQRT2 * w * rows];
+  const tile = (source, mono) => {
+    const n = source.width, canvas = mkCanvas(n, n), g = canvas.getContext('2d');
+    if (source.data) {
+      const bump = mkCanvas(n, n);
+      bump.getContext('2d').putImageData(source, 0, 0);
+      source = bump;
+    }
+    g.scale(n / size[0], n / size[1]);
+    g.fillStyle = mono ? '#bbbbbb' : o.base;
+    g.fillRect(0, 0, size[0], size[1]);
+    for (let y = -4; y < rows + 4; y++) for (let x = -1; x < 2; x++) {
+      const board = (right, j) => {
+        // Sample one continuous board between the staggered joins.
+        const row = ((j % rows) + rows) % rows, u = (row % 2) * n / 2;
+        g.save();
+        if (right) { g.translate(L + w, w - L); g.rotate(Math.PI / 2); }
+        g.beginPath(); g.rect(-.0005, -.0005, L + .001, w + .001); g.clip();
+        g.drawImage(source, u, row*n/rows, n/2, n/rows, 0, 0, L, w);
+        g.strokeStyle = mono ? '#636363' : 'rgba(45,22,9,.68)';
+        g.lineWidth = .00155;
+        g.strokeRect(0, 0, L, w);
+        g.restore();
+      };
+      g.save();
+      g.translate(x * Math.SQRT2 * L, y * Math.SQRT2 * w);
+      g.rotate(Math.PI / 4);
+      const j = y + 3 * Math.abs(x % 2);
+      board(false, j); board(true, j + 5);
+      g.restore();
+    }
+    return canvas;
+  };
+  return { c: tile(raw.c, false), bump: tile(raw.bump, true), rough: tile(raw.rough, true), size };
 };
 GEN.deck = o => { // balcony deck tiles: 30 cm squares of five slats, alternating direction
   const S = o.res || TS, size = 1.2, ppm = S / size, n = 4, cell = S / n, sl = 5, R = rng(o.seed || 2);
@@ -332,23 +429,25 @@ GEN.deck = o => { // balcony deck tiles: 30 cm squares of five slats, alternatin
   return { ...out, size: [size, size] };
 };
 // ---------- Sobel height-to-tangent-space normal map converter (for crisp PBR specular & grazing light) ----------
-function heightToNormal(srcCanvas, strength = 2.0) {
-  const W = srcCanvas.width, H = srcCanvas.height;
-  const sg = srcCanvas.getContext('2d'), sd = sg.getImageData(0, 0, W, H).data;
+function heightToNormal(source, strength = 2.0) {
+  const W = source.width, H = source.height;
+  const sd = source.data || source.getContext('2d').getImageData(0, 0, W, H).data;
   const out = mkCanvas(W, H), og = out.getContext('2d'), od = og.createImageData(W, H), D = od.data;
-  const lum = (x, y) => sd[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const tl = lum(x - 1, y - 1), t = lum(x, y - 1), tr = lum(x + 1, y - 1);
-    const l = lum(x - 1, y), r = lum(x + 1, y);
-    const bl = lum(x - 1, y + 1), b = lum(x, y + 1), br = lum(x + 1, y + 1);
-    const dx = ((tr + 2 * r + br) - (tl + 2 * l + bl)) * strength;
-    const dy = ((bl + 2 * b + br) - (tl + 2 * t + tr)) * strength;
-    const inv = 1 / Math.hypot(-dx, -dy, 1);
-    const q = (y * W + x) * 4;
-    D[q] = ((-dx * inv) * 0.5 + 0.5) * 255;
-    D[q + 1] = ((-dy * inv) * 0.5 + 0.5) * 255;
-    D[q + 2] = (inv * 0.5 + 0.5) * 255;
-    D[q + 3] = 255;
+  const slope = strength / 255, stride = W * 4;
+  for (let y = 0; y < H; y++) {
+    const top = (y ? y - 1 : H - 1) * stride, mid = y * stride, bottom = (y + 1 === H ? 0 : y + 1) * stride;
+    for (let x = 0; x < stride; x += 4) {
+      const left = x ? x - 4 : stride - 4, right = x + 4 === stride ? 0 : x + 4;
+      const tl = sd[top + left], tr = sd[top + right], bl = sd[bottom + left], br = sd[bottom + right];
+      const dx = (tr + br - tl - bl + 2 * (sd[mid + right] - sd[mid + left])) * slope;
+      const dy = (bl + br - tl - tr + 2 * (sd[bottom + x] - sd[top + x])) * slope;
+      // CanvasTexture flips Y. Increasing canvas y corresponds to decreasing v.
+      const inv = 127.5 / Math.sqrt(dx * dx + dy * dy + 1), q = mid + x;
+      D[q] = 127.5 - dx * inv;
+      D[q + 1] = 127.5 + dy * inv;
+      D[q + 2] = 127.5 + inv;
+      D[q + 3] = 255;
+    }
   }
   og.putImageData(od, 0, 0);
   return out;
@@ -400,7 +499,7 @@ GEN.limewash = o => {
 
 // ---------- Blender 5.3 hero GLB async asset library (with seamless procedural fallback for single-file Artifact) ----------
 const HERO_MODELS = new Map();
-const HERO_LIST = ['sofa_hotel', 'armchair_hotel', 'bed_hotel', 'curtain_hotel', 'olive_tree', 'olive_vase', 'petal_lamp', 'sconce_brass', 'chair_boucle', 'sideboard_fluted', 'lamp_ceramic', 'globe_flush'];
+const HERO_LIST = ['sectional', 'sofa_hotel', 'armchair_hotel', 'bed_hotel', 'curtain_hotel', 'olive_tree', 'olive_vase', 'petal_lamp', 'sconce_brass', 'chair_boucle', 'sideboard_fluted', 'lamp_ceramic', 'globe_flush'];
 let HERO_LOADED = false;
 function initHeroAssets(onReady) {
   if (HERO_LOADED || !['http:', 'https:'].includes(location.protocol)) return;
@@ -462,16 +561,23 @@ function heroClone(name, slots, targetW, targetD, targetH) {
 let FABTEX = null;
 function fabricTex() {
   if (FABTEX) return FABTEX;
-  const S = 256, mk = () => { const c = mkCanvas(S, S); return [c, c.getContext('2d')]; }, [c, g] = mk(), [b, gb] = mk();
-  const DI = g.createImageData(S, S), BI = gb.createImageData(S, S), D = DI.data, Bd = BI.data;
+  const S = 256, c = mkCanvas(S, S), g = c.getContext('2d');
+  const DI = g.createImageData(S, S), BI = g.createImageData(S, S);
+  const yarn = new Float32Array(S / 2), R = rng(309);
+  for (let i = 0; i < yarn.length; i++) yarn[i] = (R() - .5) * 16;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const q = (y * S + x) * 4, over = ((x >> 1) + (y >> 1)) & 1, th = over ? 0.5 + 0.5 * Math.sin((y % 2 + 0.5) * Math.PI) : 0.5 + 0.5 * Math.sin((x % 2 + 0.5) * Math.PI);
-    const slub = fbm(x / 9, y / 3, 2), hv = 222 + 30 * slub + 6 * th;
-    D[q] = D[q + 1] = D[q + 2] = clamp(hv, 0, 255); D[q + 3] = 255;
-    Bd[q] = Bd[q + 1] = Bd[q + 2] = 110 + 120 * th * (0.7 + 0.3 * slub); Bd[q + 3] = 255;
+    const q = (y * S + x) * 4, warp = ((x >> 1) + (y >> 1)) & 1;
+    const along = warp ? y : x, across = warp ? x : y;
+    const slub = vnoise(along / 12, across >> 1) - .5;
+    const thread = yarn[across >> 1] + slub * 31;
+    const nap = (R() - .5) * 8, ridge = (across & 1) ? 1 : -1;
+    const hv = 241 + thread + nap + ridge * 4;
+    DI.data[q] = DI.data[q + 1] = DI.data[q + 2] = hv;
+    DI.data[q + 3] = 255;
+    BI.data[q] = 173 + thread + ridge * 27 + nap;
   }
-  g.putImageData(DI, 0, 0); gb.putImageData(BI, 0, 0);
-  const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(heightToNormal(b, 1.4));
+  g.putImageData(DI, 0, 0);
+  const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(heightToNormal(BI, 1.4));
   for (const t of [t1, t2]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.anisotropy = 4; }
   t1.colorSpace = THREE.SRGBColorSpace;
   return (FABTEX = { map: t1, normal: t2, bump: t2 });
@@ -549,79 +655,82 @@ function sqLeg(g, top, bot, h, x, y, z, m) { const geo = new THREE.CylinderGeome
 
 // ---------- material library ----------
 // cats: f = floor, w = wall, c = ceiling, k = countertop, x = exterior, r = roof, d = deck, m = furniture surface
-// "(current)" finishes are matched to the listing photos (median colours sampled from the images).
+// "(dagens)" finishes are matched to the listing photos (median colours sampled from the images).
 const MATS = {};
 function M(key, name, cats, o) { MATS[key] = Object.assign({ key, name, cats }, o); }
 const PAINTS = [
-  ['paint_listing', 'White paint', '#EEEEEB'], ['paint_white', 'Chalk white', '#F3F1EA'], ['paint_warm', 'Warm white', '#EEE7DA'],
-  ['paint_greige', 'Greige', '#CEC5B6'], ['paint_sand', 'Sand', '#D9C4A3'], ['paint_sage', 'Sage', '#A8B49F'],
-  ['paint_forest', 'Forest', '#3E584A'], ['paint_dusty', 'Dusty blue', '#93A8B9'], ['paint_navy', 'Navy', '#2D3D54'],
-  ['paint_clay', 'Clay', '#B77457'], ['paint_blush', 'Blush', '#E1C1B5'], ['paint_ochre', 'Ochre', '#C8962F'],
-  ['paint_charcoal', 'Charcoal', '#44494C'],
+  ['paint_listing', 'Hvit maling', '#EEEEEB'], ['paint_white', 'Kritthvit', '#F3F1EA'], ['paint_warm', 'Varmhvit', '#EEE7DA'],
+  ['paint_greige', 'Greige', '#CEC5B6'], ['paint_sand', 'Sand', '#D9C4A3'], ['paint_sage', 'Salviegrønn', '#A8B49F'],
+  ['paint_forest', 'Skoggrønn', '#3E584A'], ['paint_dusty', 'Støvblå', '#93A8B9'], ['paint_navy', 'Marineblå', '#2D3D54'],
+  ['paint_clay', 'Leire', '#B77457'], ['paint_blush', 'Pudderrosa', '#E1C1B5'], ['paint_ochre', 'Oker', '#C8962F'],
+  ['paint_charcoal', 'Koksgrå', '#44494C'],
 ];
 PAINTS.forEach(([k, n, c]) => M(k, n, 'wc', { color: c, rough: 0.9 }));
 const wood = (base, extra = {}, rough = 0.55) => ({ gen: 'planks', o: Object.assign({ base, vary: 0.16, pw: 0.19, pl: 1.28, rows: 12 }, extra), rough, bump: 1.2 });
 const veneer = (base, extra = {}) => ({ gen: 'planks', o: Object.assign({ base, vary: 0.06, pw: 0.12, pl: 2.4, rows: 10, fixed: true, bevel: 0, contrast: 0.22, cathedral: 0.7, res: 512 }, extra), rough: 0.50, bump: 0.28 });
 // floors
-M('oak_honey', 'Honey oak 3-strip laminate (current)', 'f', wood('#BC8452', { pw: 0.066, rows: 36, pl: 0.5, board: 3, vary: 0.22, bevel: 0.0006, contrast: 0.32, rings: 44, seed: 3, res: 2048 }, 0.36));
-M('oak_natural', 'Natural oak planks', 'fk', wood('#D0AC7C', { seed: 4 }));
-M('oak_white', 'White-oiled oak', 'f', wood('#E2D4BD', { vary: 0.09, seed: 5 }));
-M('oak_smoked', 'Smoked oak', 'f', wood('#8A6A4E', { seed: 6 }));
-M('walnut', 'Walnut', 'fk', wood('#5D4231', { seed: 7 }));
-M('oak_wide', 'Wide oak boards', 'f', wood('#CCA575', { pw: 0.24, pl: 2.2, rows: 10, seed: 8 }));
-M('vinyl_grey', 'Grey vinyl planks', 'f', wood('#A29D95', { vary: 0.1, seed: 9 }));
-M('herring_oak', 'Herringbone oak', 'f', { gen: 'herring', o: { base: '#C9A06F', vary: 0.22, w: 0.1, L: 0.6 }, rough: 0.55, bump: 1, rot: -45 });
-M('herring_light', 'Herringbone light oak', 'f', { gen: 'herring', o: { base: '#DCC39E', vary: 0.14, w: 0.1, L: 0.6 }, rough: 0.55, bump: 1, rot: -45 });
+M('oak_honey', 'Honningeik · 3-stavs laminat (dagens)', 'f', wood('#BC8452', { pw: 0.066, rows: 36, pl: 0.5, board: 3, vary: 0.22, bevel: 0.0006, contrast: 0.32, rings: 44, seed: 3, res: 2048 }, 0.36));
+M('oak_natural', 'Natureik · Plank', 'fk', wood('#D0AC7C', { seed: 4 }));
+M('oak_white', 'Hvitoljet eik', 'f', wood('#E2D4BD', { vary: 0.09, seed: 5 }));
+M('oak_smoked', 'Røkt eik', 'f', wood('#8A6A4E', { seed: 6 }));
+M('walnut', 'Valnøtt', 'fk', wood('#5D4231', { seed: 7 }));
+M('oak_wide', 'Brede eikebord', 'f', wood('#CCA575', { pw: 0.24, pl: 2.2, rows: 10, seed: 8 }));
+M('vinyl_grey', 'Grå vinylplank', 'f', wood('#A29D95', { vary: 0.1, seed: 9 }));
+const palermoOak = { base: '#94613D', vary: .25, contrast: .39, rings: 15 };
+M('palermo', 'Palermo · Fiskebein med frise', 'f', { gen: 'palermo', o: palermoOak, rough: .51, bump: .78 });
+M('palermo_edge', 'Palermo · Kantbord', '', { gen: 'palermo', o: { ...palermoOak, border: true }, rough: .51, bump: .78 });
+M('herring_oak', 'Eik · Fiskebein', 'f', { gen: 'herring', o: { base: '#C9A06F', vary: 0.22, w: 0.1, L: 0.6 }, rough: 0.55, bump: 1, rot: -45 });
+M('herring_light', 'Lys eik · Fiskebein', 'f', { gen: 'herring', o: { base: '#DCC39E', vary: 0.14, w: 0.1, L: 0.6 }, rough: 0.55, bump: 1, rot: -45 });
 // tiles
-M('tile_greige', 'Stone-look tile 30×60 (current bath)', 'fw', { gen: 'tiles', o: { base: '#C3B6A8', grout: '#B2A597', tw: 0.6, th: 0.3, cols: 2, rows: 4, offset: 0.5, vary: 0.05, gw: 0.003, stone: { ang: -0.42 } }, rough: 0.45, bump: 1.5 });
-M('mosaic_greige', 'Stone mosaic 5×5 (current shower floor)', 'fw', { gen: 'tiles', o: { base: '#BFB2A4', grout: '#A99B8C', tw: 0.05, th: 0.05, cols: 20, rows: 20, vary: 0.12, gw: 0.004 }, rough: 0.55, bump: 1.5 });
-M('tile_white_15', 'White tile 15×15 (current kitchen)', 'w', { gen: 'tiles', o: { base: '#F2F2EE', grout: '#D8D7D1', tw: 0.15, th: 0.15, cols: 6, rows: 6, vary: 0.015, sheen: 1, gw: 0.003 }, rough: 0.18, bump: 1.2 });
-M('tile_white_sq', 'White tile 20×20', 'fw', { gen: 'tiles', o: { base: '#F0F0EC', grout: '#D5D5CF', tw: 0.2, th: 0.2, cols: 5, rows: 5, vary: 0.02, sheen: 1 }, rough: 0.3, bump: 1.2 });
-M('tile_subway', 'White subway tile', 'w', { gen: 'tiles', o: { base: '#F2F1EC', grout: '#D3D1CA', tw: 0.15, th: 0.075, cols: 6, rows: 12, offset: 0.5, vary: 0.03, sheen: 1 }, rough: 0.2, bump: 1.2 });
-M('tile_green', 'Green glazed tile', 'w', { gen: 'tiles', o: { base: '#6C8A73', grout: '#DAD6CC', tw: 0.15, th: 0.075, cols: 6, rows: 12, offset: 0.5, vary: 0.1, sheen: 1 }, rough: 0.2, bump: 1.2 });
-M('tile_dark', 'Dark stone tile 60×60', 'fw', { gen: 'tiles', o: { base: '#4A4C4E', grout: '#3A3B3C', tw: 0.6, th: 0.6, cols: 2, rows: 2, vary: 0.05, speck: ['rgba(255,255,255,.05)', 'rgba(0,0,0,.08)'] }, rough: 0.5, bump: 1.2 });
-M('tile_terracotta', 'Terracotta tile', 'f', { gen: 'tiles', o: { base: '#B4684B', grout: '#C9B9A7', tw: 0.2, th: 0.2, cols: 5, rows: 5, vary: 0.14 }, rough: 0.7, bump: 1.2 });
-M('tile_checker', 'Black and white checker', 'f', { gen: 'tiles', o: { base: '#EFEDE7', alt: '#25272A', grout: '#9C9A94', tw: 0.3, th: 0.3, cols: 4, rows: 4, vary: 0.01 }, rough: 0.35, bump: 1.2 });
+M('tile_greige', 'Steinimitasjon 30×60 (dagens bad)', 'fw', { gen: 'tiles', o: { base: '#C3B6A8', grout: '#B2A597', tw: 0.6, th: 0.3, cols: 2, rows: 4, offset: 0.5, vary: 0.05, gw: 0.003, stone: { ang: -0.42 } }, rough: 0.45, bump: 1.5 });
+M('mosaic_greige', 'Steinmosaikk 5×5 (dagens dusj)', 'fw', { gen: 'tiles', o: { base: '#BFB2A4', grout: '#A99B8C', tw: 0.05, th: 0.05, cols: 20, rows: 20, vary: 0.12, gw: 0.004 }, rough: 0.55, bump: 1.5 });
+M('tile_white_15', 'Hvit flis 15×15 (dagens kjøkken)', 'w', { gen: 'tiles', o: { base: '#F2F2EE', grout: '#D8D7D1', tw: 0.15, th: 0.15, cols: 6, rows: 6, vary: 0.015, sheen: 1, gw: 0.003 }, rough: 0.18, bump: 1.2 });
+M('tile_white_sq', 'Hvit flis 20×20', 'fw', { gen: 'tiles', o: { base: '#F0F0EC', grout: '#D5D5CF', tw: 0.2, th: 0.2, cols: 5, rows: 5, vary: 0.02, sheen: 1 }, rough: 0.3, bump: 1.2 });
+M('tile_subway', 'Hvit metroflis', 'w', { gen: 'tiles', o: { base: '#F2F1EC', grout: '#D3D1CA', tw: 0.15, th: 0.075, cols: 6, rows: 12, offset: 0.5, vary: 0.03, sheen: 1 }, rough: 0.2, bump: 1.2 });
+M('tile_green', 'Grønn glasert flis', 'w', { gen: 'tiles', o: { base: '#6C8A73', grout: '#DAD6CC', tw: 0.15, th: 0.075, cols: 6, rows: 12, offset: 0.5, vary: 0.1, sheen: 1 }, rough: 0.2, bump: 1.2 });
+M('tile_dark', 'Mørk steinflis 60×60', 'fw', { gen: 'tiles', o: { base: '#4A4C4E', grout: '#3A3B3C', tw: 0.6, th: 0.6, cols: 2, rows: 2, vary: 0.05, speck: ['rgba(255,255,255,.05)', 'rgba(0,0,0,.08)'] }, rough: 0.5, bump: 1.2 });
+M('tile_terracotta', 'Terrakottaflis', 'f', { gen: 'tiles', o: { base: '#B4684B', grout: '#C9B9A7', tw: 0.2, th: 0.2, cols: 5, rows: 5, vary: 0.14 }, rough: 0.7, bump: 1.2 });
+M('tile_checker', 'Svart og hvitt rutemønster', 'f', { gen: 'tiles', o: { base: '#EFEDE7', alt: '#25272A', grout: '#9C9A94', tw: 0.3, th: 0.3, cols: 4, rows: 4, vary: 0.01 }, rough: 0.35, bump: 1.2 });
 M('terrazzo', 'Terrazzo', 'fk', { gen: 'noise', o: { base: '#E6E1D8', size: 1, chips: ['#B8A898', '#8D99A0', '#D3B69C', '#6E6965', '#F7F5F0'], chipN: 2200 }, rough: 0.4 });
-M('concrete', 'Polished concrete', 'fwk', { gen: 'noise', o: { base: '#A8A6A0', size: 2, blot: 0.14, grain: 10 }, rough: 0.6 });
-M('microcement', 'Light microcement', 'fw', { gen: 'noise', o: { base: '#D2CDC4', size: 2, blot: 0.08, grain: 6 }, rough: 0.7 });
-M('carpet_grey', 'Grey carpet', 'f', { gen: 'noise', o: { base: '#8B8E8C', size: 1, grain: 26 }, rough: 1 });
-M('marble_white', 'Marble-look laminate (current counter)', 'wk', { gen: 'marble', o: { base: '#EBE9E4', vein: '#74777E', size: 1.0, veins: 30 }, rough: 0.3 });
+M('concrete', 'Slipt betong', 'fwk', { gen: 'noise', o: { base: '#A8A6A0', size: 2, blot: 0.14, grain: 10 }, rough: 0.6 });
+M('microcement', 'Lys mikrosement', 'fw', { gen: 'noise', o: { base: '#D2CDC4', size: 2, blot: 0.08, grain: 6 }, rough: 0.7 });
+M('carpet_grey', 'Grått teppe', 'f', { gen: 'noise', o: { base: '#8B8E8C', size: 1, grain: 26 }, rough: 1 });
+M('marble_white', 'Marmorlaminat (dagens benkeplate)', 'wk', { gen: 'marble', o: { base: '#EBE9E4', vein: '#74777E', size: 1.0, veins: 30 }, rough: 0.3 });
 // walls and ceilings
-M('wood_panel', 'Oak panel, vertical', 'wc', wood('#C7A27A', { pw: 0.12, rows: 12, pl: 2.4, vertical: true, fixed: true, seed: 12 }));
-M('slats_dark', 'Dark ribbed slats', 'w', { gen: 'stripes', o: { a: '#5B4332', b: '#4E392B', n: 12, size: 0.6, gap: '#1A1410', gapPx: 22 }, rough: 0.6 });
-M('brick_white', 'White-washed brick', 'w', { gen: 'brick', o: { base: '#E8E3DB', mortar: '#CCC6BC' }, rough: 0.9 });
-M('brick_red', 'Red brick', 'w', { gen: 'brick', o: { base: '#9A4E39', mortar: '#C8BFB2' }, rough: 0.9 });
-M('wallpaper_stripe', 'Striped wallpaper', 'w', { gen: 'stripes', o: { a: '#E7E1D4', b: '#D2C6B0', n: 10, size: 0.8 }, rough: 0.9 });
-M('wallpaper_leaf', 'Leaf wallpaper', 'w', { gen: 'leaf', o: { base: '#DCE3D7', ink: '#8BA389', size: 0.7 }, rough: 0.9 });
-M('ceil_boards', 'White ceiling boards (balcony)', 'c', wood('#E9E7E0', { vary: 0.03, pw: 0.12, rows: 12, pl: 3.6, fixed: true, seed: 13, contrast: 0.05, bevel: 0.003, res: 512 }, 0.8));
+M('wood_panel', 'Stående eikepanel', 'wc', wood('#C7A27A', { pw: 0.12, rows: 12, pl: 2.4, vertical: true, fixed: true, seed: 12 }));
+M('slats_dark', 'Mørke spiler', 'w', { gen: 'stripes', o: { a: '#5B4332', b: '#4E392B', n: 12, size: 0.6, gap: '#1A1410', gapPx: 22 }, rough: 0.6 });
+M('brick_white', 'Hvitkalket tegl', 'w', { gen: 'brick', o: { base: '#E8E3DB', mortar: '#CCC6BC' }, rough: 0.9 });
+M('brick_red', 'Rød tegl', 'w', { gen: 'brick', o: { base: '#9A4E39', mortar: '#C8BFB2' }, rough: 0.9 });
+M('wallpaper_stripe', 'Stripet tapet', 'w', { gen: 'stripes', o: { a: '#E7E1D4', b: '#D2C6B0', n: 10, size: 0.8 }, rough: 0.9 });
+M('wallpaper_leaf', 'Tapet med bladmønster', 'w', { gen: 'leaf', o: { base: '#DCE3D7', ink: '#8BA389', size: 0.7 }, rough: 0.9 });
+M('ceil_boards', 'Hvitt takpanel (balkong)', 'c', wood('#E9E7E0', { vary: 0.03, pw: 0.12, rows: 12, pl: 3.6, fixed: true, seed: 13, contrast: 0.05, bevel: 0.003, res: 512 }, 0.8));
 // outside
-M('clad_cream', 'Light boards (current facade)', 'x', { gen: 'boards', o: { base: '#DAD5C9', size: 1.2 }, rough: 0.85 });
-M('clad_yellow', 'Yellow boards (current balcony)', 'x', { gen: 'boards', o: { base: '#D9A425', size: 1.2 }, rough: 0.8 });
-M('clad_gable', 'Red-brown boards (current gable)', 'x', { gen: 'boards', o: { base: '#A6553F', size: 1.2 }, rough: 0.85 });
-M('clad_grey', 'Grey boards', 'x', { gen: 'boards', o: { base: '#8E9395', size: 1.2 }, rough: 0.85 });
-M('clad_white', 'White boards', 'x', { gen: 'boards', o: { base: '#EEECE6', size: 1.2 }, rough: 0.85 });
-M('clad_black', 'Black boards', 'x', { gen: 'boards', o: { base: '#2C2E30', size: 1.2 }, rough: 0.85 });
-M('clad_red', 'Falu red boards', 'x', { gen: 'boards', o: { base: '#8C3A2D', size: 1.2 }, rough: 0.85 });
-M('ct_white', 'White solid surface', 'k', { color: '#F3F3F1', rough: 0.3 });
-M('ct_black', 'Black stone', 'k', { color: '#232425', rough: 0.3 });
-M('ct_steel', 'Stainless steel', 'k', { color: '#B7BBBE', rough: 0.35, metal: 0.8 });
-M('deck_dark', 'Dark deck tiles (current)', 'd', { gen: 'deck', o: { base: '#5E4334' }, rough: 0.8 });
-M('deck_light', 'Light deck tiles', 'd', { gen: 'deck', o: { base: '#9C7A56' }, rough: 0.8 });
-M('deck_grey', 'Grey composite', 'd', wood('#6E6A66', { pw: 0.14, rows: 10, pl: 2.8, vary: 0.08, gap: '#2a2826', gapW: 0.006 }));
-M('roof_membrane', 'Dark membrane (current)', 'r', { gen: 'seams', o: { base: '#3A3D40', size: 4, n: 4 }, rough: 0.9 });
-M('roof_black', 'Black standing seam', 'r', { gen: 'seams', o: { base: '#232527', size: 2, n: 4 }, rough: 0.5, metal: 0.3 });
-M('roof_red', 'Red standing seam', 'r', { gen: 'seams', o: { base: '#7C2E25', size: 2, n: 4 }, rough: 0.5, metal: 0.2 });
-M('roof_sedum', 'Green sedum roof', 'r', { gen: 'noise', o: { base: '#6C8848', size: 2, blot: 0.3, chips: ['#8DA552', '#556F35', '#A7744A'], chipN: 3000 }, rough: 1 });
+M('clad_cream', 'Lys kledning (dagens fasade)', 'x', { gen: 'boards', o: { base: '#DAD5C9', size: 1.2 }, rough: 0.85 });
+M('clad_yellow', 'Gul kledning (dagens balkong)', 'x', { gen: 'boards', o: { base: '#D9A425', size: 1.2 }, rough: 0.8 });
+M('clad_gable', 'Rødbrun kledning (dagens gavl)', 'x', { gen: 'boards', o: { base: '#A6553F', size: 1.2 }, rough: 0.85 });
+M('clad_grey', 'Grå kledning', 'x', { gen: 'boards', o: { base: '#8E9395', size: 1.2 }, rough: 0.85 });
+M('clad_white', 'Hvit kledning', 'x', { gen: 'boards', o: { base: '#EEECE6', size: 1.2 }, rough: 0.85 });
+M('clad_black', 'Svart kledning', 'x', { gen: 'boards', o: { base: '#2C2E30', size: 1.2 }, rough: 0.85 });
+M('clad_red', 'Falurød kledning', 'x', { gen: 'boards', o: { base: '#8C3A2D', size: 1.2 }, rough: 0.85 });
+M('ct_white', 'Hvit kompositt', 'k', { color: '#F3F3F1', rough: 0.3 });
+M('ct_black', 'Svart stein', 'k', { color: '#232425', rough: 0.3 });
+M('ct_steel', 'Rustfritt stål', 'k', { color: '#B7BBBE', rough: 0.35, metal: 0.8 });
+M('deck_dark', 'Mørke terrassefliser (dagens)', 'd', { gen: 'deck', o: { base: '#5E4334' }, rough: 0.8 });
+M('deck_light', 'Lyse terrassefliser', 'd', { gen: 'deck', o: { base: '#9C7A56' }, rough: 0.8 });
+M('deck_grey', 'Grå kompositt', 'd', wood('#6E6A66', { pw: 0.14, rows: 10, pl: 2.8, vary: 0.08, gap: '#2a2826', gapW: 0.006 }));
+M('roof_membrane', 'Mørk takmembran (dagens)', 'r', { gen: 'seams', o: { base: '#3A3D40', size: 4, n: 4 }, rough: 0.9 });
+M('roof_black', 'Svart båndtekking', 'r', { gen: 'seams', o: { base: '#232527', size: 2, n: 4 }, rough: 0.5, metal: 0.3 });
+M('roof_red', 'Rød båndtekking', 'r', { gen: 'seams', o: { base: '#7C2E25', size: 2, n: 4 }, rough: 0.5, metal: 0.2 });
+M('roof_sedum', 'Grønt sedumtak', 'r', { gen: 'noise', o: { base: '#6C8848', size: 2, blot: 0.3, chips: ['#8DA552', '#556F35', '#A7744A'], chipN: 3000 }, rough: 1 });
 // furniture surfaces (wood veneers)
-M('wood_oak', 'Oak veneer', 'm', veneer('#C29766', { seed: 21 }));
-M('wood_oak_grey', 'Grey-washed oak', 'm', veneer('#BBAA8E', { seed: 22 }));
-M('wood_driftwood', 'Driftwood oak (current vanity)', 'm', veneer('#8D8176', { seed: 23, vary: 0.1 }));
-M('wood_beech', 'Beech', 'm', veneer('#D3AF84', { seed: 24 }));
-M('wood_walnut', 'Walnut veneer', 'm', veneer('#5C4030', { seed: 25 }));
-M('wood_espresso', 'Espresso stained wood', 'm', veneer('#3A2B24', { seed: 26, vary: 0.05 }));
-M('wood_honey', 'Honey oak (current skirting)', 'm', veneer('#B98250', { seed: 27 }));
-M('wood_white', 'White-painted wood', 'm', veneer('#F0EEE9', { seed: 28, contrast: 0.03 }));
+M('wood_oak', 'Eikefinér', 'm', veneer('#C29766', { seed: 21 }));
+M('wood_oak_grey', 'Grålasert eik', 'm', veneer('#BBAA8E', { seed: 22 }));
+M('wood_driftwood', 'Værbitt eik (dagens servantskap)', 'm', veneer('#8D8176', { seed: 23, vary: 0.1 }));
+M('wood_beech', 'Bøk', 'm', veneer('#D3AF84', { seed: 24 }));
+M('wood_walnut', 'Valnøttfinér', 'm', veneer('#5C4030', { seed: 25 }));
+M('wood_espresso', 'Espressobeiset tre', 'm', veneer('#3A2B24', { seed: 26, vary: 0.05 }));
+M('wood_honey', 'Honningeik (dagens lister)', 'm', veneer('#B98250', { seed: 27 }));
+M('wood_white', 'Hvitmalt tre', 'm', veneer('#F0EEE9', { seed: 28, contrast: 0.03 }));
 const matKeys = cat => Object.values(MATS).filter(m => m.cats.includes(cat)).map(m => m.key);
 
 const TEX = new Map(), MATC = new Map(), ENV_I = { v: 0.5 };
@@ -650,7 +759,8 @@ function getMat(key) {
     const T = def.gen ? texFor(def.key) : null;
     if (T) {
       const ns = (def.bump || 1) * 0.42;
-      const opts = { map: T.t, roughness: T.rt ? Math.min(1, (def.rough ?? 0.8) / 0.72) : def.rough ?? 0.8, roughnessMap: T.rt, metalness: def.metal ?? 0, normalMap: T.nt, normalScale: T.nt ? new THREE.Vector2(ns, ns) : undefined };
+      const opts = { map: T.t, roughness: T.rt ? Math.min(1, (def.rough ?? 0.8) / 0.72) : def.rough ?? 0.8, roughnessMap: T.rt, metalness: def.metal ?? 0, normalMap: T.nt };
+      if (T.nt) opts.normalScale = new THREE.Vector2(ns, ns);
       m = def.clearcoat ? new THREE.MeshPhysicalMaterial({ ...opts, clearcoat: def.clearcoat, clearcoatRoughness: def.clearcoatRough ?? 0.35 }) : new THREE.MeshStandardMaterial(opts);
     } else {
       m = new THREE.MeshStandardMaterial({ color: def.color, roughness: def.rough ?? 0.9, metalness: def.metal ?? 0, bumpMap: !def.metal && /[wc]/.test(def.cats) ? paintBump() : null, bumpScale: 0.004 });
@@ -674,13 +784,21 @@ function swatchCss(key) {
   if (!SWATCH.has(key)) {
     const { c, size } = TEX.has(key) ? TEX.get(key) : GEN[def.gen]({ ...def.o, res: 256 }), s = mkCanvas(64, 64), g = s.getContext('2d');
     const cw = c.width * Math.min(1, 0.9 / size[0]), ch = c.height * Math.min(1, 0.9 / size[1]);
-    g.drawImage(c, 0, 0, cw, ch, 0, 0, 64, 64); SWATCH.set(key, s.toDataURL('image/jpeg', 0.8));
+    // Match the direction of the boards on the model. Scale the rotated crop to cover the square.
+    if (def.rot) {
+      g.translate(32, 32);
+      g.rotate(def.rot * DEG);
+      g.scale(Math.SQRT2, Math.SQRT2);
+      g.translate(-32, -32);
+    }
+    g.drawImage(c, 0, 0, cw, ch, 0, 0, 64, 64);
+    SWATCH.set(key, s.toDataURL('image/jpeg', 0.85));
   }
   return `background-image:url(${SWATCH.get(key)})`;
 }
-const matName = k => !k ? 'Room default' : k[0] === '#' ? 'Custom colour ' + k.toUpperCase() : (MATS[k]?.name || k);
+const matName = k => !k ? 'Romstandard' : k[0] === '#' ? 'Egen farge ' + k.toUpperCase() : (MATS[k]?.name || k);
 
-const GLASS = new THREE.MeshPhysicalMaterial({ color: '#e6f0f5', transparent: true, opacity: 0.14, roughness: 0.03, metalness: 0.04, depthWrite: false, side: THREE.DoubleSide, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04, specularIntensity: 0.85, envMapIntensity: 1.35 });
+const GLASS = new THREE.MeshPhysicalMaterial({ color: '#e6f0f5', transparent: true, opacity: .082, roughness: .09, metalness: 0, depthWrite: false, side: THREE.DoubleSide, reflectivity: .48, envMapIntensity: .78, forceSinglePass: true });
 const MIRROR = new THREE.MeshStandardMaterial({ color: '#cfd8dc', roughness: 0.05, metalness: 0.9 });
 const STEEL = mat('#b9bec2', 0.35, 0.8);
 const DARK = mat('#1b1c1e', 0.4);
@@ -718,7 +836,11 @@ function boxUV(geo, w, h, d) {
 }
 function bx(g, w, h, d, x, y, z, m, o = {}) {
   let geo;
-  if (o.r) geo = new RoundedBoxGeometry(w, h, d, o.seg || 3, Math.min(o.r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3));
+  if (o.r) {
+    // Small bevels still catch the light with fewer subdivisions.
+    const segments = o.seg ?? (o.r <= .008 ? 1 : o.r <= .025 ? 2 : 3);
+    geo = new RoundedBoxGeometry(w, h, d, segments, Math.min(o.r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3));
+  }
   else geo = new THREE.BoxGeometry(w, h, d);
   if (!o.nouv && (o.uv || hasTex(m))) worldUV(geo, o.vgrain);
   const me = new THREE.Mesh(geo, m); me.position.set(x, y + h / 2, z); g.add(me); return me;

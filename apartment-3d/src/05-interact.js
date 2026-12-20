@@ -9,7 +9,8 @@ function setNdc(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clien
 function floorHit(e, y = 0) { setNdc(e); FLOOR_PLANE.constant = -y; const v = new THREE.Vector3(); return raycaster.ray.intersectPlane(FLOOR_PLANE, v) ? [v.x, v.z] : null; }
 function pick(e) {
   setNdc(e);
-  const targets = [groups.helpers, groups.items, groups.openings, groups.walls, groups.struct, groups.floors, groups.ceil, groups.roof];
+  const targets = [groups.helpers, groups.openings, groups.walls, groups.struct, groups.floors, groups.ceil, groups.roof];
+  for (const o of groups.items.children) if (o.visible) targets.push(o);
   const hits = raycaster.intersectObjects(targets, true);
   for (const h of hits) {
     let o = h.object; while (o && !o.userData.kind && !o.userData.itemId && !o.userData.handle) o = o.parent;
@@ -58,42 +59,118 @@ function wallSnapItem(it, def, px, pz) {
   return { x: pos[0], z: pos[1], rot: ((Math.atan2(best.n[0], best.n[1]) / DEG) % 360 + 360) % 360 };
 }
 
-canvas.addEventListener('pointerdown', e => {
-  ptr.down = true; ptr.id = e.pointerId; ptr.sx = e.clientX; ptr.sy = e.clientY; ptr.moved = false; ptr.drag = null; ptr.button = e.button;
-  canvas.focus({ preventScroll: true });
-  if (view.mode === 'walk') { ptr.drag = { kind: 'look', yaw: walk.yaw, pitch: walk.pitch }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return; }
-  if (e.button !== 0 || view.tool !== 'select' || placing) return;
-  const h = pick(e);
-  if (h?.kind === 'handle') { startHandleDrag(h, e); e.stopImmediatePropagation(); return; }
-  if (h?.kind === 'item' && view.lock) return; // locked: a click still selects it, a drag turns the view
-  if (h?.kind === 'item') {
-    const it = findItem(h.id); select({ kind: 'item', id: it.id });
-    const f = floorHit(e, 0); if (!f) return;
-    ptr.drag = { kind: 'item', id: it.id, off: [it.x - f[0], it.z - f[1]], start: JSON.stringify(it) };
-    controls.enabled = false; canvas.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); return;
+// A tap selects. A drag navigates unless it starts on the selection.
+// Let the camera see the first touch even over a selected object, so adding
+// a second finger can switch to pinch/pan without committing an edit.
+const contacts = new Set();
+let panMode = false, spacePan = false;
+function isPanning() { return view.mode === '3d' && (panMode || spacePan); }
+function setPanMode(on) {
+  panMode = on;
+  const active = isPanning();
+  if (view.mode === '3d' && controls?.mouseButtons && controls.touches) {
+    controls.mouseButtons.LEFT = active ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.touches.ONE = active ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
   }
-  if (h?.kind === 'opening' && view.sel?.kind === 'opening' && view.sel.opId === h.opId) {
-    ptr.drag = { kind: 'opening', wallId: h.wallId, opId: h.opId }; controls.enabled = false; canvas.setPointerCapture(e.pointerId); e.stopImmediatePropagation();
+  const button = $('#cameraPan');
+  button.setAttribute('aria-pressed', String(active));
+  button.title = active ? 'Avslutt panorering' : 'Panorer (hold mellomrom eller dra med høyre museknapp)';
+  hoverCursor = '';
+  canvas.style.cursor = active || view.mode === 'walk' ? 'grab' : placing || view.tool !== 'select' ? 'crosshair' : '';
+}
+function beginEdit(e, drag) {
+  ptr.drag = drag;
+  canvas.setPointerCapture(e.pointerId);
+  if (e.pointerType !== 'touch') {
+    controls.enabled = false;
+    e.stopImmediatePropagation();
+  }
+}
+function cancelGesture() {
+  const dr = ptr.drag;
+  ptr.down = false; ptr.drag = null;
+  controls.enabled = view.mode !== 'walk' && !FILM.on;
+  if (dr?.kind === 'item') {
+    const it = findItem(dr.id);
+    if (it) { Object.assign(it, dr.start); moveItemObj(it); refreshSelection(); }
+  } else if (dr?.kind === 'opening') {
+    dr.opening.pos = dr.start; buildWalls(); refreshSelection();
+  } else if (dr?.kind === 'handle') {
+    for (const [o, end, point] of dr.shared) o[end] = point;
+    refreshFaces(); buildWalls(); buildFloors(); refreshSelection();
+  } else if (dr?.kind === 'preview' && placing) {
+    Object.assign(placing.item, dr.start);
+    drawGhost();
+  }
+  setPanMode(panMode);
+}
+canvas.addEventListener('pointerdown', e => {
+  contacts.add(e.pointerId);
+  if (contacts.size > 1) {
+    if (ptr.down) cancelGesture();
+    return;
+  }
+  canvas.focus({ preventScroll: true });
+  const navigate = e.button !== 0 || e.ctrlKey || e.metaKey || isPanning() || spacePan || COMPARE.on;
+  Object.assign(ptr, { down: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false,
+    drag: null, button: e.button, navigate });
+  if (view.mode === 'walk') {
+    ptr.drag = { kind: 'look', yaw: walk.yaw, pitch: walk.pitch };
+    canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return;
+  }
+  if (navigate || view.tool !== 'select') return;
+  if (placing) {
+    if (!e.shiftKey || e.pointerType === 'touch') {
+      const start = { ...placing.item };
+      setNdc(e);
+      const hit = raycaster.intersectObject(ghost, true)[0]?.point;
+      // Drag the part under the pointer, even for tall or wall-mounted pieces.
+      const grip = hit && { y: hit.y, x: start.x - hit.x, z: start.z - hit.z };
+      beginEdit(e, { kind: 'preview', start, grip });
+    }
+    return;
+  }
+  if (e.shiftKey || !view.sel) return;
+  const h = pick(e);
+  if (h?.kind === 'handle') { startHandleDrag(h, e); return; }
+  if (h?.kind === 'item' && view.sel.kind === 'item' && view.sel.id === h.id && !view.lock) {
+    const it = findItem(h.id), y = h.point.y, f = floorHit(e, y);
+    if (!it || !f) return;
+    beginEdit(e, { kind: 'item', id: it.id, y, off: [it.x - f[0], it.z - f[1]],
+      start: { x: it.x, z: it.z, rot: it.rot } });
+  }
+  if (h?.kind === 'opening' && view.sel.kind === 'opening' && view.sel.opId === h.opId) {
+    const opening = findWall(h.wallId).openings.find(o => o.id === h.opId);
+    beginEdit(e, { kind: 'opening', wallId: h.wallId, opening, start: opening.pos });
   }
 });
 canvas.addEventListener('pointermove', e => {
+  if (contacts.size > 1 || (contacts.size && (!ptr.down || e.pointerId !== ptr.id))) return;
   ptr.last = e;
-  if (ptr.down && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) > 4) ptr.moved = true;
+  if (ptr.down && Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) > (e.pointerType === 'touch' ? 8 : 4)) ptr.moved = true;
   const dr = ptr.drag;
+  if (dr) {
+    e.stopImmediatePropagation();
+    if (!ptr.moved) return;
+  }
   if (dr?.kind === 'look') { const k = persp.fov * DEG / Math.max(320, canvas.clientHeight) * 1.3; walk.yaw = dr.yaw + (e.clientX - ptr.sx) * k; walk.pitch = clamp(dr.pitch + (e.clientY - ptr.sy) * k, -1.3, 1.3); markDirty(); return; }
-  if (dr?.kind === 'item' && ptr.moved) {
-    const it = findItem(dr.id), def = CAT[it.type], f = floorHit(e, 0); if (!f) return;
-    let x = snapV(f[0] + dr.off[0], e), z = snapV(f[1] + dr.off[1], e);
-    if (def.wallSnap && !e.altKey) { const s = wallSnapItem(it, def, x, z); if (s) { x = s.x; z = s.z; it.rot = Math.round(s.rot); } }
-    it.x = x; it.z = z; moveItemObj(it); refreshSelection(true); return;
+  if (dr?.kind === 'preview') { if (placing) updateGhost(e, dr.grip); return; }
+  if (dr?.kind === 'item') {
+    const it = findItem(dr.id), f = floorHit(e, dr.y);
+    if (!it || !f) return;
+    canvas.style.cursor = 'grabbing';
+    positionItem(it, f[0] + dr.off[0], f[1] + dr.off[1], e);
+    moveItemObj(it); refreshSelection(true); return;
   }
   if (dr?.kind === 'opening') {
-    const w = findWall(dr.wallId), o = w.openings.find(q => q.id === dr.opId), f = floorHit(e, 0); if (!f) return;
+    const w = findWall(dr.wallId), o = dr.opening, f = floorHit(e, 0); if (!f) return;
     const { L } = wallFrame(w); o.pos = clamp(snapV(projT(f, w.a, w.b) * L, e), o.w / 2 + 0.02, L - o.w / 2 - 0.02); buildWalls(); refreshSelection(true); return;
   }
   if (dr?.kind === 'handle') { moveHandle(e); return; }
   if (view.mode === 'walk') return;
-  if (placing) { updateGhost(e); return; }
+  if (ptr.down) { if (ptr.moved) canvas.style.cursor = 'grabbing'; return; }
+  if (isPanning() || spacePan || COMPARE.on) return;
+  if (placing) return;
   if (view.tool === 'wall' || view.tool === 'measure') {
     const f = floorHit(e, 0); if (!f) return;
     let p = snapPoint(f, e, view.tool === 'measure');
@@ -101,25 +178,46 @@ canvas.addEventListener('pointermove', e => {
     if (st && !e.shiftKey && view.tool === 'wall') p = orthoSnap(st, p);
     cursorPt = p; drawToolPreview(); return;
   }
-  if (!ptr.down) { const h = pick(e); const c = (h?.kind === 'item' && !view.lock) || h?.kind === 'handle' ? 'grab' : h ? 'pointer' : ''; if (c !== hoverCursor) { hoverCursor = c; canvas.style.cursor = c; } }
+  hoverPending = true;
 });
 function endPointer(e) {
-  if (!ptr.down) return; ptr.down = false;
-  const dr = ptr.drag; ptr.drag = null; controls.enabled = view.mode !== 'walk'; if (dr?.kind === 'look') canvas.style.cursor = 'grab';
-  try { canvas.releasePointerCapture(e.pointerId); } catch { }
-  if (dr?.kind === 'item') { if (ptr.moved) commit(); return; }
-  if (dr?.kind === 'opening') { if (ptr.moved) commit(); else renderInspector(); return; }
+  contacts.delete(e.pointerId);
+  if (!ptr.down || e.pointerId !== ptr.id) return;
+  if (e.type !== 'pointerup') { cancelGesture(); return; }
+  if (ptr.drag?.kind === 'item' && ptr.moved && !itemOnFloor(findItem(ptr.drag.id))) {
+    cancelGesture();
+    toast('Utenfor boligen. Møbelet er satt tilbake.');
+    return;
+  }
+  ptr.down = false;
+  const dr = ptr.drag; ptr.drag = null;
+  controls.enabled = view.mode !== 'walk' && !FILM.on;
+  setPanMode(panMode);
+  if (dr?.kind === 'item' || dr?.kind === 'opening') {
+    if (ptr.moved) { commit(); renderInspector(); }
+    return;
+  }
   if (dr?.kind === 'handle') { endHandleDrag(); return; }
-  if (ptr.moved || e.type === 'pointercancel') return;
-  onClick(e);
+  if (ptr.navigate || COMPARE.on) return;
+  if (dr?.kind === 'preview' && placing) {
+    if (ptr.moved || !dr.grip) updateGhost(e, dr.grip);
+    return;
+  }
+  if (!ptr.moved) onClick(e);
 }
-canvas.addEventListener('pointerup', endPointer);
-canvas.addEventListener('pointercancel', endPointer);
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, endPointer);
+function positionItem(it, x, z, e) {
+  it.x = snapV(x, e); it.z = snapV(z, e);
+  if (CAT[it.type].wallSnap && !e.altKey) {
+    const hit = wallSnapItem(it, CAT[it.type], it.x, it.z);
+    if (hit) { it.x = hit.x; it.z = hit.z; it.rot = Math.round(hit.rot); }
+  }
+}
 canvas.addEventListener('dblclick', () => { if (view.tool === 'wall') { wallStart = null; drawToolPreview(); } });
 canvas.addEventListener('contextmenu', e => { if (view.tool === 'wall' && wallStart) { e.preventDefault(); wallStart = null; drawToolPreview(); } });
 
 function onClick(e) {
-  if (placing) { placeAt(e); return; }
+  if (placing) { if (updateGhost(e) && e.shiftKey) confirmPlacement(true); return; }
   if (view.mode === 'walk') { // a click on the floor (or a rug) walks there; furniture and walls still select
     const h = pick(e), it = h?.kind === 'item' && findItem(h.id);
     if (h && ((h.kind === 'room' && h.surface === 'floor') || h.kind === 'balcony' || (it && (it.type.startsWith('rug') || it.h < 0.05)))) { select(null); walkTo([h.point.x, h.point.z]); return; }
@@ -147,6 +245,9 @@ function onClick(e) {
     select({ kind: 'wall', id: h.id, side: dot(sub(p, w.a), n) >= 0 ? 'A' : 'B', at: clamp(projT(p, w.a, w.b) * L, 0, L) });
   }
   else if (h.kind === 'opening') select({ kind: 'opening', wallId: h.wallId, opId: h.opId });
+  else if ((h.kind === 'room' && h.id || h.kind === 'balcony') && matchMedia('(max-width:860px)').matches && view.mode !== 'walk') {
+    editorFocusRoom(h.kind === 'balcony' ? 'balcony' : h.id);
+  }
   else if (h.kind === 'room') select(h.id ? { kind: 'room', id: h.id, surface: h.surface } : null);
   else if (h.kind === 'balcony') select({ kind: 'balcony' });
   else if (h.kind === 'roof') select({ kind: 'roof' });
@@ -155,9 +256,8 @@ function onClick(e) {
 // ---------- wall endpoint handles ----------
 function startHandleDrag(h, e) {
   const w = findWall(h.wallId), P = w[h.end], f = floorHit(e, 0);
-  const shared = []; for (const o of state.walls) for (const end of ['a', 'b']) if (dist(o[end], P) < 0.02) shared.push([o, end]);
-  ptr.drag = { kind: 'handle', shared, off: f ? sub(P, f) : [0, 0], orig: [P[0], P[1]], other: w[h.end === 'a' ? 'b' : 'a'] };
-  controls.enabled = false; canvas.setPointerCapture(e.pointerId);
+  const shared = []; for (const o of state.walls) for (const end of ['a', 'b']) if (dist(o[end], P) < 0.02) shared.push([o, end, o[end]]);
+  beginEdit(e, { kind: 'handle', shared, off: f ? sub(P, f) : [0, 0], orig: [P[0], P[1]], other: w[h.end === 'a' ? 'b' : 'a'] });
 }
 function moveHandle(e) {
   const dr = ptr.drag, f = floorHit(e, 0); if (!f) return;
@@ -186,52 +286,131 @@ function ghostFootprint(it, d) {
   }
   return fg;
 }
-function syncGhostLabel() {
+// Preserve millimetre product sizes (e.g. the 1275 mm piano stand) in furniture controls and labels.
+const itemCm = m => Math.round(m * 1000) / 10;
+function itemSizeText(it, { height } = {}) {
+  const fmt = m => String(itemCm(m)).replace('.', ',');
+  const depth = it.cl > it.d ? `${fmt(it.d)}/${fmt(it.cl)}` : fmt(it.d);
+  return `${fmt(it.w)} × ${depth}${height ? ' × ' + fmt(it.h) : ''} cm`;
+}
+function itemOnFloor(it) { return !!it && walkInside([it.x, it.z]); }
+function turnDegrees(angle, delta) { return ((angle + delta) % 360 + 360) % 360; }
+function nudgeVector(key, step, rightX, rightZ) {
+  const length = Math.hypot(rightX, rightZ) || 1;
+  const dx = (key === 'right') - (key === 'left'), dy = (key === 'down') - (key === 'up');
+  return [(dx * rightX - dy * rightZ) * step / length, (dx * rightZ + dy * rightX) * step / length];
+}
+function adjustFurniture(action, large = false) {
+  const it = placing?.item || (view.sel?.kind === 'item' && findItem(view.sel.id));
+  if (!it || (!placing && view.lock) || ptr.down) return;
+  if (typeof action === 'number') it.rot = turnDegrees(it.rot, action);
+  else {
+    const m = camera.matrixWorld.elements;
+    const [x, z] = nudgeVector(action, large ? .1 : .01, m[0], m[2]);
+    if (!placing && !itemOnFloor({ x: it.x + x, z: it.z + z })) return;
+    it.x += x; it.z += z;
+  }
+  if (placing) { drawGhost(); return; }
+  moveItemObj(it); refreshSelection(); commit();
+  if ($('#it-rot')) {
+    $('#it-rot').value = Math.round(it.rot) % 360;
+    $('#it-rotv').textContent = Math.round(it.rot) + '°';
+  }
+  editorSync();
+}
+function drawGhost() {
   if (!placing || !ghost) return;
-  const it = placing.item, d = CAT[it.type];
+  const it = placing.item;
+  ghost.position.set(it.x, itemY(it), it.z); ghost.rotation.y = it.rot * DEG;
+  const room = roomAtPt(it.x, it.z);
+  const location = inBalcony(it.x, it.z) ? 'Balkong' : room?.name;
+  const status = $('#placementStatus');
+  if (status) status.textContent = location || 'Utenfor boligen';
+  if ($('#hintPlace')) $('#hintPlace').disabled = !itemOnFloor(it);
   toolLabels.length = 0;
-  toolLabels.push({ p: new THREE.Vector3(it.x, itemY(it) + it.h + 0.18, it.z), text: `${cm(it.w)} × ${cm(it.d)} cm · click to place`, hot: true });
+  toolLabels.push({ item: it, p: new THREE.Vector3(it.x, itemY(it) + it.h + 0.18, it.z),
+    text: itemSizeText(it) + ' · ' + Math.round(it.rot) + '°', hot: true });
+  markDirty();
 }
-function rotateGhost90() {
-  if (!placing || !ghost) return;
-  placing.item.rot = (placing.item.rot + 90) % 360;
-  ghost.rotation.y = placing.item.rot * DEG;
-  syncGhostLabel(); markDirty();
-}
-function startPlacing(type) {
-  cancelTools(); const d = CAT[type]; placing = { type };
+function startPlacing(type, action = 'add', original = null) {
+  const wasWalking = view.mode === 'walk';
+  const roomId = original ? (inBalcony(original.x, original.z) ? 'balcony' : roomAtPt(original.x, original.z)?.id) : editorCurrentRoomId();
+  const previous = view.sel;
+  if (view.lock && ['move','swap'].includes(action)) return;
+  setFurnWide(false);
+  if (wasWalking) setView('3d');
+  setTool('select');
+  select(null);
+  editorCloseDrawerOnMobile();
+  const d = CAT[type];
   if (!view.furniture && !isFixture({ type })) setFurniture(true);
-  const it = newItem(type, CENTER.x, CENTER.z); placing.item = it;
-  ghost = makeItemObj(it); ghost.traverse(m => { if (m.isMesh) { m.castShadow = false; } });
+  const it = action === 'move' || action === 'copy' ? { ...original } : newItem(type, CENTER.x, CENTER.z);
+  if (action === 'swap') Object.assign(it, { x: original.x, z: original.z, rot: original.rot });
+  placing = { type, item: it, action, previous, original };
+  if (action === 'copy') { it.x += .3; it.z += .3; }
+  if (action === 'move' || action === 'swap') itemObjs.get(original.id).visible = false;
+  ghost = makeItemObj(it);
+  ghost.traverse(m => { if (m.isMesh) m.castShadow = false; });
   ghost.add(ghostFootprint(it, d));
   groups.helpers.add(ghost);
-  const c = floorHit({ clientX: canvas.getBoundingClientRect().left + canvas.clientWidth / 2, clientY: canvas.getBoundingClientRect().top + canvas.clientHeight / 2 }, 0);
-  if (c) { it.x = c[0]; it.z = c[1]; ghost.position.set(it.x, itemY(it), it.z); }
-  syncGhostLabel(); renderHint(); markDirty();
-  if (typeof setFurnWide === 'function') setFurnWide(false);
-  if (matchMedia('(max-width:860px)').matches) $('#left').classList.remove('open');
-  toast(`Click floor to place ${d.name} · R to rotate`);
+  renderHint(); editorSync();
+  if (roomId && (action === 'add' || wasWalking)) frameRoom(roomId);
+  if (action === 'add') {
+    const area = editorCanvasArea();
+    const room = FACES.find(f => f.room.id === roomId);
+    const center = room ? interiorPoint(room.face.inner) : roomId === 'balcony' ?
+      [(BALC.x0 + BALC.x1) / 2, (BALC.z0 + BALC.z1) / 2] :
+      area && floorHit({ clientX: area.cr.left + (area.x0 + area.x1) / 2, clientY: area.cr.top + (area.y0 + area.y1) / 2 });
+    if (center) positionItem(it, ...center, {});
+  }
+  editorRevealItem(it);
+  drawGhost();
+  canvas.focus({ preventScroll:true });
+  canvas.style.cursor = 'crosshair';
 }
 function newItem(type, x, z) {
   const d = CAT[type];
   return { id: uid('i'), type, x, z, rot: 0, w: d.w, d: d.d, h: d.h, y: d.y || 0, ...itemDefaults(d) };
 }
-function updateGhost(e) {
-  const it = placing.item, d = CAT[it.type], f = floorHit(e, 0); if (!f) return;
-  it.x = snapV(f[0], e); it.z = snapV(f[1], e);
-  if (d.wallSnap && !e.altKey) { const s = wallSnapItem(it, d, it.x, it.z); if (s) { it.x = s.x; it.z = s.z; it.rot = Math.round(s.rot); } }
-  ghost.position.set(it.x, itemY(it), it.z); ghost.rotation.y = it.rot * DEG; syncGhostLabel(); markDirty();
+function updateGhost(e, grip) {
+  const f = floorHit(e, grip?.y);
+  if (!f) return false;
+  positionItem(placing.item, f[0] + (grip?.x || 0), f[1] + (grip?.z || 0), e);
+  drawGhost();
+  return true;
 }
-function placeAt(e) {
-  updateGhost(e); const it = { ...placing.item, id: uid('i') };
-  state.items.push(it); rebuildItem(it); commit();
-  if (e.shiftKey) { placing.item = { ...placing.item }; return; }
+function confirmPlacement(repeat = false) {
+  if (!placing || ptr.down) return;
+  const { item, action, original } = placing;
+  if (!itemOnFloor(item)) {
+    toast('Velg en plassering i boligen eller på balkongen.'); return;
+  }
+  const replace = action === 'move' || action === 'swap';
+  if (replace && (view.lock || !state.items.includes(original))) { cancelTools(); return; }
+  const it = { ...item, id: replace ? original.id : uid('i') };
+  if (replace) state.items[state.items.indexOf(original)] = it;
+  else state.items.push(it);
+  rebuildItem(it);
+  if (action === 'swap') buildLamps();
+  commit();
+  if (repeat && action === 'add') { toast('Plassert. Velg neste sted.'); return; }
   cancelTools(); select({ kind: 'item', id: it.id });
-  toast(`Placed ${CAT[it.type].name} · drag to adjust or R to rotate`);
+}
+function cancelPlacement() {
+  const previous = placing?.previous;
+  cancelTools();
+  if (previous) select(previous);
+  canvas.focus({ preventScroll:true });
 }
 function cancelTools() {
   if (ghost) { groups.helpers.remove(ghost); ghost.traverse(m => { if (m.geometry && !m.userData?.sharedGeo) m.geometry.dispose(); }); ghost = null; }
+  const wasPlacing = !!placing;
+  if (placing?.original) {
+    const original = findItem(placing.original.id), obj = itemObjs.get(placing.original.id);
+    if (original && obj) obj.visible = itemShown(original);
+  }
   placing = null; wallStart = null; measureStart = null; cursorPt = null; drawToolPreview(); renderHint();
+  if (wasPlacing) { editorSync(); setPanMode(false); }
 }
 
 // ---------- helper visuals: selection, handles, tool previews ----------
@@ -241,9 +420,9 @@ const selGroup = new THREE.Group(), toolGroup = new THREE.Group(); groups.helper
 function boxLines(w, h, d) { return new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), lineMat()); }
 
 // ---------- room dimensions: one chain per wall face, split at doors, windows and openings ----------
-const OPN = { door: 'door', window: 'window', opening: 'opening', balcony: 'balcony door', front: 'front door' };
+const OPN = { door: 'dør', window: 'vindu', opening: 'åpning', balcony: 'balkongdør', front: 'ytterdør' };
 function compass(out) { // outward direction of a wall face -> which wall it is (top of the plan is east)
-  const a = Math.atan2(out[1], out[0]) / DEG, names = [[0, 'South'], [90, 'West'], [180, 'North'], [-180, 'North'], [-90, 'East'], [45, 'South-west'], [135, 'North-west'], [-45, 'South-east'], [-135, 'North-east']];
+  const a = Math.atan2(out[1], out[0]) / DEG, names = [[0, 'Sør'], [90, 'Vest'], [180, 'Nord'], [-180, 'Nord'], [-90, 'Øst'], [45, 'Sørvest'], [135, 'Nordvest'], [-45, 'Sørøst'], [-135, 'Nordøst']];
   return names.reduce((b, n) => Math.abs(n[0] - a) < Math.abs(b[0] - a) ? n : b)[1];
 }
 // how far the neighbouring walls reach into an open passage at each end (its clear width is the length minus both)
@@ -304,14 +483,46 @@ function drawEdgeDims(edges) {
   const acc = ACCENT();
   fatLines(wallP, fatMat(acc, 2.5)); fatLines(openP, fatMat(cssVar('--blue'), 3.5)); fatLines(totP, fatMat(cssVar('--ink'), 2.5)); fatLines(tickP, fatMat(acc, 1.5));
 }
+// Illuminate only solid wall runs, leaving doorways, windows and open passages clear.
+function drawRoomRim(edges) {
+  const pairs = [];
+  for (const edge of edges) {
+    const at = t => {
+      const [x, z] = add(edge.a, mul(edge.d, t));
+      return new THREE.Vector3(x, (view.low ? 1.05 : ceilAt(x, z)) + .012, z);
+    };
+    for (const seg of edge.segs) {
+      if (seg.type === 'wall') pairs.push(at(seg.t0), at(seg.t1));
+    }
+  }
+  if (!pairs.length) return false;
+  for (const [width, opacity] of [[10, .06], [4, .34], [1.6, 1]]) {
+    const mat = fatMat(opacity === 1 ? (QUALITY.high ? '#ff680f' : '#ffce78') : '#ff540c', width);
+    mat.depthTest = true;
+    mat.depthWrite = false;
+    mat.opacity = opacity;
+    mat.toneMapped = false;
+    if (opacity < 1) mat.blending = THREE.AdditiveBlending;
+    // The composer works in linear HDR, while the direct path writes to sRGB.
+    if (QUALITY.high) mat.color.multiplyScalar(opacity === 1 ? 17 : 5);
+    fatLines(pairs, mat);
+  }
+  return true;
+}
 function refreshSelection(light) {
   clear(selGroup); FAT.forEach(m => m.dispose()); FAT.clear(); const s = view.sel; dimLabels.length = 0;
   if (!s) { markDirty(); return; }
   if (s.kind === 'item') {
     const o = itemObjs.get(s.id); if (!o) { view.sel = null; return; }
-    const it = findItem(s.id), b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
-    const l = boxLines(sz.x + 0.02, sz.y + 0.02, sz.z + 0.02); l.position.copy(c); l.renderOrder = 999; selGroup.add(l);
-    dimLabels.push({ p: new THREE.Vector3(c.x, b.max.y + 0.15, c.z), text: `${cm(it.w)} × ${cm(it.d)} × ${cm(it.h)} cm`, hot: true });
+    const it = findItem(s.id), base = itemY(it);
+    const depth = Math.max(it.d, it.cl || 0);
+    const offset = (depth - it.d) / 2, angle = it.rot * DEG;
+    const l = boxLines(it.w + .025, it.h + .025, depth + .025);
+    l.rotation.y = angle;
+    l.position.set(it.x + offset * Math.sin(angle), base + it.h / 2, it.z + offset * Math.cos(angle));
+    l.renderOrder = 999; selGroup.add(l);
+    dimLabels.push({ item: it, p: new THREE.Vector3(it.x, base + it.h + .18, it.z),
+      text: itemSizeText(it, { height: true }) + ' · ' + Math.round(it.rot) + '°', hot: true });
   } else if (s.kind === 'wall' || s.kind === 'opening') {
     const w = findWall(s.kind === 'wall' ? s.id : s.wallId); if (!w) { view.sel = null; return; }
     const { L, d, n } = wallFrame(w), mid = lerp2(w.a, w.b, 0.5), top = ceilAt(mid[0], mid[1]);
@@ -330,9 +541,16 @@ function refreshSelection(light) {
     }
   } else if (s.kind === 'room') {
     const f = FACES.find(x => x.room.id === s.id); if (!f) { view.sel = null; return; }
-    const pts = f.face.inner.map(p => new THREE.Vector3(p[0], 0.03, p[1])); pts.push(pts[0].clone());
-    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat()); l.renderOrder = 999; selGroup.add(l);
-    drawEdgeDims(polyEdges(f.face.inner));
+    const rim = EDITOR_UI?.evening && view.mode === '3d' && !state.settings.showRoof;
+    const dimensions = view.mode === 'plan' || $('#insp #rm-details:not([hidden]) [data-room-dimensions]')?.open;
+    const edges = (rim || dimensions) && polyEdges(f.face.inner);
+    if (!rim || !drawRoomRim(edges)) {
+      const pts = f.face.inner.map(p => new THREE.Vector3(p[0], 0.03, p[1])); pts.push(pts[0].clone());
+      const outline = fatMat(ACCENT(), 2);
+      outline.depthTest = view.mode === '3d';
+      fatLines(pts.slice(1).flatMap((p, i) => [pts[i], p]), outline);
+    }
+    if (dimensions) drawEdgeDims(edges);
   } else if (s.kind === 'balcony') {
     const B = BALC, poly = [[B.x0, B.z0], [B.x1, B.z0], [B.x1, B.z1], [B.x0, B.z1]], pts = [...poly, poly[0]].map(p => new THREE.Vector3(p[0], 0, p[1]));
     const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat()); l.renderOrder = 999; selGroup.add(l);
@@ -372,9 +590,9 @@ function addMeasure(a, b, live) {
 let controls;
 function makeControls() {
   controls = new OrbitControls(persp, canvas);
+  controls.zoomToCursor = true; controls.rotateSpeed = .72;
   controls.target.copy(CENTER); controls.enableDamping = true; controls.dampingFactor = 0.12;
   controls.maxPolarAngle = 88 * DEG; controls.minDistance = 1.5; controls.maxDistance = 70; controls.screenSpacePanning = true;
-  controls.addEventListener('change', markDirty);
 }
 function fitOrtho() {
   const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, a = w / h, bw = 11.5, bh = 12.2;
@@ -385,10 +603,11 @@ const saved3d = { pos: persp.position.clone(), target: CENTER.clone() };
 // top-down pan/zoom for the plan view (screen up = east, like the floor-plan sketch)
 class PlanControls {
   constructor(cam, el) {
+    el.style.touchAction = 'none';
     this.cam = cam; this.el = el; this.enabled = true; this.target = new THREE.Vector3(4.4, 0, 3.0); this.ptrs = new Map(); this.changed = true; this.pinch = null;
     this.h = { down: e => this.down(e), move: e => this.move(e), up: e => this.up(e), wheel: e => this.wheel(e) };
     el.addEventListener('pointerdown', this.h.down); el.addEventListener('pointermove', this.h.move);
-    el.addEventListener('pointerup', this.h.up); el.addEventListener('pointercancel', this.h.up); el.addEventListener('wheel', this.h.wheel, { passive: false });
+    el.addEventListener('pointerup', this.h.up); el.addEventListener('pointercancel', this.h.up); el.addEventListener('lostpointercapture', this.h.up); el.addEventListener('wheel', this.h.wheel, { passive: false });
     this.apply();
   }
   apply() { const c = this.cam; c.position.set(this.target.x, 60, this.target.z); c.rotation.set(-Math.PI / 2, 0, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.changed = true; }
@@ -398,7 +617,13 @@ class PlanControls {
     if (!this.enabled || !this.ptrs.has(e.pointerId)) return;
     const prev = this.ptrs.get(e.pointerId), cur = [e.clientX, e.clientY]; this.ptrs.set(e.pointerId, cur);
     if (this.ptrs.size === 1) { const k = this.perPx(); this.target.x -= (cur[0] - prev[0]) * k; this.target.z -= (cur[1] - prev[1]) * k; this.apply(); }
-    else if (this.ptrs.size === 2) { const d = this.dist2(); if (this.pinch) this.zoomBy(d / this.pinch); this.pinch = d; }
+    else if (this.ptrs.size === 2) {
+      const [a, b] = this.ptrs.values(), d = this.dist2();
+      const dx = (cur[0] - prev[0]) / 2, dy = (cur[1] - prev[1]) / 2;
+      if (this.pinch && d) this.zoomBy(d / this.pinch, (a[0] + b[0]) / 2 - dx, (a[1] + b[1]) / 2 - dy);
+      this.target.x -= dx * this.perPx(); this.target.z -= dy * this.perPx();
+      this.pinch = d; this.apply();
+    }
   }
   up(e) { this.ptrs.delete(e.pointerId); if (this.ptrs.size < 2) this.pinch = null; }
   dist2() { const [a, b] = [...this.ptrs.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
@@ -409,10 +634,12 @@ class PlanControls {
   }
   wheel(e) { if (!this.enabled) return; e.preventDefault(); this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }
   update() { const ch = this.changed; this.changed = false; return ch; }
-  dispose() { const el = this.el, h = this.h; el.removeEventListener('pointerdown', h.down); el.removeEventListener('pointermove', h.move); el.removeEventListener('pointerup', h.up); el.removeEventListener('pointercancel', h.up); el.removeEventListener('wheel', h.wheel); }
+  dispose() { const el = this.el, h = this.h; el.removeEventListener('pointerdown', h.down); el.removeEventListener('pointermove', h.move); el.removeEventListener('pointerup', h.up); el.removeEventListener('pointercancel', h.up); el.removeEventListener('lostpointercapture', h.up); el.removeEventListener('wheel', h.wheel); }
 }
 function setView(mode) {
   if (mode === view.mode) return;
+  if (ptr.down) cancelGesture();
+  spacePan = false; setPanMode(false);
   const prev = view.mode;
   if (prev === '3d') { saved3d.pos.copy(persp.position); saved3d.target.copy(controls.target); }
   if (mode === 'walk' && prev !== 'walk') {
@@ -421,7 +648,7 @@ function setView(mode) {
     if (prev === '3d') { const dx = controls.target.x - persp.position.x, dz = controls.target.z - persp.position.z; walk.yaw = Math.atan2(-dx, -dz); }
     walk.pitch = -0.05; walkStop();
   }
-  view.mode = mode; cancelTools();
+  cancelTools(); view.mode = mode;
   if (mode === 'walk' && view.tool !== 'select') setTool('select');
   view.underlay = mode === 'plan' && view.underlay;
   controls.dispose();
@@ -429,7 +656,7 @@ function setView(mode) {
     camera = ortho; fitOrtho(); ortho.position.set(4.4, 60, 3.0); ortho.zoom = 1; ortho.updateProjectionMatrix();
     controls = new PlanControls(ortho, canvas);
   } else {
-    camera = persp; makeControls(); persp.fov = mode === 'walk' ? 68 : 50; persp.updateProjectionMatrix();
+    camera = persp; makeControls(); persp.fov = mode === 'walk' ? 62 : ORBIT_FOV; persp.updateProjectionMatrix();
     if (mode === 'walk') walkSettle();
     if (mode === '3d') { persp.position.copy(saved3d.pos); controls.target.copy(saved3d.target); }
     controls.enabled = mode === '3d';
@@ -438,14 +665,19 @@ function setView(mode) {
   $$('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === mode));
   $('#walkpad').hidden = mode !== 'walk'; canvas.style.cursor = mode === 'walk' ? 'grab' : ''; if (mode !== 'walk') walkStop();
   updateSun(); rebuild({ all: true }); updateUnderlay(); renderHint(); onResize();
+  if (typeof editorSync === 'function') editorSync();
 }
 function setTool(t) {
+  if (t !== 'select' && typeof EDITOR_UI !== 'undefined' && EDITOR_UI?.mode === 'experience') editorSetMode('edit', { restore: false });
   if (view.mode === 'walk' && t !== 'select') setView('3d');
+  if (ptr.down) cancelGesture();
+  setPanMode(false);
   view.tool = t; cancelTools();
   $$('#toolSeg button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-  if (t !== 'select') select(null);
+  if (t !== 'select') { select(null); editorCloseDrawerOnMobile(); }
   canvas.style.cursor = t === 'select' ? '' : 'crosshair'; renderHint();
   if (typeof syncToolsDot === 'function') syncToolsDot();
+  if (typeof editorSync === 'function') editorSync();
 }
 
 // ---------- walk mode ----------
@@ -504,15 +736,16 @@ function walkSettle() { // step out of a wall or a sofa to the nearest free spot
   for (let r = 0.1; r < 3; r += 0.1) for (let i = 0; i < 24; i++) { const p = [x0 + Math.cos(i * Math.PI / 12) * r, z0 + Math.sin(i * Math.PI / 12) * r]; if (walkFree(p)) { walk.pos = p; return; } }
   goToRoom('r_living');
 }
-function walkStop() { walk.vel = [0, 0]; walk.turnV = 0; walk.glide = 0; walk.goal = null; GOAL_MARK.visible = false; }
+function walkStop() { resetWalkPad(); walk.vel = [0, 0]; walk.turnV = 0; walk.glide = 0; walk.goal = null; GOAL_MARK.visible = false; }
 function walkTo(p) { if (!walkInside(p)) return; walk.goal = p; walk.goalT = 0; walk.stuck = 0; walk.glide = 0; GOAL_MARK.position.set(p[0], 0.012, p[1]); GOAL_MARK.visible = true; markDirty(); }
 const GOAL_MARK = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.15, 40), new THREE.MeshBasicMaterial({ color: '#E3B13A', transparent: true, opacity: 0.9, depthWrite: false }));
 GOAL_MARK.rotation.x = -Math.PI / 2; GOAL_MARK.visible = false; GOAL_MARK.userData.noAO = true; scene.add(GOAL_MARK);
 function walkInput() {
+  const stick = readWalkPad();
   const k = walk.keys, pd = walk.pad, on = (...c) => c.some(x => k.has(x));
   return {
-    f: (on('KeyW', 'ArrowUp') || pd.has('fwd') ? 1 : 0) - (on('KeyS', 'ArrowDown') || pd.has('back') ? 1 : 0),
-    s: (on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0),
+    f: stick.forward + (on('KeyW', 'ArrowUp') || pd.has('fwd') ? 1 : 0) - (on('KeyS', 'ArrowDown') || pd.has('back') ? 1 : 0),
+    s: stick.right + (on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0),
     turn: (on('ArrowLeft', 'KeyQ') || pd.has('left') ? 1 : 0) - (on('ArrowRight', 'KeyE') || pd.has('right') ? 1 : 0),
     run: on('ShiftLeft', 'ShiftRight'),
   };
@@ -520,7 +753,7 @@ function walkInput() {
 function stepWalk(dt) {
   const { f, s, turn, run } = walkInput(), fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = -fz, rz = fx;
   let tx = 0, tz = 0;
-  if (f || s) { const sp = (run ? 2.8 : 1.4) / Math.hypot(f, s); tx = (fx * f + rx * s) * sp; tz = (fz * f + rz * s) * sp; if (walk.goal) { walk.goal = null; GOAL_MARK.visible = false; } walk.glide = 0; }
+  if (f || s) { const sp = (run ? 2.8 : 1.4) / Math.max(1, Math.hypot(f, s)); tx = (fx * f + rx * s) * sp; tz = (fz * f + rz * s) * sp; if (walk.goal) { walk.goal = null; GOAL_MARK.visible = false; } walk.glide = 0; }
   else if (walk.goal) {
     const dx = walk.goal[0] - walk.pos[0], dz = walk.goal[1] - walk.pos[1], d = Math.hypot(dx, dz); walk.goalT += dt;
     if (d < 0.05 || walk.goalT > 10 || walk.stuck > 0.35) { walk.goal = null; GOAL_MARK.visible = false; } else { const v = Math.min(1.5, d * 2.2 + 0.12); tx = dx / d * v; tz = dz / d * v; }
@@ -532,7 +765,15 @@ function stepWalk(dt) {
   walk.yaw += walk.turnV * dt;
   let mx = walk.vel[0] * dt, mz = walk.vel[1] * dt;
   if (walk.glide) { const g = Math.abs(walk.glide) < 0.004 ? walk.glide : walk.glide * (1 - Math.exp(-dt * 7)); walk.glide -= g; mx += fx * g; mz += fz * g; }
-  if (mx || mz) { const want = Math.hypot(mx, mz), got = walkMove(mx, mz); walk.stuck = got < want * 0.25 ? walk.stuck + dt : 0; if (walk.stuck > 0.35) { walk.vel = [0, 0]; walk.glide = 0; } }
+  if (mx || mz) {
+    const want = Math.hypot(mx, mz), got = walkMove(mx, mz);
+    walk.stuck = got < want * 0.25 ? walk.stuck + dt : 0;
+    if (walk.stuck > 0.35) { walk.vel = [0, 0]; walk.glide = 0; }
+    if (got && (!view.sel || EDITOR_UI.mode === 'experience')) {
+      const room = inBalcony(...walk.pos) ? 'balcony' : roomAtPt(...walk.pos)?.id;
+      if (room && room !== editorCurrentRoomId()) editorNavigatedRoom(room);
+    }
+  }
   return !!(mx || mz || walk.turnV || GOAL_MARK.visible);
 }
 function itemBlocked(p, pad = 0.12) {
@@ -561,21 +802,26 @@ function goToRoom(id) {
   }
   if (!best) best = { p: interiorPoint(inner), y: walk.yaw };
   walkStop(); walk.pos = best.p; walk.yaw = best.y; walk.pitch = -0.08; markDirty();
+  if (typeof editorNavigatedRoom === 'function') editorNavigatedRoom(id);
 }
 
 // fit the view to a room (or the balcony) so its measurements are readable, leaving room for the side panels
 function frameRoom(id) {
   const f = id === 'balcony' ? { face: { inner: [[BALC.x0, BALC.z0], [BALC.x1, BALC.z0], [BALC.x1, BALC.z1], [BALC.x0, BALC.z1]] } } : FACES.find(x => x.room.id === id);
   if (!f) return;
+  if (view.mode === '3d' && typeof editorFrameRoom === 'function' && editorFrameRoom(f.face.inner, id === 'balcony' ? 2.55 : undefined)) return;
   const xs = f.face.inner.map(p => p[0]), zs = f.face.inner.map(p => p[1]);
   const w = Math.max(...xs) - Math.min(...xs), l = Math.max(...zs) - Math.min(...zs), cx = (Math.max(...xs) + Math.min(...xs)) / 2, cz = (Math.max(...zs) + Math.min(...zs)) / 2;
-  const cr = canvas.getBoundingClientRect(), lr = $('#left').getBoundingClientRect(), ir = $('#insp').getBoundingClientRect();
-  const wide = cr.width > 860, x0 = wide && lr.width ? lr.right - cr.left : 0, x1 = wide && ir.width ? ir.left - cr.left : cr.width;
   if (view.mode === 'plan') {
-    const c = controls, fw = Math.max(120, x1 - x0), zx = (ortho.right - ortho.left) * fw / cr.width / (w + 1.4), zy = (ortho.top - ortho.bottom) / (l + 1.4);
-    c.cam.zoom = clamp(Math.min(zx, zy), 0.4, 10);
-    const perPx = (ortho.right - ortho.left) / c.cam.zoom / cr.width;
-    c.target.set(cx - ((x0 + x1) / 2 - cr.width / 2) * perPx, 0, cz); c.apply();
+    const area = editorCanvasArea();
+    if (!area) return;
+    const { cr, x0, x1, y0, y1 } = area;
+    const zx = (ortho.right - ortho.left) * (x1 - x0) / cr.width / (w + 1.0);
+    const zy = (ortho.top - ortho.bottom) * (y1 - y0) / cr.height / (l + .8);
+    ortho.zoom = clamp(Math.min(zx, zy), 0.4, 10);
+    const perPx = controls.perPx();
+    controls.target.set(cx - (x0 + x1 - cr.width) / 2 * perPx, 0, cz - (y0 + y1 - cr.height) / 2 * perPx);
+    controls.apply();
   } else if (view.mode === '3d') {
     const dir = persp.position.clone().sub(controls.target).normalize();
     if (dir.y < 0.55) { dir.y = 0.55; dir.normalize(); }
@@ -588,14 +834,18 @@ function frameRoom(id) {
 const labelsEl = $('#labels'), labelPool = [], dimLabels = [], toolLabels = [];
 function drawLabels() {
   const W = canvas.clientWidth, H = canvas.clientHeight, list = [], sk = view.sel?.kind, focus = sk === 'room' ? view.sel.id : sk === 'balcony' ? '-' : null;
-  if (state.settings.labels && view.mode !== 'walk') for (const f of FACES) {
-    const r = f.room; if (!r.id || (focus && r.id !== focus)) continue;
+  if (state.settings.labels && sk !== 'item' && view.mode !== 'walk' && !placing && view.tool === 'select') for (const f of FACES) {
+    const r = f.room; if (!r.id || (focus && (r.id !== focus || EDITOR_UI?.eveningActive))) continue;
     const ip = r.anchor && pip(r.anchor, f.face.inner) ? r.anchor : interiorPoint(f.face.inner);
     const xs = f.face.inner.map(p => p[0]), zs = f.face.inner.map(p => p[1]);
-    const dims = view.mode === 'plan' ? ` · ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)} × ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}` : '';
-    list.push({ cls: 'room', p: new THREE.Vector3(ip[0], 0.1, ip[1]), html: `<b>${esc(r.name)}</b><i>${fmtA(f.face.innerArea)}${dims}</i>` });
+    const dims = view.mode === 'plan' ? ` · ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)} × ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}`.replaceAll('.', ',') : '';
+    list.push({ cls: focus && view.mode === '3d' ? 'room selected' : 'room', room: r.id, p: new THREE.Vector3(ip[0], 0.1, ip[1]), html: `<b>${esc(r.name)}</b><i>${fmtA(f.face.innerArea)}${dims}</i>` });
   }
-  for (const l of [...dimLabels, ...toolLabels, ...(view.mode === 'plan' ? planLabels : [])]) list.push({ cls: 'dim' + (l.hot ? ' hot' : '') + (l.cls ? ' ' + l.cls : ''), p: l.p, html: esc(l.text) });
+  if (state.settings.labels && view.mode !== 'walk' && !focus && !sk && view.tool === 'select' && !placing) {
+    list.push({ cls: 'room', room: 'balcony', p: new THREE.Vector3((BALC.x0 + BALC.x1) / 2, 0, (BALC.z0 + BALC.z1) / 2),
+      html: `<b>Balkong</b><i>${fmtA((BALC.x1 - BALC.x0) * (BALC.z1 - BALC.z0))}</i>` });
+  }
+  for (const l of [...dimLabels, ...toolLabels, ...(view.mode === 'plan' ? planLabels : [])]) list.push({ cls: 'dim' + (l.hot ? ' hot' : '') + (l.cls ? ' ' + l.cls : ''), item: l.item, p: l.p, html: esc(l.text).replace(/(\d)\.(\d)/g, '$1,$2') });
   while (labelPool.length < list.length) { const el = document.createElement('div'); labelsEl.appendChild(el); labelPool.push(el); }
   const v = new THREE.Vector3(), placed = [];
   labelPool.forEach((el, i) => {
@@ -603,13 +853,30 @@ function drawLabels() {
     v.copy(l.p).project(camera);
     if (v.z > 1 || v.z < -1) { el.hidden = true; return; }
     el.hidden = false;
-    const cls = 'lbl ' + l.cls; if (el.className !== cls) { el.className = cls; el._w = 0; }
+    const clickable = !!l.room && !focus && !sk && view.tool === 'select' && !placing && !COMPARE.on && !FILM.on;
+    if (clickable && el.dataset.roomLabel !== l.room) {
+      el.dataset.roomLabel = l.room; el.setAttribute('role', 'button'); el.tabIndex = 0;
+    } else if (!clickable && el.dataset.roomLabel) {
+      delete el.dataset.roomLabel; el.removeAttribute('role'); el.removeAttribute('tabindex');
+    }
+    const cls = 'lbl ' + l.cls + (clickable && view.mode === '3d' ? ' overview' : ''); if (el.className !== cls) { el.className = cls; el._w = 0; }
     if (el._h !== l.html) { el.innerHTML = l.html; el._h = l.html; el._w = 0; }
     if (!el._w) { el._w = el.offsetWidth; el._ht = el.offsetHeight; }
-    const x = (v.x + 1) / 2 * W; let y = (1 - v.y) / 2 * H;
-    if (l.cls.startsWith('dim')) for (let k = 0; k < 10; k++) { // nudge labels that would cover one already placed
+    let x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
+    if (l.item) {
+      // Keep the size tag clear of the piece, including in top-down Plan view.
+      const it = l.item, c = Math.cos(it.rot * DEG), s = Math.sin(it.rot * DEG);
+      const top = itemY(it) + it.h;
+      for (const u of [-it.w / 2, it.w / 2]) for (const z of [-it.d / 2, Math.max(it.d, it.cl || 0) - it.d / 2]) {
+        v.set(it.x + u*c + z*s, top, it.z - u*s + z*c).project(camera);
+        y = Math.min(y, (1 - v.y) * H / 2);
+      }
+      x = clamp(x, el._w / 2 + 8, W - el._w / 2 - 8);
+      y = Math.max(el._ht / 2 + 8, y - el._ht / 2 - 8);
+    }
+    if (l.cls.startsWith('dim') || clickable) for (let k = 0; k < 10; k++) { // nudge labels that would cover one already placed
       const hit = placed.find(p => Math.abs(p.x - x) < (p.w + el._w) / 2 + 3 && Math.abs(p.y - y) < (p.h + el._ht) / 2 + 2);
-      if (!hit) break; y = hit.y + (y >= hit.y ? 1 : -1) * ((hit.h + el._ht) / 2 + 3);
+      if (!hit) break; y = hit.y + (clickable || y >= hit.y ? 1 : -1) * ((hit.h + el._ht) / 2 + 3);
     }
     placed.push({ x, y, w: el._w, h: el._ht });
     el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
@@ -630,7 +897,22 @@ function updateUnderlay() {
 }
 
 // ---------- render loop ----------
-let lastT = performance.now(), walkFt = 1 / 60, walkFast = false, wasActive = false;
+let lastT = performance.now(), hoverPending = false;
+const orbitPosition = new THREE.Vector3(), orbitRotation = new THREE.Quaternion();
+function orbitMoved() {
+  controls.update();
+  // OrbitControls can report changes even when the pose has settled.
+  // Ignore subpixel jitter so we return to the detailed still and stop drawing.
+  if (orbitPosition.distanceToSquared(persp.position) < 1e-9 &&
+      1 - Math.abs(orbitRotation.dot(persp.quaternion)) < 1e-10) return false;
+  orbitPosition.copy(persp.position);
+  orbitRotation.copy(persp.quaternion);
+  return true;
+}
+canvas.addEventListener('wheel', () => {
+  if (!FILM.on && view.mode === '3d') motion.until = performance.now() + 130;
+}, { passive: true });
+canvas.addEventListener('pointerleave', () => { hoverPending = false; });
 function frame(t) {
   if (FILM.rec) { requestAnimationFrame(frame); return; } // the recorder renders frames itself
   const raw = (t - lastT) / 1000, dt = Math.min(0.05, raw); lastT = t;
@@ -638,20 +920,30 @@ function frame(t) {
   if (FILM.on) filmTick();
   else if (view.mode === 'walk') {
     moving = stepWalk(dt);
-    persp.position.set(walk.pos[0], 1.62, walk.pos[1]); persp.rotation.order = 'YXZ'; persp.rotation.set(walk.pitch, walk.yaw, 0);
-  } else if (controls.update()) moving = true;
-  // while walking, if full-quality frames come slower than about 40 a second, draw plain frames in motion and the full one when you stop
-  const active = view.mode === 'walk' && !FILM.on && (moving || ptr.drag?.kind === 'look');
-  if (active) { walkFt += (raw - walkFt) * 0.08; if (walkFt > 0.026) walkFast = true; }
-  if (wasActive && !active) dirty = true; wasActive = active;
+    persp.position.set(walk.pos[0], 1.49, walk.pos[1]); persp.rotation.order = 'YXZ'; persp.rotation.set(walk.pitch, walk.yaw, 0);
+  } else if (view.mode === '3d') moving = orbitMoved();
+  else moving = controls.update();
+  const fast = motionQuality(t, moving, raw);
+  if (hoverPending && !spacePan && !panMode && !COMPARE.on && !ptr.down && !moving && ptr.last && !placing && view.tool === 'select' && view.mode !== 'walk') {
+    hoverPending = false;
+    const h = pick(ptr.last);
+    const c = (h?.kind === 'item' && view.sel?.kind === 'item' && h.id === view.sel.id && !view.lock) || h?.kind === 'handle' ? 'grab' : h ? 'pointer' : '';
+    if (c !== hoverCursor) { hoverCursor = c; canvas.style.cursor = c; }
+  }
   if (moving || dirty || window.__live) {
-    const tf = performance.now(); renderFrame(active && walkFast); if (PERF.length < 60) PERF.push(["frame", Math.round(performance.now() - tf)]); if (!frame.shown) { frame.shown = true; $("#loading").hidden = true; } drawLabels(); if (view.mode === 'plan') updateUnderlay(); dirty = false;
+    const tf = performance.now(); renderFrame(fast); if (PERF.length < 60) PERF.push(["frame", Math.round(performance.now() - tf)]); if (!frame.shown) { frame.shown = true; $("#loading").hidden = true; } drawLabels(); if (view.mode === 'plan') updateUnderlay(); dirty = false;
   }
   requestAnimationFrame(frame);
 }
 function onResize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || FILM.rec) return;
-  renderer.setSize(w, h, false); persp.aspect = w / h; persp.updateProjectionMatrix(); FAT.forEach(m => m.resolution.set(w, h)); if (composer) composer.setSize(w, h);
+  const dpr = pixelRatioFor(w, h);
+  if (renderer.getPixelRatio() !== dpr || canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+    renderer.setDrawingBufferSize(w, h, dpr);
+    if (composer) composer.setSize(canvas.width, canvas.height);
+  }
+  persp.aspect = w / h; persp.updateProjectionMatrix();
+  FAT.forEach(m => m.resolution.set(w, h));
   if (view.mode === 'plan') { const z = ortho.zoom; fitOrtho(); ortho.zoom = z; ortho.updateProjectionMatrix(); }
   markDirty();
 }
@@ -666,48 +958,76 @@ addEventListener('keydown', e => {
   if (view.mode === 'walk' && WALK_CODES.has(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey && !textEntry()) {
     walk.keys.add(e.code); e.preventDefault(); if (/^(SELECT|BUTTON)$/.test(document.activeElement?.tagName) || document.activeElement?.type === 'range') document.activeElement.blur(); markDirty(); return;
   }
-  if (typing()) return;
+  if (typing() || !$('#welcomeCard').hidden || !$('#lightbox').hidden) return;
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (ptr.down) {
+    if (k === 'escape') { cancelGesture(); e.preventDefault(); }
+    return;
+  }
+  if (COMPARE.on && k !== 'escape' && k !== 'b') return;
+  if (e.code === 'Space' && !mod && view.mode !== 'walk' && !e.target.closest('button,a,summary')) {
+    e.preventDefault(); spacePan = true; setPanMode(panMode); return;
+  }
+  if (k === 'escape' && panMode) { setPanMode(false); return; }
+  if (placing && k === 'escape') { cancelPlacement(); return; }
+  if (placing && k === 'enter' && !e.target.closest('button,a,summary')) {
+    e.preventDefault(); confirmPlacement(e.shiftKey); return;
+  }
   if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === 'y') { e.preventDefault(); redo(); return; }
   if (k === 'escape') { if (typeof compareClose === 'function' && COMPARE?.on) { compareClose(); return; } if (placing || wallStart || measureStart) cancelTools(); else if (view.tool !== 'select') setTool('select'); else select(null); return; }
   const s = view.sel;
-  if (s?.kind === 'item') {
-    const it = findItem(s.id);
-    if (mod && k === 'd') { e.preventDefault(); duplicateItem(it); return; }
-    if (view.lock && (['r', 'q', 'e', 'delete', 'backspace'].includes(k) || k.startsWith('arrow'))) { e.preventDefault(); return; }
-    if (k === 'r') { it.rot = ((it.rot + (e.shiftKey ? -90 : 90)) % 360 + 360) % 360; moveItemObj(it); refreshSelection(); commit(); renderInspector(); return; }
-    if (k === 'q' || k === 'e') { it.rot = ((it.rot + (k === 'q' ? 15 : -15)) % 360 + 360) % 360; moveItemObj(it); refreshSelection(); commit(); renderInspector(); return; }
-    if (k.startsWith('arrow')) { e.preventDefault(); const st = e.shiftKey ? 0.1 : 0.01; if (k === 'arrowleft') it.x -= st; if (k === 'arrowright') it.x += st; if (k === 'arrowup') it.z -= st; if (k === 'arrowdown') it.z += st; moveItemObj(it); refreshSelection(); commit(); return; }
+  if (s?.kind === 'item' || placing) {
+    if (mod && k === 'd' && !placing) { e.preventDefault(); duplicateItem(findItem(s.id)); return; }
+    if (mod) return;
+    if (k === 'r' || k === 'q' || k === 'e') {
+      adjustFurniture(k === 'r' ? (e.shiftKey ? 90 : -90) : k === 'q' ? 15 : -15);
+      return;
+    }
+    if (k.startsWith('arrow')) { e.preventDefault(); adjustFurniture(k.slice(5), e.shiftKey); return; }
+    if (placing) return;
   }
-  if (placing && k === 'r') { rotateGhost90(); return; }
   if (k === 'delete' || k === 'backspace') { deleteSelection(); return; }
   if (mod) return;
   if (k === 'v') setTool('select'); else if (k === 'w') setTool('wall'); else if (k === 'm') setTool('measure');
-  else if (k === 'l') toggleLow(); else if (k === 'f') setFurniture(!view.furniture); else if (k === 'k') setLock(!view.lock); else if (k === 'g') setShadows(!state.settings.shadows); else if (k === 'b') { if (typeof compareKey === 'function') compareKey(e.shiftKey); } else if (k === '1') setView('3d'); else if (k === '2') setView('plan'); else if (k === '3') setView('walk');
+  else if (k === 'l') toggleLow(); else if (k === 'f') setFurniture(!view.furniture); else if (k === 'k') setLock(!view.lock); else if (k === 'g') toggleShadows(); else if (k === 'b') { if (typeof compareKey === 'function') compareKey(e.shiftKey); } else if (k === '1') $('#v3d').click(); else if (k === '2') $('#vplan').click(); else if (k === '3') $('#vwalk').click();
 });
 addEventListener('keyup', e => { walk.keys.delete(e.code); if (e.key === 'Shift') { walk.keys.delete('ShiftLeft'); walk.keys.delete('ShiftRight'); } });
-addEventListener('blur', () => walk.keys.clear()); document.addEventListener('visibilitychange', () => walk.keys.clear());
+function resetInputs() {
+  walk.keys.clear();
+  if (ptr.down) cancelGesture();
+  contacts.clear();
+  if (spacePan) { spacePan = false; setPanMode(panMode); }
+}
+addEventListener('keyup', e => {
+  if (e.code === 'Space' && spacePan) { spacePan = false; setPanMode(panMode); }
+});
+addEventListener('blur', resetInputs);
+document.addEventListener('visibilitychange', () => { if (document.hidden) resetInputs(); });
+$('#cameraPan').onclick = () => { setPanMode(!panMode); canvas.focus({ preventScroll:true }); };
 // scroll (mouse wheel or trackpad) glides forward and back
 canvas.addEventListener('wheel', e => { if (view.mode !== 'walk' || FILM.on) return; e.preventDefault(); walk.goal = null; GOAL_MARK.visible = false; walk.glide = clamp(walk.glide - e.deltaY * (e.deltaMode === 1 ? 0.06 : 0.0022), -2.5, 2.5); markDirty(); }, { passive: false });
-$$('#walkpad button').forEach(b => {
-  const k = b.dataset.k;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); walk.pad.add(k); b.setPointerCapture(e.pointerId); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => walk.pad.delete(k));
-});
+initWalkPad();
 function setLock(on) {
+  if (on) clearSwap();
+  if (on && placing && ['move','swap'].includes(placing.action)) cancelPlacement();
+  if (on && ptr.drag?.kind === 'item') cancelGesture();
   view.lock = on; const b = $('#lockBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  if (view.sel?.kind === 'item') renderInspector();
   LS.set(PFX + 'lock', on ? '1' : '0'); hoverCursor = ''; canvas.style.cursor = '';
   if (typeof syncToolsDot === 'function') syncToolsDot();
 }
 function setFurniture(on) {
+  if (!on && placing) cancelTools();
   view.furniture = on; const b = $('#furnBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   applyFurniture();
   if (view.sel?.kind === 'item') { const it = findItem(view.sel.id); if (it && !itemShown(it)) select(null); }
   if (typeof syncToolsDot === 'function') syncToolsDot();
 }
-function setShadows(on) {
-  const S = state.settings; S.shadows = on;
+function toggleShadows() {
+  const S = state.settings, on = !(S.shadows || usesWindowSun());
+  delete S.windowLight;
+  S.shadows = on;
   if (on) S.hour = goldenHour(S.season);
   updateSun(); commit(); if (curTab === 'build') renderLeft();
   if (typeof syncToolsDot === 'function') syncToolsDot();

@@ -635,8 +635,52 @@ function mirrorArch(p) {
   return g;
 }
 
+// Gear4music SDP-2. The 1275 × 275 × 695 mm stand is slightly wider
+// than the 1270 × 280 × 80 mm keyboard. The removable rest sits above it.
+function sdp2Piano(p) {
+  const g = G(), body = mat(p.c1, .58), dark = mat('#15161a', .5);
+  const ivory = mat('#f9f8f4', .31), ebony = mat('#101014', .28), trim = mat('#505156', .46);
+  g.scale.set(p.w / 1.275, p.h / .775, p.d / .28);
+
+  // Side panels, feet and cross brace
+  for (const side of [-1, 1]) {
+    bx(g, .031, .018, .275, side * .622, 0, 0, dark, { r: .004 });
+    bx(g, .018, .677, .238, side * .622, .018, -.012, body, { r: .002 });
+  }
+  bx(g, 1.226, .185, .016, 0, .468, -.113, body, { r: .002 });
+  bx(g, 1.27, .035, .28, 0, .695, 0, body, { r: .007 });
+  bx(g, 1.27, .036, .126, 0, .730, -.077, body, { r: .006 });
+  for (const side of [-1, 1]) {
+    bx(g, .026, .045, .158, side * .622, .730, .061, body, { r: .004 });
+    bx(g, .208, .002, .084, side * .48, .766, -.08, dark);
+    for (let i = -6; i <= 6; i++) bx(g, .19, .001, .002, side * .48, .768, -.08 + i * .006, body);
+  }
+  cy(g, .014, .014, .009, -.329, .766, -.067, trim);
+  for (let i = 0; i < 8; i++) bx(g, .012, .003, .009, -.292 + .019 * i, .766, -.067, trim);
+
+  // A0–C8. Skip the black key at each B–C and E–F boundary.
+  const pitch = 1.214 / 52;
+  bx(g, 1.218, .002, .15, 0, .73, .061, dark);
+  bx(g, 1.216, .01, .004, 0, .75, -.013, mat('#862d35'));
+  for (let i = 0; i < 52; i++) {
+    const x = (i - 25.5) * pitch;
+    bx(g, pitch - .0013, .022, .146, x, .732, .062, ivory);
+    if (i < 51 && i % 7 !== 1 && i % 7 !== 4)
+      bx(g, .013, .013, .092, x + pitch / 2, .754, .036, ebony);
+  }
+  if (p.musicRest) {
+    bx(g, .47, .186, .008, 0, .763, -.092, body, { r: .003 }).rotation.x = -.24;
+    bx(g, .47, .008, .04, 0, .766, -.052, body, { r: .003 });
+  }
+  bx(g, .07, .017, .118, .075, 0, .061, dark, { r: .005 });
+  bx(g, .058, .014, .083, .075, .017, .065, trim, { r: .004 }).rotation.x = .09;
+  tube(g, [[.075, .009, .004], [.081, .005, -.086], [.15, .022, -.126],
+    [.219, .33, -.13], [.24, .697, -.13]], .002, dark, 14);
+  return g;
+}
+
 // =========================================================================
-// REGISTER ALL 25 DISTINCT SCULPTURAL & NORWEGIAN SHAPES
+// REGISTER FURNITURE
 // =========================================================================
 // Sofas & Lounge
 def('sofa_cloud', {
@@ -747,6 +791,15 @@ def('tv_media_wall', {
   name: 'Built-in TV media wall 260', brand: 'Studio', cat: 'Living', sub: 'TV & media', rooms: ['Living'], tags: ['wall', 'fluted'],
   w: 2.60, d: 0.42, h: 2.20, c1: 'wood_walnut', c2: '#EAE6DE',
   colors: [['c1', 'Wood shelving', 'm'], ['c2', 'Cabinets', 'm']], wallSnap: true, build: tvMediaWall,
+});
+
+def('gear4music_sdp2', {
+  name: 'Gear4music SDP-2 digitalpiano', brand: 'Gear4music', cat: 'Living', sub: 'Instruments', rooms: ['Living', 'Bedroom'],
+  tags: ['elpiano', 'el-piano', 'elektrisk piano', 'digital piano', 'electronic piano', 'gear4music piano', 'keyboard', 'sdp2', '88 tangenter'],
+  url: 'https://www.gear4music.no/no/Keyboard-and-pianoer/SDP-2-digitalt-oppreist-piano-fra-Gear4music-svart/4UG8',
+  w: 1.275, d: .28, h: .775, c1: '#26272b', musicRest: false,
+  colors: [['c1', 'Colour']], wallSnap: true, build: sdp2Piano,
+  params: [{ k: 'musicRest', label: 'Notestativ', type: 'bool' }],
 });
 
 // Sculptural Lighting, Plants & Mirrors

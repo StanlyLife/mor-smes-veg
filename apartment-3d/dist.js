@@ -5,6 +5,8 @@ fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive:
 fs.copyFileSync(path.join(__dirname, 'index.html'), path.join(out, 'index.html'));
 fs.copyFileSync(path.join(__dirname, 'kostnader.html'), path.join(out, 'kostnader.html'));
 fs.copyFileSync(path.join(__dirname, 'byggeguide.html'), path.join(out, 'byggeguide.html'));
+fs.copyFileSync(path.join(__dirname, 'gulvguide.html'), path.join(out, 'gulvguide.html'));
+fs.copyFileSync(path.join(__dirname, 'innkjop.html'), path.join(out, 'innkjop.html'));
 fs.mkdirSync(path.join(out, 'src'), { recursive: true });
 for (const name of ['costs.css', 'costs.js']) {
   fs.copyFileSync(path.join(__dirname, 'src', name), path.join(out, 'src', name));

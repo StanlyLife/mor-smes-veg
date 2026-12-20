@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Innkjøp · Mor Smes veg 11C</title>
+  <link rel="icon" href="data:,">
+  <script>
+    try { if (localStorage.getItem('msv11c.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Newsreader:wght@400;500;600&amp;display=swap">
+  <style>
+    :root {
+  --paper:#fcfaf6; --ink:#1b211e; --muted:#59605a; --line:#dcd9d2;
+  --accent:#174f3e; --tint:#e6ede6; --hover:#f2efe9;
+  --display:"Newsreader",Georgia,serif; --edge:clamp(16px,3vw,48px);
+  color-scheme:light;
+}
+:root[data-theme="dark"] {
+  --paper:#1e2b27; --ink:#f8f5ed; --muted:#b5c3ba; --line:#3d4d46;
+  --accent:#a1d7bd; --tint:#2e463c; --hover:#283631; color-scheme:dark;
+}
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+body {
+  margin:0; font:400 16px/1.45 "Hanken Grotesk",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; background:var(--paper); color:var(--ink);
+}
+h1,p,dd { margin:0; }
+a { color:var(--accent); text-decoration-thickness:1px; text-underline-offset:3px; }
+a:hover { text-decoration-thickness:2px; }
+svg { width:1.25em; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linejoin:round; stroke-linecap:round; flex:none; }
+button,input,select { font:inherit; color:inherit; background:none; border:none; padding:0; }
+button,select { cursor:pointer; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+header,header a,nav,.actions,button,.store,form,.search { display:flex; align-items:center; }
+header {
+  padding:0 var(--edge); min-height:clamp(64px,8.4vh,80px); justify-content:space-between;
+  border-bottom:1px solid var(--line); gap:24px;
+}
+header a { text-decoration:none; color:inherit; }
+.brand { font:400 clamp(21px,1.65vw,28px)/1 var(--display); letter-spacing:-.035em; white-space:nowrap; }
+.brand svg { color:var(--accent); width:2.35em; height:1.48em; margin-right:.7em; border-right:1px solid var(--line); padding-right:.7em; }
+nav { gap:clamp(16px,2.25vw,40px); align-self:stretch; font:500 clamp(19px,1.5vw,25px) var(--display); color:var(--muted); }
+nav a { padding:.2em .22em 0; height:100%; letter-spacing:-.025em; }
+nav a[aria-current] { color:var(--accent); box-shadow:inset 0 -3px var(--accent); }
+nav a:hover,.actions :hover { color:var(--accent); }
+.actions { font-weight:600; gap:1.5em; }
+.actions button { border-left:1px solid var(--line); padding:.35em 0 .35em 1.5em; gap:.55em; }
+main { width:min(1110px,100% - 2 * var(--edge)); margin:clamp(30px,4vw,66px) auto 60px; }
+.overview { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-bottom:2em; }
+h1 { font:500 clamp(44px,4.5vw,68px)/1.1 var(--display); letter-spacing:-.04em; }
+.store { gap:.45em; color:var(--muted); font-size:1.08em; }
+.store svg { color:var(--accent); }
+.summary { text-align:right; font-size:.94em; color:var(--muted); }
+.summary strong { display:block; color:var(--accent); font:500 clamp(34px,3.1vw,48px)/1 var(--display); letter-spacing:-.035em; margin:.14em 0 .03em; }
+.summary b { font-weight:600; }
+form { gap:12px; border-top:1px solid var(--line); padding-top:24px; }
+.search,select { border:1px solid var(--line); border-radius:8px; height:44px; padding:0 13px; }
+.search { gap:10px; width:min(355px,40%); color:var(--muted); }
+input { min-width:0; width:100%; height:100%; color:var(--ink); }
+input::placeholder { color:var(--muted); }
+.search:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+input:focus { outline:none; }
+select { background:var(--paper); }
+form button { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+output { margin-left:auto; color:var(--muted); }
+.note { font-size:.91em; color:var(--muted); margin:1.1em 0; }
+table { width:100%; border-collapse:collapse; text-align:right; }
+th,td { padding:14px 16px; border-bottom:1px solid var(--line); font-weight:400; }
+th:first-child,.links,thead th:nth-child(2) { text-align:left; }
+thead th { font-size:.88em; color:var(--muted); font-weight:600; white-space:nowrap; padding-block:10px; }
+tbody th { font-weight:500; width:32%; }
+.links { width:32%; }
+.links a { display:inline-flex; align-items:center; gap:4px; font-size:.94em; }
+.links a+a { margin-left:15px; }
+.links svg { width:1em; }
+.group { background:var(--tint); color:var(--accent); }
+.group th { font:500 1.32em/1 var(--display); letter-spacing:-.025em; padding-block:15px 10px; }
+.group td { font-weight:700; padding-block:10px; }
+.paid,.subtotal { font-weight:600; white-space:nowrap; }
+.paid small { display:block; color:var(--accent); font-weight:500; }
+tr[data-ore]:hover { background:var(--hover); }
+#empty { text-align:center; padding:3em 0; }
+dl { width:min(100%,360px); margin:2em 0 0 auto; color:var(--muted); }
+dl div { display:flex; justify-content:space-between; gap:12px; padding:5px 16px; }
+.total { font-weight:700; color:var(--ink); font-size:1.15em; border-top:1px solid var(--line); margin-top:6px; padding-top:11px; }
+@media screen and (max-width:850px) {
+  header { display:grid; grid-template-columns:1fr auto; gap:4px; padding-top:14px; }
+  nav { grid-column:1/-1; grid-row:2; justify-content:center; gap:32px; height:46px; }
+  .actions { gap:12px; font-size:14px; }
+  .actions button { padding-left:12px; }
+  .store { font-size:.95em; }
+  th,td { padding-inline:8px; }
+  .links a+a { margin-left:8px; }
+}
+@media screen and (max-width:730px) {
+  .overview { flex-direction:column; gap:18px; align-items:stretch; margin-bottom:18px; }
+  .store { flex-wrap:wrap; gap:3px 6px; }
+  .summary { display:grid; grid-template-columns:1fr auto; align-items:center; text-align:left; gap:4px; }
+  .summary strong { grid-column:2; grid-row:1/3; font-size:clamp(24px,6.7vw,34px); }
+  .summary p { font-size:.95em; }
+  form { display:grid; grid-template-columns:1fr auto; padding-top:18px; gap:12px 8px; }
+  select { grid-column:2; grid-row:1; max-width:39vw; padding-inline:7px; }
+  .search { width:100%; padding-inline:10px; gap:6px; }
+  output { grid-column:2; margin:0; text-align:right; font-size:.9em; }
+  form button[hidden]+output { grid-column:1/-1; text-align:left; }
+  .note { margin:.65em 0 1.25em; font-size:.86em; }
+  table,tbody { display:block; }
+  thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  tr { display:grid; grid-template-columns:1fr auto auto; align-items:baseline; gap:3px 5px; padding:12px 0; border-bottom:1px solid var(--line); }
+  tbody th,.links,.group th,.group td,td { padding:0; width:auto; border:none; }
+  .group { padding:10px 12px; margin-inline:calc(-1 * var(--edge)); padding-inline:var(--edge); grid-template-columns:1fr auto; }
+  .group th { font-size:1.16em; }
+  tr[data-ore] th { grid-row:1; grid-column:1; }
+  .links { grid-row:2; grid-column:1; }
+  .links a { padding:3px 0; font-size:.875em; }
+  .paid { grid-row:1; grid-column:2/4; }
+  .qty,.unit { grid-row:2; color:var(--muted); font-size:.875em; }
+  .qty::after { content:" ×"; }
+  .paid small { font-size:.75em; }
+  dl div { padding-inline:0; }
+}
+@media screen and (max-width:420px) {
+  .brand { font-size:18px; }
+  .brand svg { width:1.65em; padding-right:0; margin-right:.45em; border:none; }
+  .actions { gap:9px; }
+  .actions button { font-size:0; padding:7px 0 7px 10px; }
+  .actions button svg { width:20px; }
+  nav { gap:22px; font-size:18px; }
+  .store { font-size:.88em; }
+  .summary { font-size:.86em; }
+  form { grid-template-columns:1fr 1fr; }
+  .search { grid-column:1/-1; }
+  select { grid-row:2; grid-column:1; width:100%; max-width:100%; }
+  output,form button[hidden]+output { grid-column:2; grid-row:2; text-align:right; }
+  form button { grid-row:3; }
+}
+@media screen and (max-width:389px), screen and (min-width:421px) and (max-width:439px) {
+  .store span { display:none; }
+  .store time { flex-basis:100%; padding-left:calc(1.25em + 6px); }
+}
+@media print {
+  :root,:root[data-theme] { --paper:white; --ink:black; --muted:#444; --line:#bbb; --tint:#eee; --accent:#111; }
+  body { font-size:10pt; }
+  header { border:none; min-height:0; padding:0; }
+  nav,.actions,form > :not(output),form:has(button[hidden]) { display:none; }
+  form { padding-top:8px; }
+  output { margin:0; }
+  output::before { content:"Utvalg · "; }
+  main { width:100%; margin:18px 0 0; }
+  h1,.summary strong { font-size:25pt; }
+  .overview { margin-bottom:10px; }
+  tr,dl { break-inside:avoid; }
+  .group { break-after:avoid; }
+  th,td,.group th,.group td { padding:5px 7px; }
+  .links a { display:inline; }
+  .links svg { display:none; }
+}
+
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><svg viewBox="0 0 48 42" aria-hidden="true"><path d="M2 8h16V2h28v38H2zM2 23h9m4 0h5m-2-7v7m0-15v5m10 10h3v17m3-17h12"/></svg>Mor Smes veg 11C</a>
+    <nav aria-label="Arbeidsmodus">
+      <a href="./">Planlegg</a>
+      <a href="./?mode=experience">Opplev</a>
+      <a href="./innkjop.html" aria-current="page">Innkjøp</a>
+    </nav>
+    <div class="actions">
+      <a href="./kostnader.html">Budsjett</a>
+      <button id="print" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6ZM16 11h2"/></svg>Skriv ut</button>
+    </div>
+  </header>
+  <main>
+    <section class="overview" aria-label="Kjøp">
+      <div>
+        <h1>Handleliste</h1>
+        <p class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3 6-6"/></svg>Kjøpt hos BAUHAUS Uddevalla <span>·</span> <time datetime="2026-12-18">18. desember 2026</time></p>
+      </div>
+      <div class="summary">
+        <p>Betalt inkl. mva.</p>
+        <strong id="paid">13 705,50 SEK</strong>
+        <p>Rabatt <b>318,70 SEK</b></p>
+      </div>
+    </section>
+    <form role="search" hidden>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+        <input id="query" type="search" placeholder="Søk i handlelisten" aria-label="Søk i handlelisten">
+      </label>
+      <select id="category" aria-label="Kategori">
+        <option value="">Alle kategorier</option>
+        <option>Trevarer og kapping</option>
+        <option>Lim, fug og beslag</option>
+        <option>Maleutstyr</option>
+        <option>Verktøy og verneutstyr</option>
+        <option>Annet</option>
+      </select>
+      <button type="reset" hidden>Nullstill</button>
+      <output id="result" for="query category"></output>
+    </form>
+    <p class="note">Lenkene viser mulige varianter basert på navn og pris. Kvitteringen mangler varenumre.</p>
+    <table>
+      <caption class="sr-only">Kjøpte varer og tjenester i svenske kroner</caption>
+      <thead>
+        <tr><th scope="col">Vare</th><th scope="col">Hos BAUHAUS</th><th scope="col">Antall</th><th scope="col">Stykkpris</th><th scope="col">Betalt (SEK)</th></tr>
+      </thead>
+      <tbody data-category="Trevarer og kapping">
+      <tr class="group"><th colspan="4" scope="rowgroup">Trevarer og kapping</th><td class="subtotal">8 952,00</td></tr>
+      <tr data-ore="211600" data-receipt="FURUPLYWOOD BB/X">
+        <th scope="row">Kryssfiner i furu, BB/X</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/plywood-furu-4mm-1220x2440mm" target="_blank" rel="noopener noreferrer">Ljungberg Fritzoe · 4 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">4</td>
+        <td class="unit">529,00</td>
+        <td class="paid">2 116,00</td>
+      </tr>
+      <tr data-ore="419600" data-receipt="FURUPLYWOOD BB/X">
+        <th scope="row">Kryssfiner i furu, BB/X</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/plywood-ljungberg-fritzoe-furu-12x2440x1220mm" target="_blank" rel="noopener noreferrer">Ljungberg Fritzoe · 12 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">4</td>
+        <td class="unit">1 049,00</td>
+        <td class="paid">4 196,00</td>
+      </tr>
+      <tr data-ore="239000" data-receipt="BÄNKSKIVA ACACIA NAT">
+        <th scope="row">Benkeplate i akasie natur</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/bankskiva-iwood-acacia-natur-26x800x2000mm" target="_blank" rel="noopener noreferrer">iWood · 2000 × 800 × 26 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">2</td>
+        <td class="unit">1 195,00</td>
+        <td class="paid">2 390,00</td>
+      </tr>
+      <tr data-ore="25000" data-receipt="SÅGNING / KAPNING">
+        <th scope="row">Saging og kapping</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/tillsagning-och-kapning" target="_blank" rel="noopener noreferrer">Kappetjeneste<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">10</td>
+        <td class="unit">25,00</td>
+        <td class="paid">250,00</td>
+      </tr>
+    </tbody>
+    <tbody data-category="Lim, fug og beslag">
+      <tr class="group"><th colspan="4" scope="rowgroup">Lim, fug og beslag</th><td class="subtotal">1 603,70</td></tr>
+      <tr data-ore="34295" data-receipt="CASCO MÅLARFOG AKRYL">
+        <th scope="row">Casco akrylfugemasse</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/malarfog-casco-akryl-vit-300ml" target="_blank" rel="noopener noreferrer">Casco Målarfog · 300 ml<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">7</td>
+        <td class="unit">64,95</td>
+        <td class="paid">342,95<small>−111,70 i rabatt</small></td>
+      </tr>
+      <tr data-ore="68700" data-receipt="CASCO MONTAGELIM SUP">
+        <th scope="row">Casco monteringslim</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/montagelim-casco-superfix-vit-300ml" target="_blank" rel="noopener noreferrer">Casco SuperFix+ · 300 ml<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">6</td>
+        <td class="unit">149,00</td>
+        <td class="paid">687,00<small>−207,00 i rabatt</small></td>
+      </tr>
+      <tr data-ore="6495" data-receipt="SIKA TRÄLIM">
+        <th scope="row">Sika trelim</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/tralim-sika-cascol-inomhus-300-ml" target="_blank" rel="noopener noreferrer">Cascol Inne · 300 ml<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">64,95</td>
+        <td class="paid">64,95</td>
+      </tr>
+      <tr data-ore="35800" data-receipt="MÖBELBEN SVART">
+        <th scope="row">Svarte møbelbein</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/mobelben-rei-stal-25x25x700mm-svart" target="_blank" rel="noopener noreferrer">REI 70 cm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a>
+        <a href="https://www.bauhaus.se/mobelben-rei-stal-25x25x800mm-svart" target="_blank" rel="noopener noreferrer">REI 80 cm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">2</td>
+        <td class="unit">179,00</td>
+        <td class="paid">358,00</td>
+      </tr>
+      <tr data-ore="3590" data-receipt="SKARVBESLAG">
+        <th scope="row">Skjøtebeslag</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/skarvbeslag-suki-m6x150mm" target="_blank" rel="noopener noreferrer">Suki · M6 × 150 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">2</td>
+        <td class="unit">17,95</td>
+        <td class="paid">35,90</td>
+      </tr>
+      <tr data-ore="3495" data-receipt="SPAX T-STAR plus VGW">
+        <th scope="row">SPAX T-Star Plus VGW-skruer</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/universalskruv-spax-wirox-t-star-plus-vgw-5x16mm-16st-fp" target="_blank" rel="noopener noreferrer">SPAX · 5 × 16 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">34,95</td>
+        <td class="paid">34,95</td>
+      </tr>
+      <tr data-ore="7995" data-receipt="LAMELLPLUGG 60MM">
+        <th scope="row">Lamellplugger, 60 mm</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/lamellplugg-craftomat-60mm-50st-frp" target="_blank" rel="noopener noreferrer">Craftomat · 50 stk.<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">79,95</td>
+        <td class="paid">79,95</td>
+      </tr>
+    </tbody>
+    <tbody data-category="Maleutstyr">
+      <tr class="group"><th colspan="4" scope="rowgroup">Maleutstyr</th><td class="subtotal">1 517,70</td></tr>
+      <tr data-ore="25800" data-receipt="MEDELFIN 23 HYLSA">
+        <th scope="row">Rullehylse, medium fin, 23 cm</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/rollerhylsa-anza-platinum-titex-23cm" target="_blank" rel="noopener noreferrer">Anza Titex · 23 cm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">2</td>
+        <td class="unit">129,00</td>
+        <td class="paid">258,00</td>
+      </tr>
+      <tr data-ore="8990" data-receipt="BASIC MINI MEDEL FIN">
+        <th scope="row">Basic minirull, medium fin</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/rollerhylsa-minirulle-anlon-10cm" target="_blank" rel="noopener noreferrer">Anza Anlon · 10 cm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">2</td>
+        <td class="unit">44,95</td>
+        <td class="paid">89,90</td>
+      </tr>
+      <tr data-ore="5995" data-receipt="MASKERINGSTEJP STAND">
+        <th scope="row">Maskeringsteip, standard</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/maskeringstejp-kip-standard-48mmx50m" target="_blank" rel="noopener noreferrer">Kip · 48 mm × 50 m<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">59,95</td>
+        <td class="paid">59,95</td>
+      </tr>
+      <tr data-ore="8495" data-receipt="ELITE KORT VINKELPEN">
+        <th scope="row">Elite kort vinkelpensel</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/vinkelpensel-anza-elite-kort-35mm" target="_blank" rel="noopener noreferrer">Anza Elite · 35 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">84,95</td>
+        <td class="paid">84,95</td>
+      </tr>
+      <tr data-ore="10900" data-receipt="ELITE KORT VINKELPEN">
+        <th scope="row">Elite kort vinkelpensel</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/vinkelpensel-anza-elite-kort-50-mm" target="_blank" rel="noopener noreferrer">Anza Elite · 50 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">109,00</td>
+        <td class="paid">109,00</td>
+      </tr>
+      <tr data-ore="8495" data-receipt="MÅLARTVÄTT INNE">
+        <th scope="row">Malervask for innendørs bruk</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/malartvatt-biokleen-inomhus-spray-1l" target="_blank" rel="noopener noreferrer">Biokleen · 1 l<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">84,95</td>
+        <td class="paid">84,95</td>
+      </tr>
+      <tr data-ore="14900" data-receipt="PLATINUM PRECISION 1">
+        <th scope="row">Platinum Precision-pensel</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/platinum-precision-15-mm" target="_blank" rel="noopener noreferrer">Anza · 15 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">149,00</td>
+        <td class="paid">149,00</td>
+      </tr>
+      <tr data-ore="13900" data-receipt="ROLLERSET 23CM SUPER">
+        <th scope="row">Malerrullsett, 23 cm</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/rollerset-master-superior-deluxe-vagg-tak-23cm" target="_blank" rel="noopener noreferrer">Mäster Superior Deluxe<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">139,00</td>
+        <td class="paid">139,00</td>
+      </tr>
+      <tr data-ore="19900" data-receipt="ELITE ROLLERSET 23 C">
+        <th scope="row">Elite malerrullsett, 23 cm</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/rollerset-elite-anza-titex-23-cm" target="_blank" rel="noopener noreferrer">Anza Elite Titex<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">199,00</td>
+        <td class="paid">199,00</td>
+      </tr>
+      <tr data-ore="9495" data-receipt="ELITE MINIROLLERSET">
+        <th scope="row">Elite minirullsett</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/rollerset-elite-mini-medel-fin-10-cm" target="_blank" rel="noopener noreferrer">Anza Elite Mini · 10 cm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">94,95</td>
+        <td class="paid">94,95</td>
+      </tr>
+      <tr data-ore="24900" data-receipt="FÖRLÄNGNINGSSKAFT">
+        <th scope="row">Forlengerskaft</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/forlangningsskaft-anza-elite-115-197cm-2-delar" target="_blank" rel="noopener noreferrer">Anza Elite · 115–197 cm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">249,00</td>
+        <td class="paid">249,00</td>
+      </tr>
+    </tbody>
+    <tbody data-category="Verktøy og verneutstyr">
+      <tr class="group"><th colspan="4" scope="rowgroup">Verktøy og verneutstyr</th><td class="subtotal">1 564,40</td></tr>
+      <tr data-ore="39450" data-receipt="VATTENPASS 1820MM">
+        <th scope="row">Vater, 1820 mm</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/vattenpass-empire-true-blue-i-beam-1820mm" target="_blank" rel="noopener noreferrer">Empire True Blue I-Beam<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">394,50</td>
+        <td class="paid">394,50</td>
+      </tr>
+      <tr data-ore="25900" data-receipt="UNIVERSALVINKEL">
+        <th scope="row">Universalvinkel</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/vinkelhake-wolfcraft-universal-280x500mm" target="_blank" rel="noopener noreferrer">Wolfcraft · 280 × 500 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">259,00</td>
+        <td class="paid">259,00</td>
+      </tr>
+      <tr data-ore="6900" data-receipt="GOLVKIL 2-I-1 FUNKTI">
+        <th scope="row">Gulvkiler, 2-i-1</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/plastkil-wolfcraft-2-i-1-universal-30st" target="_blank" rel="noopener noreferrer">Wolfcraft · 30 stk.<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">69,00</td>
+        <td class="paid">69,00</td>
+      </tr>
+      <tr data-ore="4995" data-receipt="FOGPISTOL">
+        <th scope="row">Fugepistol</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/fogspruta-skelett-bla" target="_blank" rel="noopener noreferrer">Blå<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a>
+        <a href="https://www.bauhaus.se/fogspruta-skelett-rod" target="_blank" rel="noopener noreferrer">Rød<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">49,95</td>
+        <td class="paid">49,95</td>
+      </tr>
+      <tr data-ore="19900" data-receipt="ARBETSLAMPA M.STATIV">
+        <th scope="row">Arbeidslampe med stativ</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/arbetsbelysning-voltolux-led-med-stativ-20w-ip65" target="_blank" rel="noopener noreferrer">Voltolux LED · 20 W<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">199,00</td>
+        <td class="paid">199,00</td>
+      </tr>
+      <tr data-ore="29900" data-receipt="KNÄSKYDD 576LP SVAR">
+        <th scope="row">Knebeskyttere, 576LP svart</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/knaskydd-l-brador-576lp-svart" target="_blank" rel="noopener noreferrer">L.Brador 576LP<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">299,00</td>
+        <td class="paid">299,00</td>
+      </tr>
+      <tr data-ore="19900" data-receipt="SKRUVMEJSELSET">
+        <th scope="row">Skrutrekkersett</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/skruvmejselsats-alpha-tools-100-delar" target="_blank" rel="noopener noreferrer">100 deler<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a>
+        <a href="https://www.bauhaus.se/skruvmejlselset-alpha-tools-med-vde-tang-5-delar" target="_blank" rel="noopener noreferrer">5 deler<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">199,00</td>
+        <td class="paid">199,00</td>
+      </tr>
+      <tr data-ore="9495" data-receipt="STICKSÅGBL T102D CL">
+        <th scope="row">Stikksagblad, T102D</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/sticksagsblad-craftomat-t102d-100mm" target="_blank" rel="noopener noreferrer">Craftomat · 100 mm<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">94,95</td>
+        <td class="paid">94,95</td>
+      </tr>
+    </tbody>
+    <tbody data-category="Annet">
+      <tr class="group"><th colspan="4" scope="rowgroup">Annet</th><td class="subtotal">67,70</td></tr>
+      <tr data-ore="5970" data-receipt="TRÅDLÖS MUS">
+        <th scope="row">Trådløs mus</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/datormus-nedis-tradlos-800-1200-1600dp-svart" target="_blank" rel="noopener noreferrer">Nedis · svart<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">1</td>
+        <td class="unit">59,70</td>
+        <td class="paid">59,70</td>
+      </tr>
+      <tr data-ore="800" data-receipt="PÅSE BAUHAUS">
+        <th scope="row">BAUHAUS-bæreposer</th>
+        <td class="links">
+        <a href="https://www.bauhaus.se/varuhus/uddevalla" target="_blank" rel="noopener noreferrer">Varehuset i Uddevalla<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M4.5 4H12v7.5"/></svg></a></td>
+        <td class="qty">2</td>
+        <td class="unit">4,00</td>
+        <td class="paid">8,00</td>
+      </tr>
+    </tbody>
+    </table>
+    <p id="empty" hidden>Ingen treff. Prøv et annet søkeord eller velg en annen kategori.</p>
+    <dl id="totals">
+      <div><dt>Før rabatt</dt><dd>14 024,20 SEK</dd></div>
+      <div><dt>Rabatt</dt><dd>−318,70 SEK</dd></div>
+      <div class="total"><dt>Betalt</dt><dd>13 705,50 SEK</dd></div>
+      <div><dt>Herav mva. (25 %)</dt><dd>2 741,10 SEK</dd></div>
+    </dl>
+  </main>
+  <script>
+    const form = document.querySelector('form');
+    const query = document.getElementById('query');
+    const category = document.getElementById('category');
+    const groups = Array.from(document.querySelectorAll('tbody'));
+    const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ø/g, 'o');
+    const number = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function filterItems() {
+      const words = normalize(query.value).trim().split(/\s+/);
+      const filtered = Boolean(category.value || query.value.trim());
+      let count = 0, sum = 0;
+      for (const group of groups) {
+        let subtotal = 0, visible = 0;
+        for (const row of group.querySelectorAll('[data-ore]')) {
+          const text = normalize(row.textContent + ' ' + row.dataset.receipt + ' ' + group.dataset.category);
+          row.hidden = (category.value && category.value !== group.dataset.category) || !words.every(word => text.includes(word));
+          if (!row.hidden) {
+            subtotal += Number(row.dataset.ore);
+            visible++;
+          }
+        }
+        group.hidden = !visible;
+        group.querySelector('.subtotal').textContent = number.format(subtotal / 100);
+        count += visible;
+        sum += subtotal;
+      }
+      document.getElementById('result').textContent = count + (count === 1 ? ' post' : ' poster') +
+        (filtered ? ' · ' + number.format(sum / 100) + ' SEK' : '');
+      form.querySelector('button').hidden = !filtered;
+      document.getElementById('empty').hidden = count !== 0;
+      document.querySelector('table').hidden = count === 0;
+      document.getElementById('totals').hidden = filtered;
+    }
+    form.hidden = false;
+    form.addEventListener('submit', e => e.preventDefault());
+    form.addEventListener('input', filterItems);
+    form.addEventListener('reset', () => {
+      requestAnimationFrame(filterItems);
+      query.focus();
+    });
+    addEventListener('pageshow', filterItems);
+    document.getElementById('print').addEventListener('click', () => window.print());
+    filterItems();
+  </script>
+</body>
+</html>

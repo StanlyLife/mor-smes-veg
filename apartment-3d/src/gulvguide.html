@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leggeguide · Palermo i fiskebein · Mor Smes veg 11C</title>
+  <script>
+    try { if (localStorage.getItem('msv11c.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+  </script>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Newsreader:wght@400;500;600&amp;display=swap">
+  <!-- GUIDE_STYLES -->
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><svg viewBox="0 0 48 42" aria-hidden="true"><path d="M2 8h16V2h28v38H2zM2 23h9m4 0h5m-2-7v7m0-15v5m10 10h3v17m3-17h12"/></svg>Mor Smes veg 11C</a>
+    <nav aria-label="Prosjekt"><a href="./">Planlegger</a><a href="./kostnader.html">Budsjett</a><a href="./innkjop.html">Innkjøp</a><a href="./byggeguide.html">Valnøttvegg</a></nav>
+    <button id="print"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6ZM16 11h2"/></svg>Skriv ut</button>
+  </header>
+  <aside>
+    <div class="side-title">Leggeguide</div>
+    <button id="menu" aria-controls="steps" aria-expanded="false">Velg steg</button>
+    <a class="k-link" id="d-link" href="#spisestue-1-akse">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5l10 8L22 5M2 11l10 8 10-8M12 2v20"/></svg>Spisestue i 3D</a>
+    <a class="k-link" id="k-link" href="#kjokken-1">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 2.8 7v10l9.2 5 9.2-5V7ZM3 7l9 5 9-5M12 12v10"/></svg>Kjøkken i 3D</a>
+    <a class="k-link" id="l-link" href="#stue-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11V5h18v6M6 14h12V9h4v10H2V9h4zM5 19v2m14-2v2"/></svg>Stue i 3D</a>
+    <a class="k-link" id="learn-link" href="#ovelse-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM10 8l6 4-6 4z"/></svg>Øv på 5G-låsen</a>
+    <a id="k-checks" class="k-link" href="#ramme">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM7 12l4 4 6-8"/></svg>Sjekkliste</a>
+    <div class="progress"><span id="count" aria-live="polite"></span><progress aria-label="Fullførte steg" value="0" max="8"></progress></div>
+    <nav id="steps" aria-label="Steg i leggeguiden"></nav>
+    <a class="manual" href="https://mediacenter.bintg.com/api/wedia/dam/variation/9kcwb57gfjr6bj7g5ucq85bdmpd9z9mz9fp87ya/original" target="_blank" rel="noopener">
+      <svg viewBox="0 0 28 34" aria-hidden="true"><path d="M2 1H18L26 9V33H2ZM18 1V9H26"/><text x="5" y="25">PDF</text></svg>BerryAlloc-manual</a>
+  </aside>
+  <main>
+    <div id="status" role="status"></div>
+    <div id="lidar-status" hidden><span role="status"></span><button id="lidar-undo">Angre import</button></div>
+    <article id="kjokken" hidden>
+      <div class="k-heading"><h1 id="k-heading">Kjøkken i 3D</h1>
+        <button id="p-maal" aria-haspopup="dialog" aria-controls="walk">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M3 12h18"/><circle cx="12" cy="12" r="4"/></svg>Målerunde</button>
+        <div class="k-actions">
+          <select id="room-switch" aria-label="Bytt rom"></select>
+          <button id="p-measure" hidden>Rommål</button>
+          <button id="p-focus" aria-pressed="false" hidden>Arbeidsmodus</button>
+        </div>
+        <a id="k-start" href="#kjokken-10">Planke for planke →</a></div>
+      <p class="intro" id="k-sub">BerryAlloc Palermo · Fiskebein, 60002246</p>
+      <div class="k-body">
+        <div class="k-visual">
+        <div id="k-mode" role="group" aria-label="Vis planken" hidden>
+          <button data-view="room">Kjøkken</button><button data-view="close">Nærbilde</button><button data-view="bench">Kapp i 3D</button><button data-view="axis">Midtlinje</button><button data-view="finished">Ferdig gulv</button>
+        </div>
+        <div id="k-stage" aria-label="Interaktiv gulvmodell">
+          <canvas id="k-canvas" tabindex="0" aria-label="Dra for å rotere modellen. Bruk piltastene for å rotere, pluss og minus for å zoome."></canvas>
+          <svg id="k-marks" aria-hidden="true"></svg>
+          <div id="k-tags" aria-hidden="true"></div>
+          <div class="k-bar k-top">
+            <div class="k-view"><button id="k-3d" aria-pressed="true">3D</button><button id="k-plan" aria-pressed="false">Ovenfra</button></div>
+            <button id="k-reset" aria-label="Nullstill kameraet">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>Nullstill</button>
+          </div>
+          <div class="k-bar k-bottom">
+            <button id="k-play"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 2l13 8-13 8Z"/></svg><span>Spill av</span></button>
+            <input id="k-time" type="range" min="0" max="1000" value="1000" aria-label="Vis tidspunkt i animasjonen">
+            <button id="k-out" aria-label="Zoom ut">−</button>
+            <button id="k-in" aria-label="Zoom inn">+</button>
+          </div>
+          <div id="k-loading" role="status">Laster gulvet …</div>
+        </div>
+        <div id="k-pauses" role="group" aria-label="Stopp ved en arbeidsoperasjon" hidden></div>
+        <div id="k-diagram" hidden>
+          <svg id="k-sketch"></svg>
+          <button id="p-template" type="button">Skriv ut pappmal 1:1</button>
+          <p id="p-print-tip">A4 · Skriv ut i 100 %. Kontroller målestreken og prøv på gulvet før kapp.</p>
+          <details id="k-cut-help">
+            <summary>Overfør målene til en mal</summary>
+            <p>Hold dekorsiden opp som vist. Mål på hele planken fra øvre venstre hjørne, → mot høyre og ↓ nedover. Gult viser hjørnet du skal finne igjen på gulvet. Sett alle merkene på en pappmal før du forbinder dem.</p>
+            <ol id="k-coords"></ol>
+            <p>Prøv malen på gulvet. Sjekk 8 mm mot faste kanter og at låsen kan brukes. Alle mål viser ferdig kant. Legg sagsporet på avkappssiden.</p>
+          </details>
+        </div>
+        </div>
+        <div class="k-instructions">
+          <div class="k-pick" id="k-pick"><b id="k-index"></b><select id="k-select" aria-label="Velg monteringssteg"></select></div>
+          <nav id="k-rail" aria-label="Steg i kjøkkenet"></nav>
+          <div id="g-lesson" hidden>
+            <select id="g-step" aria-label="Velg del av 5G-øvelsen"></select>
+            <progress id="g-progress" aria-label="Visning i øvelsen"></progress>
+          </div>
+          <div id="d-offset" hidden>
+            <div class="p-row"><b id="d-current"></b><span id="d-min"></span></div>
+            <div id="d-result" role="status"></div>
+            <div class="d-options"><button id="d-apply" hidden></button><button id="d-base" hidden>Tilbake til eget mål</button></div>
+            <details><summary>Sammenlign plasseringer</summary>
+              <div id="d-score"></div>
+              <p>153 plasseringer langs midtlinjen, fra −76 til +76 mm. Vi prioriterer størst mulig minstebit ved fem plasseringer innenfor ±2 mm. Ved jevnt resultat teller også småbiter, svinn og balansen mellom endene.</p>
+              <p>Minstemålet er den korte siden av rektangelet rundt en bit, målt langs planken. 25 mm er et varsel i skissen. Sjekk alltid faktisk lås og støtte på stedet.</p>
+            </details>
+          </div>
+          <div id="k-part-picker" hidden>
+            <div class="plank-line"><select id="k-part" aria-label="Velg planke"></select><span id="k-part-count"></span></div>
+            <button id="p-jumps" aria-controls="k-jump" aria-expanded="false">Hopp til</button>
+            <div id="k-jump"></div>
+          </div>
+          <div id="p-work" hidden>
+            <div class="p-row"><label id="p-label"><input type="checkbox" id="p-tick"><b id="p-mark"></b></label><button id="p-more">Neste uprøvde →</button></div>
+            <div class="p-row"><span id="p-total"></span><span id="p-shared"></span></div>
+          </div>
+          <div id="p-intro" aria-live="polite" aria-atomic="true"><h2 id="k-title"></h2><div id="k-copy"></div></div>
+          <div id="k-instruction" hidden>
+            <div id="k-watch"></div>
+            <p id="k-stop"></p>
+            <div class="p-row" id="p-links"><a href="#ovelse-1">Se klikkrekkefølgen →</a><button id="p-csv">Deleliste ↓</button></div>
+            <details id="k-small"><summary id="k-small-summary"></summary><p>Kontroller små ender og smale innhakk i full størrelse. Prøv å forskyve mønsteret langs midtlinjen. Kontroller alle soner på nytt.</p><div id="k-small-list"></div></details>
+            <details><summary>Slik merker og kapper du</summary>
+              <ol><li>Prøvelegg på papp. Sjekk hvilken ende og hvilken lås du trenger. Sett et kryss på avkappet.</li>
+              <li>Bruk vinkelhake på rette kanter og pappmal ved karmer, bein og innhakk. Mål fra samme hjørne. Ikke trekk fra 8 mm to ganger.</li>
+              <li>Etter avklaring av skjøten kan du teipe rundt streken, støtte begge sider og holde sagbanen fri. Bruk skarpt blad, vernebriller og støvmaske. Følg verktøyets sikkerhetsregler.</li>
+              <li>Bruk håndsag fra dekorsiden eller stikksag fra baksiden etter anvisningen. Vend malen med planken og merk baksiden på nytt. Prøvekapp på en rest.</li>
+              <li>Fjern spon fra låsen. Kontroller åpningen med 8 mm kiler. Ikke slå på låsen eller fest gulvet til underlaget.</li></ol>
+              <a href="#kjokken-9">Se standard startkapp uten frise →</a>
+            </details>
+          </div>
+          <details id="k-datum" hidden><summary>Rommål og midtlinje</summary>
+            <p id="m-state"></p>
+            <p id="m-alert" class="warn" role="alert" hidden></p>
+            <div id="m-geometry"></div>
+            <p id="m-square" role="status"></p>
+            <div id="m-central">
+            <p>Mål i gulvhøyde. Sett et merke halvveis mellom karmene i buen. Trekk en rett linje gjennom merket parallelt med langveggene i spisestua.</p>
+            <div class="datum-grid">
+              <label>Fri bredde i buen<span><input id="k-wide" inputmode="decimal" aria-label="Fri bredde i buen i millimeter" placeholder="1 935">mm</span></label>
+              <label>Endeskap til linjen<span><input id="k-axis" inputmode="decimal" aria-label="Endeskap til midtlinjen i millimeter" placeholder="4 250">mm</span></label>
+              <label>Skap til balkongvegg<span><input id="k-back" inputmode="decimal" aria-label="Skaplinje ved vinduet til balkongvegg i millimeter" placeholder="600">mm</span></label>
+
+            </div>
+            <p>Mål vinkelrett fra endeskapene til linjen. Dette målet har forrang hvis du også har målt fra venstre vegg til buen. Forleng skaplinjen ved vinduet til spisestua og mål fra den til innsiden av balkongveggen.</p>
+            <p><a href="#kjokken-1">Skapavstand</a> · <a href="#kjokken-4">Kjøkkendør</a> · <a href="#kjokken-5">Nisjer</a></p>
+            </div>
+            <div class="datum-grid"><label>Langs linjen<span><input id="k-shift" type="text" aria-label="Forskyvning i millimeter" inputmode="text" placeholder="0">mm</span></label>
+            <p>−76 til +76 mm langs V-spissene.</p></div>
+            <button id="m-clear-test" hidden>Avslutt prøven med +57 mm</button>
+            <button id="p-return">Tilbake til modellen ↑</button>
+          </details>
+          <div id="k-measures">
+            <label>Lengde<span><input id="k-length" inputmode="decimal" aria-label="Lengde i millimeter" placeholder="2 950">mm</span></label>
+            <label>Bredde<span><input id="k-width" inputmode="decimal" aria-label="Bredde i millimeter" placeholder="1 020">mm</span></label>
+          </div>
+          <div id="k-door" hidden>
+            <label>Åpningsbredde<span><input id="k-opening" inputmode="decimal" aria-label="Åpningsbredde i millimeter" placeholder="895">mm</span></label>
+            <label>Dybde i åpningen<span><input id="k-reveal" inputmode="decimal" aria-label="Dybde i kjøkkenåpningen i millimeter" placeholder="100">mm</span></label>
+            <label>Til første karm<span><input id="k-jamb" inputmode="decimal" aria-label="Fra benkelinjen ved vinduet til første karm i millimeter" placeholder="85">mm</span></label>
+          </div>
+          <div id="k-bays" hidden>
+            <label>Nisje<select id="k-bay"><option>Komfyr</option><option>Oppvaskmaskin</option><option>Kjøl og frys</option></select></label>
+            <div id="k-recess"></div>
+          </div>
+          <div id="k-border" hidden><label><input type="checkbox" id="k-compare" checked> Vis frise · 107,95 mm</label>
+            <button id="k-sample" type="button" hidden>Se fire prøverader</button></div>
+          <p id="k-advice" class="hint"></p>
+          <div class="p-row" id="room-links"><a id="k-other" href="#spisestue-1-akse">Prøv fra spisestua →</a></div>
+          <div id="k-reference"></div>
+        </div>
+      </div>
+    </article>
+    <div id="k-print"></div>
+    <section id="ramme" data-name="Gulv og ramme">
+      <h1>Palermo i fiskebein</h1>
+      <p class="intro">BerryAlloc Zenn Click Comfort 55 Herringbone &nbsp;·&nbsp; 60002246</p>
+      <div class="split">
+        <figure>
+          <div class="wood">
+            <canvas id="oak" width="1200" height="1080" role="img" aria-label="Fiskebein med en liggende rad langs hver vegg. En planke er 107,95 mm bred."></canvas>
+            <svg viewBox="0 0 600 540" aria-hidden="true">
+              <path d="M27 162V154M27 158H89M89 162V154" stroke="white" stroke-width="2" fill="none"/>
+              <text x="104" y="165" fill="white" font-size="21" font-weight="600">107,95 mm</text>
+            </svg>
+          </div>
+          <figcaption>Forslag med én rad kantbord og gjæret hjørne. Fargen er illustrativ. <a href="#spisestue-1-akse">Prøv fra spisestua i 3D.</a></figcaption>
+        </figure>
+        <div>
+          <h2>Før du kapper</h2>
+          <label class="task"><input type="checkbox" id="product"><span><b>Sjekk etiketten</b>Se etter <a href="https://www.berryalloc.com/nb-no/produkter/zenn/60002246" target="_blank" rel="noopener">60002246</a>, 6 mm klikkvinyl med A- og B-planker. Sjekk at eskene har samme partinummer.</span></label>
+          <label class="task"><input type="checkbox" id="mock"><span><b>Prøvelegg et hjørne</b>Legg løse prøver langs to vegger med 8 mm kiler. Marker innerkanten av frisen med teip ca. 116 mm fra veggen. Tegn hjørneskjøten på teipen og la bordene være hele til skjøten er avklart.</span></label>
+          <label class="task"><input type="checkbox" id="joint"><span><b>Avklar skjøten</b>Kappet fiskebein mangler klikklås mot frisen. Be BerryAlloc om en skjøtetegning for hjørner og åpninger, eller velg fiskebein helt ut til veggspalten.</span></label>
+          <p class="warning"><strong>Stopp før kapping.</strong> 5G-manualen viser ingen frise. Vent på skriftlig løsning. Ikke lim eller skru gulvet fast.</p>
+          <details class="contact">
+            <summary>Spør BerryAlloc om frisen</summary>
+            <p id="request">Jeg ønsker sammenhengende Palermo 60002246 med V-spissene fra balkongsiden mot stua, sentrert i åpningen mellom spisestua og stua. Kjøkkenet ligger på siden av spisestua. Kan jeg starte ved balkongveggen i spisestua, treffe midten av buen og legge inn på kjøkkenet til siden? Hvilken startvegg og monteringsrekkefølge anbefaler dere? Skapene står, mens komfyr, oppvaskmaskin, kjøleskap og fryser er fjernet. Hvordan legger jeg inn i nisjene og ut på begge sider av åpningen uten å legge baklengs? Kan jeg bruke én rad av de samme A/B-plankene som frise langs vegger og skap, uten å krysse åpningene? Kan dere sende en godkjent detalj for overgangen fra kappet fiskebein til frise, kortskjøter, hjørner og åpninger på <span id="k-ask-width">895</span> mm (kjøkken), <span id="k-ask-wide">1 935</span> mm (bue)? <span id="k-ask-details"></span> Skal det være profil ved metallisten, gjennom buen eller mot den åpne gangen? Hvilke spalter og kappmål gjelder, og hvordan påvirkes garantien?</p>
+            <button type="button" id="copy">Kopier spørsmål</button> &nbsp; <a href="https://www.berryalloc.com/nb-no/ta-kontakt-med-oss" target="_blank" rel="noopener">Kontakt BerryAlloc ↗</a>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="mengder" data-name="Rom og mengder">
+      <h1>Mål opp de seks rommene</h1>
+      <p class="intro">Bruk målene i boligen før du bestiller. Bad og balkong er utelatt.</p>
+      <div class="split">
+        <div>
+          <table id="amounts">
+            <caption>Gulvareal i m²</caption>
+            <thead><tr><th>Rom</th><th>Modell</th><th>Eget mål</th></tr></thead>
+            <tbody></tbody>
+            <tfoot><tr><th>Sum</th><td id="base"></td><td id="net"></td></tr></tfoot>
+          </table>
+          <label class="row">Tillegg for kapp og svinn <select id="waste"><option>0 %</option><option>10 %</option><option selected>15 %</option><option>20 %</option><option>25 %</option></select></label>
+          <output id="order" aria-live="polite"></output>
+          <p class="hint">30 planker per eske, 15 A og 15 B. Vi runder opp én gang for hele boligen. Tomt felt bruker modellmålet. Skriv 0 for å ta ut et rom.</p>
+        </div>
+        <div>
+          <h2>Fra tegning til bestilling</h2>
+          <details class="contact" id="photo-sizes">
+            <summary>Avlesninger fra målebåndet</summary>
+            <p>Omtrentlige mål fra bildene. Bruk dem som kontrollpunkter før du måler i gulvhøyde.</p>
+            <dl><dt>Lite soverom · vegg til karm mot badet (1303)</dt><dd>80 cm</dd>
+            <dt>Gang · til terskelkanten</dt><dd>109 cm</dd>
+            <dt>Gang mot bad · til hjørnet (1307)</dt><dd>66 cm</dd>
+            <dt>Bue · spisestue til stue (1309)</dt><dd>193–194 cm</dd>
+            <dt>Kjøkkenåpning</dt><dd>89–90 cm</dd>
+            <dt>Mellom benkeplatene</dt><dd>100 cm</dd>
+            <dt>Komfyrnisje</dt><dd>61 cm</dd></dl>
+            <p>Skissen bruker midten av intervallene for åpningene. Overhenget på benkeplatene gjør at målet ved skapbeina kan være større. Kontroller <a href="#kjokken-1">gulvbredden</a> og <a href="#kjokken-8">midtlinjen</a> før prøvelegging.</p>
+          </details>
+          <label class="task"><input type="checkbox" id="measures"><span><b>Mål rommene på nytt</b>Mål hver side og begge diagonaler. Del L-gangen i to rektangler. Legg til gulv i åpningene én gang og trekk fra faste skap, kjøkkeninnredning og andre faste konstruksjoner. Før nettoarealene i tabellen.</span></label>
+          <label class="task"><input type="checkbox" id="border-length"><span><b>Mål frisen på gulvet</b>Mål midt på den planlagte plankeraden, fra midtlinje til midtlinje i hjørnene. Følg alle innhakk. Trekk fra avbrudd, og tell en felles stripe i en åpning bare én gang.</span></label>
+          <div class="note">
+            <label class="row" for="run">Samlet friselengde i meter <input id="run" placeholder="–" inputmode="decimal"></label>
+            <output id="border" aria-live="polite"></output>
+            <p class="hint">Ved en sammenhengende overgang til spisestua skal ingen frise krysse åpningen. Mål kun de planlagte kantene. Én planke er ca. 610 × 107,95 mm. Frisen inngår i gulvarealet. Ikke legg den til på nytt.</p>
+          </div>
+          <label class="task"><input type="checkbox" id="waste-check"><span><b>Kontroller svinn og partier</b>15 % er et justerbart anslag. Kontroller mot faktisk kapp, antall hele A/B-planker og reserve til reparasjoner før kjøp. Hold samme parti i hvert sammenhengende felt.</span></label>
+          <p class="hint">Arealene kommer fra grunnplanen. Denne beregningen endrer ikke prisene eller Gerflor-valget i budsjettet.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="utstyr" data-name="Verktøy og klima">
+      <h1>Gjør klart til legging</h1>
+      <p class="intro">Start minst to døgn før første planke skal legges.</p>
+      <div class="split">
+        <div>
+          <h2>Dette trenger du</h2>
+          <label class="task"><input type="checkbox" id="measure-tools"><span><b>Måling og merking</b>Ta fram målebånd, blyant, vinkel, rettholt på 1 m og 20 cm, målekile, maskeringstape og snor eller laser. Skaff 8 mm avstandskiler og en egnet fuktmåling for undergulvet.</span></label>
+          <label class="task"><input type="checkbox" id="cut-tools"><span><b>Kapping og montering</b>Ha skarp håndsag eller stikksag med egnet blad, kniv, stabilt sagunderlag, klosser, støvsuger og 5G-demonteringspinne. Finn pinnen i pakken når du åpner eskene etter akklimatisering.</span></label>
+          <label class="task"><input type="checkbox" id="protection"><span><b>Beskytt deg og gulvet</b>Bruk vernebriller, støvmaske og hørselvern ved saging. Følg verktøyets sikkerhetsråd. Bruk hansker ved håndtering av skarpe kapp og hold sagområdet atskilt fra leggefeltet.</span></label>
+        </div>
+        <div>
+          <h2>Før du åpner pakkene</h2>
+          <dl><dt>Akklimatisering</dt><dd>Minst 48 timer</dd><dt>Romtemperatur</dt><dd>18–25 °C</dd><dt>Relativ luftfuktighet</dt><dd>40–60 %</dd></dl>
+          <label class="task"><input type="checkbox" id="climate"><span><b>La eskene ligge flatt</b>Avslutt sparkling, maling og annet vått arbeid. La lukkede pakker ligge i rommet med luft rundt, maks. fem i høyden. Hold stabil temperatur under legging og minst ett døgn etter.</span></label>
+          <p class="note">Den <a href="https://mediacenter.bintg.com/api/wedia/dam/variation/9kcwb57gfjr6bj7g5ucq85bdmpd9z9mz9fp87ya/original" target="_blank" rel="noopener">norske manualen</a> (03/2024) angir minst 48 t og 15–25 °C. Den <a href="https://gulvlageret.dk/images/BerryAlloc/2026/installation_manual_lvt_5g_hb_01_26_lvt_berryalloc_ins_en.pdf" target="_blank" rel="noopener">internasjonale 5G-manualen</a> (01/2026) angir minst 24 t og 18–25 °C. Guiden bruker verdier innenfor begge. Kontroller anvisningen for ditt parti og avklar avvik før du starter.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="undergulv" data-name="Undergulv">
+      <h1>Kontroller undergulvet</h1>
+      <p class="intro">Undersøk underlaget i hvert rom, også ved skjøter og terskler.</p>
+      <div class="split">
+        <div>
+          <h2>Fast, rent og plant</h2>
+          <label class="task"><input type="checkbox" id="strip"><span><b>Finn det faste underlaget</b>Leiligheten har betongdekker. Sjekk hva som ligger over. Fjern løse og myke lag som teppe, kork, linoleum og myk vinyl. Avklar ukjente gamle belegg og lim før du river eller sliper. Ikke bygg på et løst, flytende gulv.</span></label>
+          <label class="task"><input type="checkbox" id="flat"><span><b>Legg rettholten i flere retninger</b>Mål største glippe med en målekile. Bruk maks. 3 mm over 1 m og 1 mm over 20 cm. Marker topper og søkk, reparer sprekker og avrett ved behov. La det tørke, støvsug og mål igjen.</span></label>
+          <p class="hint">Kortmålet følger den strengere norske anvisningen. Ved fliser må du sjekke kanter og fuger over 5 mm. Ikke legg nye skjøter rett over flisfugene. Avklar retningen over eksisterende bord med leverandøren.</p>
+        </div>
+        <div>
+          <h2>Dokumenter fukt og varme</h2>
+          <table>
+            <caption class="hint">Maksimal restfukt målt med CM-metoden</caption>
+            <thead><tr><th>Underlag</th><th>Uten varme</th><th>Med varme</th></tr></thead>
+            <tbody><tr><td>Betong</td><td>2,0 CM%</td><td>1,8 CM%</td></tr><tr><td>Gips</td><td>0,5 CM%</td><td>0,3 CM%</td></tr></tbody>
+          </table>
+          <label class="task"><input type="checkbox" id="dry"><span><b>Få bekreftet at gulvet er tørt</b>Ta vare på måleresultatet for hvert underlag. Et hygrometer i rommet måler ikke restfukt i betong. Avklar metode og grense for treverk med fagperson. Vent ved for høy eller ukjent fukt.</span></label>
+          <label class="task"><input type="checkbox" id="heat"><span><b>Sjekk underlag og eventuell varme</b>Planken har integrert underlag. Ikke legg ekstra skum. Avklar behov for fuktsperre. Overflatetemperaturen skal ikke over 27 °C. Norsk manual anbefaler maks. 60 W/m² for elektrisk varme. Avklar varmekretser og oppstart med leverandør.</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section id="retning" data-name="Leggeretning">
+      <h1>Prøv mønsteret i boligen</h1>
+      <p class="intro">Legg en rekke V-spisser gjennom midten av åpningen mellom spisestua og stua.</p>
+      <div class="split">
+        <figure class="plan">
+          <!-- ROOM_PLAN -->
+          <figcaption>Grønn pil viser midtlinjen. Én rad kantbord følger vegger og skap. Begge åpningene holdes fri for tverrfrise. Grunnplanen viser opprinnelige skissetall. Dine egne mål vises i 3D. <a href="#spisestue-1-akse">Se midtlinjen og frisen i 3D.</a></figcaption>
+        </figure>
+        <div>
+          <h2>Se gjennom åpningene</h2>
+          <label class="task"><input type="checkbox" id="axis"><span><b>Finn midten av åpningen</b>Mål mellom karmene fra spisestua til stua og del på to. Bildet antyder 193–194 cm fri bredde. Midten ligger ca. 96,5–97 cm fra hver side. Merk en linje gjennom punktet parallelt med langveggene i spisestua. Prøv en rekke V-spisser langs linjen.</span></label>
+          <label class="task"><input type="checkbox" id="fields"><span><b>Sjekk overgangen</b>Prøv parallelle rekker mot <a href="#kjokken-1">kjøkkenet</a>. Kontroller nisjene og begge karmene med løse bord. Ikke start et eget felt som skal møte det første i åpningen.</span></label>
+          <p class="hint"><a href="#spisestue-1">Prøv de første bordene i spisestua.</a> Sjekk kjøkkenåpningen før du låser feltet. Bruk L- og U-skissene på side 3 i manualen. Del med profil der du ellers måtte legge baklengs.</p>
+          <label class="task"><input type="checkbox" id="profiles"><span><b>Planlegg profilene</b>Viderefør støpeskjøter og skill ulike gulvvarmekretser med T-profil. Del felt over 15 × 15 m ved vanlig temperaturvariasjon (5–40 °C), eller 30 × 30 m ved kontrollert 5–25 °C. Profil anbefales også ved mer enn 10 °C forskjell mellom rom.</span></label>
+          <p class="warning"><strong>Stopp på tørr side av badet.</strong> BerryAlloc utelukker bad i Skandinavia og utendørs bruk. Oppbretten på membranen ved terskelen er ikke bekreftet i tilstandsrapporten. La terskelen være urørt og få høyden avklart før du endrer overgangen.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="start" data-name="Startfelt">
+      <h1>Legg de første fire radene</h1>
+      <p class="intro">Prøv først på et åpent gulv. Bruk én stabel for A og én for B.</p>
+      <div class="split">
+        <figure>
+          <svg class="drawing" role="img" aria-label="Noten ligger mot deg og følger høyre kortside på A og venstre på B. Legg A, så B og en A til venstre for å låse den første V-en." viewBox="0 0 500 455">
+            <text x="25" y="38">Noten mot deg</text>
+            <path d="M28 67h193v35H28z" fill="#292820"/><path d="M279 67h193v35H279z" fill="#a9aaa1"/>
+            <path d="M28 103H222V67M278 67V103H472" stroke="#b74e1e" stroke-width="6" fill="none"/>
+            <g text-anchor="middle" font-size="19" font-weight="600">
+              <text x="125" y="91" fill="white">A</text><text x="375" y="91">B</text>
+              <text x="125" y="134">Høyre kortside</text><text x="375" y="134">Venstre kortside</text>
+            </g>
+            <path d="M25 162H475" stroke="#bfbdb4"/>
+            <text x="25" y="201">Den første V-en</text>
+            <path d="M25 228H475" stroke="#174f3e" stroke-width="3"/>
+            <text x="475" y="204" text-anchor="end" style="font-size:17px">Startvegg</text>
+            <g transform="translate(148 236) scale(.79) rotate(45)" stroke="#4e301d" stroke-width="1.5">
+              <rect width="203" height="36" fill="#935b37"/>
+              <rect x="203" y="-167" width="36" height="203" fill="#c69367"/>
+              <rect x="36" y="36" width="203" height="36" fill="#935b37"/>
+              <g font-size="20" text-anchor="middle" fill="white" stroke="none" font-weight="600">
+                <text x="110" y="25">1 · A</text><text transform="translate(221 -66) rotate(-90)" y="7" fill="#23190d">2 · B</text>
+                <text x="128" y="61">3 · A</text>
+              </g>
+            </g>
+
+            <text x="250" y="440" text-anchor="middle" font-size="19">↓ Leggeretning</text>
+          </svg>
+          <figcaption>Øverst ser du hvordan du kjenner igjen noten, markert i rustfarge. Nederst ser du rekkefølgen fra oversiden. <a href="#kjokken-7">Vis rekkefølgen i 3D</a></figcaption>
+          <a href="#ovelse-1" class="film">Øv på de fire første radene i 3D →</a><br>
+          <a class="film" target="_blank" rel="noopener" href="https://mediacenter.bintg.com/api/wedia/dam/variation/9kcwb57gfjr6bj7g5ucq85bdmcegjtor3kzawka/pdf,HD%20(%201280%20x%20720%20),ia_preview_video_source,thumbnailScreen.webp/5g_herringbone_06_24_lvt_berryalloc_insvid_nb">Se BerryAllocs monteringsfilm på norsk ↗</a>
+        </figure>
+        <div>
+          <h2>Begynn med A</h2>
+          <label class="task"><input type="checkbox" id="sort"><span><b>Sorter og inspiser</b>Bland planker fra flere esker i samme parti. Se etter skader og rens sporene. Se på merkingen bak. A har svart bakside og B har grå. Med langnoten mot deg fortsetter sporet til høyre på A og til venstre på B.</span></label>
+          <label class="task"><input type="checkbox" id="v"><span><b>Klikk sammen A, B og A</b>Legg A i 45° mot startveggen. Koble B vinkelrett på A som vist. Før langsiden inn i sporet, rett inn hjørnet og senk planken så kortlåsen går i inngrep. Sett neste A på venstre side for å stabilisere V-en. Notene skal peke i leggeretningen.</span></label>
+          <label class="task"><input type="checkbox" id="four"><span><b>Bygg et rett startfelt</b>Fortsett mot høyre med neste A og B. Start og slutt med en hel V. Legg vekselvis B- og A-rader til feltet har minst fire rader. Sjekk med snor at spissene følger en rett linje, at skjøtene er tette og at kantene er i flukt.</span></label>
+          <p class="note"><strong>Åpen skjøt?</strong> Ikke slå på låsen eller brekk den løs. Skyv 5G-pinnen helt inn i kortlåsen, løft planken langs langsiden og rens låsen. Bytt skadde planker før du fortsetter.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="kapp" data-name="Kapp og tilpassing">
+      <h1>Kapp og tilpass feltet</h1>
+      <p class="intro">Her følger standardmetoden uten frise. Har du valgt ramme, følg BerryAllocs skriftlige detalj ved alle møter med frisen.</p>
+      <div class="split">
+        <div>
+          <p class="warning"><strong>Ingen bekreftet friseskjøt?</strong> Ikke kapp av klikklåsen for å støte en løs planke inntil feltet. Velg standard avslutning med veggmontert fotlist, eller vent med kappet.</p>
+          <label class="task"><input type="checkbox" id="center"><span><b>Sentrer før du sager</b>Merk midten av startveggen og av startfeltet. Rett dem inn for et enkelt rom. Kontroller ytterkantene og siktlinjen ved sammenhengende felt. Skyv feltet mot veggen. Trekk en strek parallelt med veggen gjennom hele første rad.</span></label>
+          <label class="task"><input type="checkbox" id="saw"><span><b>Støtt, teip og kapp</b>Teip sammen plankene på begge sider av streken. Støtt feltet stabilt på klosser med fri bane under sagbladet. Kapp med skarpt blad fra dekorsiden med håndsag eller fra baksiden med stikksag. Prøvekapp på en rest først.</span></label>
+          <label class="task"><input type="checkbox" id="rows"><span><b>Skyv feltet inntil kilene</b>Hold minst 8 mm fri spalte til vegger og faste gjenstander. Fortsett med en serie A og deretter B. Sjekk linjen og skjøtene for hver rad. Mål hver sidebit på stedet og ta høyde for spalten én gang.</span></label>
+        </div>
+        <div>
+          <figure>
+            <svg class="drawing" viewBox="0 0 480 238" role="img" aria-label="Mål X og Y langs de to sidene fra V-spissen til ferdig kant 8 mm fra veggen. Overfør målene til en A/B-trekant.">
+              <path d="M18 194H462" stroke="#a8a397" stroke-width="18"/>
+              <path d="M240 85 306 151H174Z" fill="#d5a97b"/>
+              <path d="M240 85 274 119 242 151H174Z" fill="#a56e46"/>
+              <path d="M173 152 240 85 307 152" fill="none" stroke="#583319" stroke-width="1.3"/>
+              <path d="M240 34 381 175 347 209 206 68Z" fill="#925e3a" transform="translate(0 -17)"/>
+              <path d="M206 68 240 102 133 209 99 175Z" fill="#ba8960" transform="translate(0 -17)"/>
+              <path d="M18 151H462V185H18Z" fill="#f2efe9" opacity=".8"/>
+              <path d="M18 151H462" stroke="#893616" stroke-width="3" stroke-dasharray="7 4"/>
+              <path d="M405 151H421M413 151V185M405 185H421" stroke="#222" stroke-width="2"/>
+              <text x="397" y="175" text-anchor="end" font-size="18">8 mm</text>
+              <g font-size="20" text-anchor="middle"><text x="149" y="85">X</text><text x="331" y="85">Y</text><text x="240" y="228">Vegg</text><text x="170" y="125">B</text><text x="311" y="125" fill="white">A</text></g>
+            </svg>
+            <figcaption>Siste felt uten frise. Stiplet linje viser kappet. Spalten er forstørret. <a href="#kjokken-11">Vis siste trekant i 3D</a></figcaption>
+          </figure>
+          <label class="task"><input type="checkbox" id="last"><span><b>Fyll siste trekant</b>Mål fra hjørnet der mønsteret slutter ut til den planlagte kanten langs begge skråsidene. Sett sammen en løs A/B-trekant. Merk X og Y, forbind punktene, kapp og prøv biten før den låses.</span></label>
+          <label class="task"><input type="checkbox" id="jamb"><span><b>Tilpass karmer og rør</b>Bruk en plankerest opp ned som høydemal ved vanlige innvendige trekarmer. Kapp karmen så gulvet kan gli under, fortsatt 8 mm fra veggen. Lag pappmal ved radiatorrør og behold fri klaring. Ikke kapp i badeterskel, ytterdør eller brannklassifiserte karmer.</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section id="kontroll" data-name="Lister og kontroll">
+      <h1>Avslutt og sjekk hvert rom</h1>
+      <p class="intro">Gjenta startfelt, tilpassing og sluttkontroll for hvert separate felt.</p>
+      <div class="split">
+        <div>
+          <h2>Siste runde</h2>
+          <label class="task"><input type="checkbox" id="gaps"><span><b>Trekk ut alle kilene</b>Kontroller klaringen hele veien, særlig ved skapbein, rør, dører og hjørner. Løsne og rett opp åpne skjøter eller kanter som står opp. Ikke fyll spalten med fugemasse.</span></label>
+          <label class="task"><input type="checkbox" id="trim"><span><b>Fest listene i veggen</b>Velg en fotlist som dekker spalten også ved skjeve vegger. Fest eventuell profilskinne i undergulvet etter profilanvisningen, med bevegelsesrom på begge sider. Ikke skru gjennom plankene eller lim listen til dem. Kontroller hvor rør og varmekabler ligger før innfesting.</span></label>
+          <label class="task"><input type="checkbox" id="clean"><span><b>Ta vare på gulvet</b>Støvsug og vask med godt oppvridd mopp og nøytralt middel. Tørk opp vann. Bruk filt under møblene og matte uten gummibakside. Ta vare på kvittering, endeetikett, bilder av spalter, fuktmåling, 5G-pinne og reserveplanker av begge typer.</span></label>
+        </div>
+        <div>
+          <h2>Rom for rom</h2>
+          <p class="hint">Kryss av etter kontroll av hver overgang, også ved sammenhengende legging.</p>
+          <div id="room-checks"></div>
+          <p class="note" id="finish" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <footer><a id="previous">← Forrige steg</a><a id="next">Neste steg →</a></footer>
+  </main>
+  <div id="p-pages"></div>
+  <dialog id="walk" aria-labelledby="walk-title">
+    <div class="walk-top">
+      <h2 id="walk-title">Målerunde</h2>
+      <span id="walk-total"></span>
+      <button id="walk-close" aria-label="Lukk målerunden">Lukk</button>
+    </div>
+    <div id="walk-body">
+      <div class="walk-location">
+        <select id="walk-room" aria-label="Rom i målerunden"></select>
+        <select id="walk-field" aria-label="Velg målepunkt"></select>
+      </div>
+      <progress id="walk-progress" aria-label="Gulvmål registrert"></progress>
+      <div id="walk-measure">
+        <div id="walk-map"></div>
+        <h3 id="walk-name"></h3>
+        <p id="walk-how"></p>
+        <div class="walk-entry">
+          <label><input id="walk-input" aria-label="Avstand i millimeter" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="Mål eller lim inn"><span>mm</span></label>
+          <button id="walk-camera" aria-expanded="false" aria-controls="walk-photo">
+            <svg width="21" height="21" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12H2V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12" r="4"/></svg>Foto</button>
+        </div>
+        <p id="walk-error" role="alert"></p>
+        <div id="walk-note"><span id="walk-source"></span><button id="walk-clear">Fjern</button></div>
+        <div id="walk-photo" hidden></div>
+        <details id="walk-help"><summary>Bruke LiDAR på iPhone</summary>
+          <p>Safari har ikke tilgang til LiDAR. Du kan bruke Apples Måleverktøy, kopiere én avstand og lime den inn her. Skriv for eksempel 1935, 193,5 cm eller 1,935 m.</p>
+          <p>Med Foto kan du anslå avstanden i nettleseren. Legg et A4-ark eller en hel Palermo-planke flatt i samme plan som punktene. Bildet behandles bare her.</p>
+        </details>
+      </div>
+      <div id="walk-overview" hidden></div>
+      <div class="walk-tools">
+        <button id="walk-toggle">Alle mål</button>
+        <button id="walk-preview" hidden>Se i 3D →</button>
+        <button id="walk-download">Lagre målefil</button>
+        <button id="p-lidar">Åpne målefil</button>
+      </div>
+      <p id="walk-local">Lagres i denne nettleseren. Kontrollmål med målebånd før kapp.</p>
+    </div>
+    <div class="walk-bottom">
+      <button id="walk-back">Forrige</button>
+      <button id="walk-next">Lagre og gå videre</button>
+    </div>
+  </dialog>
+  <dialog id="lidar-dialog" aria-labelledby="lidar-title">
+    <div class="lidar-head">
+      <h2 id="lidar-title" tabindex="-1" autofocus>Åpne målefil</h2>
+      <button id="lidar-close">Avbryt</button>
+    </div>
+    <div id="lidar-body">
+      <div id="lidar-intro">
+        <p>Velg en målefil fra en tidligere målerunde. Du får se alle endringer før de brukes i 3D.</p>
+        <input type="file" accept=".json,application/json" id="lidar-file" hidden>
+        <button id="lidar-pick" class="lidar-primary">Velg målefil</button>
+        <p class="hint">JSON fra Palermo. Filen leses lokalt.</p>
+        <details id="lidar-paste">
+          <summary>Lim inn måledata</summary>
+          <textarea id="lidar-text" aria-label="Måledata i JSON" rows="4" maxlength="131072" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+          <button id="lidar-read" class="lidar-primary">Vis mål</button>
+        </details>
+      </div>
+      <div id="lidar-review" hidden>
+        <p id="lidar-info"></p>
+        <p class="hint">Kontrollmål med målebånd ved gulvet før du kapper.</p>
+        <div id="lidar-list"></div>
+      </div>
+    </div>
+    <p id="lidar-error" role="alert"></p>
+    <div id="lidar-actions" hidden>
+      <button id="lidar-new">Annen fil</button>
+      <button id="lidar-apply" class="lidar-primary"></button>
+    </div>
+  </dialog>
+  <!-- GUIDE_SCRIPT -->
+</body>
+</html>

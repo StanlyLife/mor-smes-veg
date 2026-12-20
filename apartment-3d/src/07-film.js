@@ -211,14 +211,14 @@ function filmCaption() { const b = $('#filmCap'); b.style.opacity = FILM.capA; $
 function filmCaptionCanvas(g, W, H) {
   const s = H / 720, txt = FILM_STAGES[FILM.stage][1], num = filmNum(FILM.stage);
   g.save(); g.textBaseline = 'middle';
-  g.font = `500 ${Math.round(17 * s)}px "Instrument Sans", sans-serif`; const brand = 'Mor Smes veg 11C · Stue · Oppussing', bwid = g.measureText(brand).width;
+  g.font = `500 ${Math.round(17 * s)}px "Hanken Grotesk", sans-serif`; const brand = 'Mor Smes veg 11C · Stue · Oppussing', bwid = g.measureText(brand).width;
   g.fillStyle = 'rgba(16,18,19,.55)'; g.beginPath(); g.roundRect(32 * s, 28 * s, bwid + 28 * s, 36 * s, 18 * s); g.fill(); g.fillStyle = '#F4F1EA'; g.fillText(brand, 46 * s, 46 * s);
   if (FILM.capA > 0) {
-    g.globalAlpha = FILM.capA; g.font = `600 ${Math.round(30 * s)}px "Bricolage Grotesque", "Instrument Sans", sans-serif`;
+    g.globalAlpha = FILM.capA; g.font = `600 ${Math.round(30 * s)}px "Newsreader", Georgia, serif`;
     const pad = 20 * s, tw = g.measureText(txt).width, nw = num ? 52 * s : 0, bh = 62 * s, x = 32 * s, y = H - bh - 34 * s;
     g.fillStyle = 'rgba(16,18,19,.74)'; g.beginPath(); g.roundRect(x, y, tw + 2 * pad + nw, bh, 14 * s); g.fill();
     g.fillStyle = '#F4F1EA'; g.fillText(txt, x + pad + nw, y + bh / 2 + 1 * s);
-    if (num) { g.font = `500 ${Math.round(22 * s)}px "IBM Plex Mono", monospace`; g.fillStyle = '#E3B13A'; g.fillText(num, x + pad, y + bh / 2 + 1 * s); }
+    if (num) { g.font = `500 ${Math.round(22 * s)}px "Hanken Grotesk", sans-serif`; g.fillStyle = '#a1d7bd'; g.fillText(num, x + pad, y + bh / 2 + 1 * s); }
   }
   g.restore();
 }
@@ -230,6 +230,7 @@ function filmTick() {
 }
 async function filmPlay() {
   if (FILM.on) return;
+  if (placing) cancelTools();
   document.body.classList.add('filming'); $('#filmBtn').textContent = 'Stop'; $('#filmCap').style.opacity = 0;
   await new Promise(r => setTimeout(r, 40));
   filmBuild(); FILM.on = true; FILM.paused = false; controls.enabled = false; FILM.t0 = performance.now(); filmApply(0);
@@ -256,7 +257,7 @@ async function filmRecord(o = {}) {
     await fetch(url + 'f' + String(i).padStart(5, '0') + '.jpg', { method: 'POST', body: blob });
     FILM.progress = (i + 1) / N;
   }
-  renderer.setPixelRatio(pr); if (composer) composer.setPixelRatio(pr);
+  renderer.setPixelRatio(pr);
   if (o.done && FILM.rec) await fetch(url + 'done.txt', { method: 'POST', body: String(N) });
   FILM.rec = false; filmStop(); FILM.done = true;
 }

@@ -5,7 +5,7 @@ const THEME_KEY = 'msv11c.theme', CALIB_KEY = 'msv11c.calibration', BUDGET_STATE
 function applyPlannerTheme() {
   const saved = LS.get(THEME_KEY);
   if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
-  else document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', 'light');
 }
 function togglePlannerTheme() {
   const cur = document.documentElement.getAttribute('data-theme');
@@ -54,13 +54,13 @@ function roomBudgetEstimate(roomId) {
     const mode = prefs?.bathMode || 'tileOnTile';
     const base = d.bathroom.scenarios[0].total;
     const slats = (prefs?.includeCeilingPanels !== false && d.ceilingPanels) ? d.ceilingPanels.rooms.find(r => r.id === 'bathroom')?.cost : null;
-    if (mode === 'none') return { min: slats ? slats.min : 0, max: slats ? slats.max : 0, sub: slats ? 'Spiletak only (existing tiles kept)' : 'Keeping existing 2019 bathroom (TG3 note)' };
+    if (mode === 'none') return { min: slats ? slats.min : 0, max: slats ? slats.max : 0, sub: slats ? 'Kun spiletak (eksisterende fliser beholdes)' : 'Eksisterende bad fra 2019 beholdes (TG3-merknad)' };
     if (mode === 'fullRehab') {
       const f = prefs?.bathFullRehab || { min: 260000, max: 380000 };
-      return { min: f.min + (slats ? slats.min : 0), max: f.max + (slats ? slats.max : 0), sub: 'Full wet-room rehab (TG3 fix)' + (slats ? ' + spiletak' : '') };
+      return { min: f.min + (slats ? slats.min : 0), max: f.max + (slats ? slats.max : 0), sub: 'Full rehabilitering av bad (TG3-utbedring)' + (slats ? ' + spiletak' : '') };
     }
     const extraMin = prefs?.bathDocExtra?.min || 0, extraMax = prefs?.bathDocExtra?.max || 0;
-    return { min: base.min + extraMin + (slats ? slats.min : 0), max: base.max + extraMax + (slats ? slats.max : 0), sub: 'Tile-on-tile' + (slats ? ' + Deco HDPS spiletak' : '') };
+    return { min: base.min + extraMin + (slats ? slats.min : 0), max: base.max + extraMax + (slats ? slats.max : 0), sub: 'Flis på flis' + (slats ? ' + Deco HDPS spiletak' : '') };
   }
   const r = d.rooms?.find(x => x.id === roomId); if (!r) return null;
   const a = d.assumptions, diy = prefs?.diy || {};
@@ -73,12 +73,12 @@ function roomBudgetEstimate(roomId) {
   const cMin = diy.ceiling ? 0 : r.floorArea * a.ceilingFilling.min;
   const cMax = diy.ceiling ? 0 : r.floorArea * a.ceilingFilling.max;
   let min = fMin + wMin + cMin, max = fMax + wMax + cMax;
-  const parts = ['Floor + walls + ceiling'];
+  const parts = ['Gulv, vegger og tak'];
   if (roomId === 'r_kitchen' && prefs?.includeKitchen !== false && d.kitchen) {
     const k = d.kitchen.total, demo = d.kitchen.items.find(x => x.id === 'demolition');
     min += k.min - (diy.kitchenDemo && demo ? demo.labourMin : 0);
     max += k.max - (diy.kitchenDemo && demo ? demo.labourMax : 0);
-    parts.push('+ IKEA METOD kitchen');
+    parts.push('+ IKEA METOD-kjøkken');
   }
   if (roomId === 'r_entry' && prefs?.includeCeilingPanels !== false && d.ceilingPanels) {
     const h = d.ceilingPanels.rooms.find(x => x.id === 'hallway')?.cost;
@@ -86,7 +86,7 @@ function roomBudgetEstimate(roomId) {
     if (h) {
       min += h.min - (diy.ceiling ? 0 : cr.min);
       max += h.max - (diy.ceiling ? 0 : cr.max);
-      parts.push('+ hallway spiletak');
+      parts.push('+ spiletak i gang');
     }
   }
   return { min, max, sub: parts.join(' ') + (Math.abs(deltaH) > 0.005 ? ` · H=${ceilH.toFixed(2)} m` : '') };
@@ -97,25 +97,26 @@ function isArtifactMode() {
 function roomCostHtml(r) {
   const est = roomBudgetEstimate(r.id); if (!est) return '';
   const href = `./kostnader.html#${encodeURIComponent(r.id)}`;
-  return `<div class="sec"><h4>Renovation budget</h4><div class="cost-card"><div class="cost-card-row"><b>${fmtKrRange(est.min, est.max)}</b><a id="rm-cost-link" href="${href}">${isArtifactMode() ? 'Summary →' : 'Kostnader →'}</a></div><small>${esc(est.sub)} · incl. VAT, excl. reserve</small></div></div>`;
+  const spec = r.floor === 'palermo' ? ' · Gerflor i budsjettet' : '';
+  return `<div class="sec room-budget"><h4>Oppussingsbudsjett</h4><div class="cost-card"><div class="cost-card-row"><b>${fmtKrRange(est.min, est.max)}</b><a id="rm-cost-link" href="${href}">Se budsjett ↗</a></div><small>${esc(est.sub)} · inkl. mva., uten reserve${spec}</small></div></div>`;
 }
 function openCostsModal(focusRoomId) {
   const d = BUDGET_DATA;
-  if (!d) { toast('Budget data is available on the web deployment (kostnader.html)'); return; }
+  if (!d) { toast('Du finner budsjettet i nettversjonen på kostnader.html'); return; }
   const rows = d.rooms.map(r => {
     const e = roomBudgetEstimate(r.id);
-    return `<tr${r.id === focusRoomId ? ' style="background:var(--accent-soft)"' : ''}><td>${esc(r.name)}</td><td class="n">${r.floorArea.toFixed(1)} m²</td><td class="n">${fmtKrRange(e.min, e.max)}</td></tr>`;
+    return `<tr${r.id === focusRoomId ? ' style="background:var(--accent-soft)"' : ''}><td>${esc(r.name)}</td><td class="n">${fmtA(r.floorArea)}</td><td class="n">${fmtKrRange(e.min, e.max)}</td></tr>`;
   }).join('');
   const bath = roomBudgetEstimate('r_bath');
   const tot = d.ceilingPanels?.projectTotals?.[1] || d.kitchen?.projectTotal || d.totals.total;
-  const body = `<p>Room-by-room refurbishment estimate for Mor Smes veg 11C (NOK incl. VAT, before 15 % reserve). Full interactive configurator, tender brief export and Excel download live at <code>kostnader.html</code> on the hosted site.</p>
+  const body = `<p>Alle anslag er i kroner inkludert mva. før 15 % reserve. På <code>kostnader.html</code> kan du tilpasse budsjettet, lage en forespørsel og laste ned Excel-filen.</p>
     <div class="tiles">
-      <div class="tile"><span>Surfaces (6 dry rooms)</span><b>${fmtKrRange(d.totals.total.min, d.totals.total.max)}</b><small>62.4 m² floor · 152.1 m² walls</small></div>
-      <div class="tile"><span>New IKEA kitchen</span><b>${fmtKrRange(d.kitchen.total.min, d.kitchen.total.max)}</b><small>METOD + custom fronts + 6 appliances</small></div>
-      <div class="tile"><span>Full project (incl. bath &amp; spiletak)</span><b>${fmtKrRange(tot.min, tot.max)}</b><small>Excel baseline (${d.asOf})</small></div>
+      <div class="tile"><span>Overflater i seks tørre rom</span><b>${fmtKrRange(d.totals.total.min, d.totals.total.max)}</b><small>${fmtA(d.rooms.reduce((sum, r) => sum + r.floorArea, 0))} gulv · ${fmtA(d.rooms.reduce((sum, r) => sum + r.wallArea, 0))} vegger</small></div>
+      <div class="tile"><span>Nytt IKEA-kjøkken</span><b>${fmtKrRange(d.kitchen.total.min, d.kitchen.total.max)}</b><small>METOD, spesialfronter og hvitevarer</small></div>
+      <div class="tile"><span>Hele boligen med bad og spiletak</span><b>${fmtKrRange(tot.min, tot.max)}</b><small>Grunnlag fra Excel (${d.asOf})</small></div>
     </div>
-    <div class="tablewrap"><table class="data"><thead><tr><th>Room</th><th class="n">Floor</th><th class="n">Estimate</th></tr></thead><tbody>${rows}<tr${focusRoomId === 'r_bath' ? ' style="background:var(--accent-soft)"' : ''}><td>Bad</td><td class="n">${d.bathroom.floorArea.toFixed(1)} m²</td><td class="n">${fmtKrRange(bath.min, bath.max)}</td></tr></tbody></table></div>`;
-  openModal('Oppussingskostnader', `Budget summary · synced ${d.asOf}`, body);
+    <div class="tablewrap"><table class="data"><thead><tr><th>Rom</th><th class="n">Gulv</th><th class="n">Anslag</th></tr></thead><tbody>${rows}<tr${focusRoomId === 'r_bath' ? ' style="background:var(--accent-soft)"' : ''}><td>Bad</td><td class="n">${fmtA(d.bathroom.floorArea)}</td><td class="n">${fmtKrRange(bath.min, bath.max)}</td></tr></tbody></table></div>`;
+  openModal('Oppussingskostnader', `Budsjettoversikt · Oppdatert ${d.asOf}`, body);
 }
 function handleCostsNav(e, roomId) {
   if (isArtifactMode()) { e.preventDefault(); openCostsModal(roomId); }
@@ -131,13 +132,14 @@ if (!BUDGET_DATA && ['http:', 'https:'].includes(location.protocol)) {
 }
 
 // ---------- 3. Real-time 3D Split-Screen Before/After Compare ----------
-const COMPARE = { on: false, mode: 'split', split: 0.5, baseKey: 'listing', baseLabel: 'As listed', scene: null, sun: null, hemi: null, amb: null };
+const COMPARE = { on: false, mode: 'split', split: 0.5, baseKey: 'listing', baseLabel: 'Fra annonsen', scene: null, sun: null, hemi: null, amb: null };
 function compareBaseOptions() {
   const opts = [
-    { key: 'listing', label: 'As listed', get: () => defaultState() },
+    { key: 'listing', label: 'Fra annonsen', get: () => defaultState() },
+    { key: PALERMO_ID, label: PALERMO_NAME, get: () => palermoState() },
     { key: 'budsjett', label: 'Planlagt oppussing (budsjett)', get: () => budgetState() },
     { key: 'oppussing', label: 'Oppussing', get: () => rehabState() },
-    { key: 'renovated', label: 'Renovated', get: () => renovatedState() },
+    { key: 'renovated', label: 'Ferdig oppusset', get: () => renovatedState() },
   ];
   for (const d of store.designs) {
     if (d.id === store.active || opts.some(o => o.key === d.id || o.label === d.name)) continue;
@@ -173,7 +175,13 @@ function compareBuild(baseKey) {
   const ch = hemi.clone(), ca = amb.clone(), csun = sun.clone();
   csun.target = new THREE.Object3D(); csun.target.position.copy(sun.target.position);
   cs.add(ch, ca, csun, csun.target);
-  if (ENV.visible) cs.add(buildGround());
+  if (ENV.visible) {
+    const outdoors = ENV.clone();
+    outdoors.traverse(o => { o.userData.sharedGeo = true; });
+    const sky = SKY_DOME.clone();
+    sky.userData.sharedGeo = true;
+    cs.add(outdoors, sky);
+  }
 
   // Build baseline meshes using existing builders, then restore active design untouched
   const savedState = state, savedSel = view.sel, savedLamps = LAMPS_ON.v;
@@ -189,6 +197,7 @@ function compareBuild(baseKey) {
   for (const k of moveKeys) {
     if (!groups[k].children.length) continue;
     const wrap = new THREE.Group();
+    wrap.name = 'compare-' + k;
     wrap.add(...[...groups[k].children]);
     cs.add(wrap);
   }
@@ -229,19 +238,20 @@ function compareUpdateUI() {
   bar.hidden = !on;
   if (!on) return;
   div.style.left = (COMPARE.split * 100).toFixed(2) + '%';
-  lt.textContent = split ? `Before · ${COMPARE.baseLabel}` : `Peeking · ${COMPARE.baseLabel} (press B to toggle)`;
-  rt.textContent = `Active · ${activeDesign()?.name || 'Current'}`;
+  lt.textContent = split ? `Før · ${COMPARE.baseLabel}` : `Før · ${COMPARE.baseLabel} (B for å bytte)`;
+  rt.textContent = `Nå · ${activeDesign()?.name || 'Aktivt forslag'}`;
   const opts = compareBaseOptions();
-  bar.innerHTML = `<span style="font-size:12px;color:var(--muted)">Compare with</span>
-    <select id="cmpBaseSel" aria-label="Comparison design">${opts.map(o => `<option value="${esc(o.key)}"${o.key === COMPARE.baseKey ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
-    <button class="btn${split ? ' on' : ''}" id="cmpModeBtn">${split ? 'Split wipe' : 'Full peek'}</button>
-    <button class="btn" id="cmpCloseBtn">Done</button>`;
+  bar.innerHTML = `<span style="font-size:12px;color:var(--muted)">Sammenlign med</span>
+    <select id="cmpBaseSel" aria-label="Sammenligningsforslag">${opts.map(o => `<option value="${esc(o.key)}"${o.key === COMPARE.baseKey ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
+    <button class="btn${split ? ' on' : ''}" id="cmpModeBtn">${split ? 'Delt visning' : 'Helskjerm'}</button>
+    <button class="btn" id="cmpCloseBtn">Ferdig</button>`;
   $('#cmpBaseSel', bar).onchange = e => { compareBuild(e.target.value); compareUpdateUI(); markDirty(); };
   $('#cmpModeBtn', bar).onclick = () => { COMPARE.mode = COMPARE.mode === 'split' ? 'peek' : 'split'; compareUpdateUI(); markDirty(); };
   $('#cmpCloseBtn', bar).onclick = compareClose;
 }
 function compareOpen(baseKey = COMPARE.baseKey) {
   if (FILM.on) filmStop();
+  if (placing) cancelTools();
   COMPARE.on = true;
   compareBuild(baseKey);
   compareUpdateUI();
@@ -258,7 +268,7 @@ function compareOnSwitch() {
   if (COMPARE.on) { compareUpdateUI(); markDirty(); }
 }
 function compareKey(shift) {
-  if (!COMPARE.on) { compareOpen('listing'); toast('Before / After compare · drag divider or press B'); return; }
+  if (!COMPARE.on) { compareOpen('listing'); toast('Dra skillelinjen for å sammenligne. Trykk B for å avslutte.'); return; }
   if (shift) { COMPARE.mode = COMPARE.mode === 'split' ? 'peek' : 'split'; compareUpdateUI(); markDirty(); }
   else compareClose();
 }
@@ -281,17 +291,18 @@ $('#compareBtn')?.addEventListener('click', () => COMPARE.on ? compareClose() : 
 
 // ---------- 4. Curated Room Camera Presets ("Views") ----------
 const CAMERA_VIEWS = [
-  { name: 'Overview · Bird’s-eye 3D', tag: '3D', mode: '3d', pos: [10.8, 10.5, 13.2], target: [4.4, 0.5, 3.2] },
-  { name: 'Stue · Listing photo 03 angle', tag: 'Walk', mode: 'walk', pos: [4.55, 8.05], yaw: -0.49, pitch: -0.06 },
-  { name: 'Stue · Sofa & west window', tag: 'Walk', mode: 'walk', pos: [4.35, 5.15], yaw: -2.08, pitch: -0.08 },
-  { name: 'Spisestue · Balcony & Øyeren view', tag: 'Walk', mode: 'walk', pos: [4.82, 3.70], yaw: 0.0, pitch: -0.05 },
-  { name: 'Kjøkken · U-shape & window', tag: 'Walk', mode: 'walk', pos: [3.10, 1.20], yaw: 1.53, pitch: -0.10 },
-  { name: 'Bad · Inside doorway (tiles & spiletak)', tag: 'Walk', mode: 'walk', pos: [1.85, 3.62], yaw: 1.19, pitch: -0.02 },
-  { name: 'Entré & gang · Slatted ceiling view', tag: 'Walk', mode: 'walk', pos: [2.42, 4.95], yaw: -0.16, pitch: 0.14 },
-  { name: 'Soverom 1 · Master bedroom', tag: 'Walk', mode: 'walk', pos: [6.76, 3.16], yaw: -0.82, pitch: -0.06 },
-  { name: 'Soverom 2 · Office / guest room', tag: 'Walk', mode: 'walk', pos: [3.15, 5.85], yaw: 2.45, pitch: -0.10 },
-  { name: 'Balkong · East lake view', tag: 'Walk', mode: 'walk', pos: [4.50, -1.15], yaw: -1.52, pitch: -0.05 },
-  { name: 'Plan · Architectural floor plan', tag: 'Plan', mode: 'plan' },
+  { name: 'Hele boligen', tag: '3D', mode: '3d', pos: [10.8, 10.5, 13.2], target: [4.4, 0.5, 3.2] },
+  { name: 'Stue · Fra annonsen', roomId: 'r_living', tag: 'Gå inn', mode: 'walk', pos: [4.46, 7.71], yaw: -.68, pitch: -.135 },
+  { name: 'Stue · Sofa og vestvindu', roomId: 'r_living', tag: 'Gå inn', mode: 'walk', pos: [4.25, 5.28], yaw: -2.09, pitch: -.15 },
+  { name: 'Spisestue · Utsikt mot Øyeren', roomId: 'r_dining', tag: 'Gå inn', mode: 'walk', pos: [4.78, 3.98], yaw: -.018, pitch: -.17 },
+  { name: 'Kjøkken · Ved vinduet', roomId: 'r_kitchen', tag: 'Gå inn', mode: 'walk', pos: [3.14, 1.18], yaw: 1.54, pitch: -.18 },
+  { name: 'Bad · Fra døren', roomId: 'r_bath', tag: 'Gå inn', mode: 'walk', pos: [1.79, 3.12], yaw: 2.15, pitch: -.32 },
+  { name: 'Bad · Servant og speil', roomId: 'r_bath', tag: 'Gå inn', mode: 'walk', pos: [1.15, 2.91], yaw: -3.06, pitch: -.24 },
+  { name: 'Entré og gang · Spiletak', roomId: 'r_entry', tag: 'Gå inn', mode: 'walk', pos: [2.42, 4.95], yaw: -0.16, pitch: 0.14 },
+  { name: 'Soverom 1 · Hovedsoverom', roomId: 'r_bed1', tag: 'Gå inn', mode: 'walk', pos: [6.87, 3.36], yaw: -.68, pitch: -.22 },
+  { name: 'Soverom 2 · Kontor og gjesterom', roomId: 'r_bed2', tag: 'Gå inn', mode: 'walk', pos: [3.15, 5.85], yaw: 2.45, pitch: -0.24 },
+  { name: 'Balkong · Utsikt mot øst', roomId: 'balcony', tag: 'Gå inn', mode: 'walk', pos: [4.55, -.76], yaw: -1.18, pitch: -.34 },
+  { name: 'Plantegning', tag: 'Plan', mode: 'plan' },
 ];
 function goCameraView(v) {
   if (FILM.on) filmStop();
@@ -310,11 +321,11 @@ function goCameraView(v) {
   }
   $('#viewsMenu').hidden = true;
   markDirty();
-  toast(v.name);
+  if (typeof EDITOR_UI === 'undefined' || EDITOR_UI?.mode !== 'experience') toast(v.name);
 }
 function renderViewsMenu() {
   const vm = $('#viewsMenu'); if (vm.hidden) return;
-  vm.innerHTML = `<div class="row" style="justify-content:space-between"><h4>Camera views</h4><button class="btn icon-only" id="vClose" aria-label="Close">✕</button></div>
+  vm.innerHTML = `<div class="row" style="justify-content:space-between"><h4>Kameravinkel</h4><button class="btn icon-only" id="vClose" aria-label="Lukk">✕</button></div>
     <div class="list">${CAMERA_VIEWS.map((v, i) => `<button class="view-item" data-camv="${i}"><span>${esc(v.name)}</span><small>${v.tag}</small></button>`).join('')}</div>`;
   $('#vClose', vm).onclick = () => { vm.hidden = true; };
   $$('[data-camv]', vm).forEach(b => b.onclick = () => goCameraView(CAMERA_VIEWS[+b.dataset.camv]));
@@ -395,11 +406,6 @@ addEventListener('keydown', e => {
 }, true);
 
 syncToolsDot();
-{
-  const sp = new URLSearchParams(location.search);
-  const autoSkip = sp.has('record') || sp.has('shots') || sp.has('room') || location.hash.startsWith('#design=');
-  if (!autoSkip && !LS.get(ONBOARD_KEY)) setTimeout(() => { if (!FILM.on) openWelcome(); }, 280);
-}
 
 // ---------- 5. Zero-backend Shareable Design Links (#design=...) ----------
 function bytesToB64Url(bytes) {
@@ -469,7 +475,11 @@ tryLoadSharedHash();
   if (roomParam) {
     setTimeout(() => {
       const r = findRoom(roomParam);
-      if (r) { select({ kind: 'room', id: r.id }); frameRoom(r.id); }
+      if (r) {
+        openTab('rooms');
+        if (typeof editorFocusRoom === 'function') editorFocusRoom(r.id);
+        else { select({ kind: 'room', id: r.id }); frameRoom(r.id); }
+      }
     }, 220);
   }
 }
@@ -482,7 +492,7 @@ addEventListener('storage', e => {
       rebuild({ all: true });
       if (curTab === 'build') renderLeft();
       if (view.sel?.kind === 'room') renderInspector();
-      toast(`Ceiling height synced: ${cal.ceilH.toFixed(2)} m`);
+      toast(`Takhøyden er oppdatert til ${fmtM(cal.ceilH)}`);
     }
   }
   if (e.key === BUDGET_STATE_KEY && view.sel?.kind === 'room') renderInspector();

@@ -1,0 +1,147 @@
+{
+  "store": "BAUHAUS Uddevalla",
+  "date": "2026-12-18",
+  "currency": "SEK",
+  "paidOre": 1370550,
+  "vatOre": 274110,
+  "groups": {
+    "Trevarer og kapping": [
+      {
+        "name": "Kryssfiner i furu, BB/X", "receipt": "FURUPLYWOOD BB/X", "qty": 4, "unitOre": 52900,
+        "links": { "Ljungberg Fritzoe · 4 mm": "plywood-furu-4mm-1220x2440mm" }
+      },
+      {
+        "name": "Kryssfiner i furu, BB/X", "receipt": "FURUPLYWOOD BB/X", "qty": 4, "unitOre": 104900,
+        "links": { "Ljungberg Fritzoe · 12 mm": "plywood-ljungberg-fritzoe-furu-12x2440x1220mm" }
+      },
+      {
+        "name": "Benkeplate i akasie natur", "receipt": "BÄNKSKIVA ACACIA NAT", "qty": 2, "unitOre": 119500,
+        "links": { "iWood · 2000 × 800 × 26 mm": "bankskiva-iwood-acacia-natur-26x800x2000mm" }
+      },
+      {
+        "name": "Saging og kapping", "receipt": "SÅGNING / KAPNING", "qty": 10, "unitOre": 2500,
+        "links": { "Kappetjeneste": "tillsagning-och-kapning" }
+      }
+    ],
+    "Lim, fug og beslag": [
+      {
+        "name": "Casco akrylfugemasse", "receipt": "CASCO MÅLARFOG AKRYL", "qty": 7, "unitOre": 6495, "discountOre": 11170,
+        "links": { "Casco Målarfog · 300 ml": "malarfog-casco-akryl-vit-300ml" }
+      },
+      {
+        "name": "Casco monteringslim", "receipt": "CASCO MONTAGELIM SUP", "qty": 6, "unitOre": 14900, "discountOre": 20700,
+        "links": { "Casco SuperFix+ · 300 ml": "montagelim-casco-superfix-vit-300ml" }
+      },
+      {
+        "name": "Sika trelim", "receipt": "SIKA TRÄLIM", "qty": 1, "unitOre": 6495,
+        "links": { "Cascol Inne · 300 ml": "tralim-sika-cascol-inomhus-300-ml" }
+      },
+      {
+        "name": "Svarte møbelbein", "receipt": "MÖBELBEN SVART", "qty": 2, "unitOre": 17900,
+        "links": { "REI 70 cm": "mobelben-rei-stal-25x25x700mm-svart", "REI 80 cm": "mobelben-rei-stal-25x25x800mm-svart" }
+      },
+      {
+        "name": "Skjøtebeslag", "receipt": "SKARVBESLAG", "qty": 2, "unitOre": 1795,
+        "links": { "Suki · M6 × 150 mm": "skarvbeslag-suki-m6x150mm" }
+      },
+      {
+        "name": "SPAX T-Star Plus VGW-skruer", "receipt": "SPAX T-STAR plus VGW", "qty": 1, "unitOre": 3495,
+        "links": { "SPAX · 5 × 16 mm": "universalskruv-spax-wirox-t-star-plus-vgw-5x16mm-16st-fp" }
+      },
+      {
+        "name": "Lamellplugger, 60 mm", "receipt": "LAMELLPLUGG 60MM", "qty": 1, "unitOre": 7995,
+        "links": { "Craftomat · 50 stk.": "lamellplugg-craftomat-60mm-50st-frp" }
+      }
+    ],
+    "Maleutstyr": [
+      {
+        "name": "Rullehylse, medium fin, 23 cm", "receipt": "MEDELFIN 23 HYLSA", "qty": 2, "unitOre": 12900,
+        "links": { "Anza Titex · 23 cm": "rollerhylsa-anza-platinum-titex-23cm" }
+      },
+      {
+        "name": "Basic minirull, medium fin", "receipt": "BASIC MINI MEDEL FIN", "qty": 2, "unitOre": 4495,
+        "links": { "Anza Anlon · 10 cm": "rollerhylsa-minirulle-anlon-10cm" }
+      },
+      {
+        "name": "Maskeringsteip, standard", "receipt": "MASKERINGSTEJP STAND", "qty": 1, "unitOre": 5995,
+        "links": { "Kip · 48 mm × 50 m": "maskeringstejp-kip-standard-48mmx50m" }
+      },
+      {
+        "name": "Elite kort vinkelpensel", "receipt": "ELITE KORT VINKELPEN", "qty": 1, "unitOre": 8495,
+        "links": { "Anza Elite · 35 mm": "vinkelpensel-anza-elite-kort-35mm" }
+      },
+      {
+        "name": "Elite kort vinkelpensel", "receipt": "ELITE KORT VINKELPEN", "qty": 1, "unitOre": 10900,
+        "links": { "Anza Elite · 50 mm": "vinkelpensel-anza-elite-kort-50-mm" }
+      },
+      {
+        "name": "Malervask for innendørs bruk", "receipt": "MÅLARTVÄTT INNE", "qty": 1, "unitOre": 8495,
+        "links": { "Biokleen · 1 l": "malartvatt-biokleen-inomhus-spray-1l" }
+      },
+      {
+        "name": "Platinum Precision-pensel", "receipt": "PLATINUM PRECISION 1", "qty": 1, "unitOre": 14900,
+        "links": { "Anza · 15 mm": "platinum-precision-15-mm" }
+      },
+      {
+        "name": "Malerrullsett, 23 cm", "receipt": "ROLLERSET 23CM SUPER", "qty": 1, "unitOre": 13900,
+        "links": { "Mäster Superior Deluxe": "rollerset-master-superior-deluxe-vagg-tak-23cm" }
+      },
+      {
+        "name": "Elite malerrullsett, 23 cm", "receipt": "ELITE ROLLERSET 23 C", "qty": 1, "unitOre": 19900,
+        "links": { "Anza Elite Titex": "rollerset-elite-anza-titex-23-cm" }
+      },
+      {
+        "name": "Elite minirullsett", "receipt": "ELITE MINIROLLERSET", "qty": 1, "unitOre": 9495,
+        "links": { "Anza Elite Mini · 10 cm": "rollerset-elite-mini-medel-fin-10-cm" }
+      },
+      {
+        "name": "Forlengerskaft", "receipt": "FÖRLÄNGNINGSSKAFT", "qty": 1, "unitOre": 24900,
+        "links": { "Anza Elite · 115–197 cm": "forlangningsskaft-anza-elite-115-197cm-2-delar" }
+      }
+    ],
+    "Verktøy og verneutstyr": [
+      {
+        "name": "Vater, 1820 mm", "receipt": "VATTENPASS 1820MM", "qty": 1, "unitOre": 39450,
+        "links": { "Empire True Blue I-Beam": "vattenpass-empire-true-blue-i-beam-1820mm" }
+      },
+      {
+        "name": "Universalvinkel", "receipt": "UNIVERSALVINKEL", "qty": 1, "unitOre": 25900,
+        "links": { "Wolfcraft · 280 × 500 mm": "vinkelhake-wolfcraft-universal-280x500mm" }
+      },
+      {
+        "name": "Gulvkiler, 2-i-1", "receipt": "GOLVKIL 2-I-1 FUNKTI", "qty": 1, "unitOre": 6900,
+        "links": { "Wolfcraft · 30 stk.": "plastkil-wolfcraft-2-i-1-universal-30st" }
+      },
+      {
+        "name": "Fugepistol", "receipt": "FOGPISTOL", "qty": 1, "unitOre": 4995,
+        "links": { "Blå": "fogspruta-skelett-bla", "Rød": "fogspruta-skelett-rod" }
+      },
+      {
+        "name": "Arbeidslampe med stativ", "receipt": "ARBETSLAMPA M.STATIV", "qty": 1, "unitOre": 19900,
+        "links": { "Voltolux LED · 20 W": "arbetsbelysning-voltolux-led-med-stativ-20w-ip65" }
+      },
+      {
+        "name": "Knebeskyttere, 576LP svart", "receipt": "KNÄSKYDD 576LP SVAR", "qty": 1, "unitOre": 29900,
+        "links": { "L.Brador 576LP": "knaskydd-l-brador-576lp-svart" }
+      },
+      {
+        "name": "Skrutrekkersett", "receipt": "SKRUVMEJSELSET", "qty": 1, "unitOre": 19900,
+        "links": { "100 deler": "skruvmejselsats-alpha-tools-100-delar", "5 deler": "skruvmejlselset-alpha-tools-med-vde-tang-5-delar" }
+      },
+      {
+        "name": "Stikksagblad, T102D", "receipt": "STICKSÅGBL T102D CL", "qty": 1, "unitOre": 9495,
+        "links": { "Craftomat · 100 mm": "sticksagsblad-craftomat-t102d-100mm" }
+      }
+    ],
+    "Annet": [
+      {
+        "name": "Trådløs mus", "receipt": "TRÅDLÖS MUS", "qty": 1, "unitOre": 5970,
+        "links": { "Nedis · svart": "datormus-nedis-tradlos-800-1200-1600dp-svart" }
+      },
+      {
+        "name": "BAUHAUS-bæreposer", "receipt": "PÅSE BAUHAUS", "qty": 2, "unitOre": 400,
+        "links": { "Varehuset i Uddevalla": "varuhus/uddevalla" }
+      }
+    ]
+  }
+}

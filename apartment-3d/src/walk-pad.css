@@ -1,0 +1,65 @@
+/* The same four buttons support keyboard access and form the stick's compass. */
+#walkpad { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#walkpad > button { display:grid; place-items:center; color:var(--ink); padding:0; }
+#walkpad svg { width:21px; height:21px; pointer-events:none; }
+#walkpad:not(.walk-stick) button:is(:hover,:focus-visible) { color:var(--accent); border-color:var(--accent); }
+#walkpad:not(.walk-stick) button:active { color:var(--accent-ink); background:var(--accent); }
+#walkpad > span { display:none; }
+body.comparing #walkpad { display:none; }
+body[data-editor-mode="experience"] #walkpad { bottom:114px; }
+
+#walkpad.walk-stick {
+  --diameter:clamp(114px,29vw,130px);
+  display:block; left:calc(var(--rail) + max(var(--edge),env(safe-area-inset-left))); right:auto;
+  bottom:calc(76px + env(safe-area-inset-bottom)); width:var(--diameter); height:var(--diameter);
+  border:1px solid color-mix(in srgb,var(--ink) 20%,var(--panel));
+  background:color-mix(in srgb,var(--panel) 88%,transparent);
+  box-shadow:var(--shadow); border-radius:50%; cursor:grab;
+}
+#walkpad.walk-stick button {
+  position:absolute; width:44px; height:44px; margin:0; background:none;
+  box-shadow:none; border:0; color:var(--ink); border-radius:50%; cursor:inherit;
+}
+#walkpad.walk-stick button:focus-visible { background:var(--accent-soft); }
+#walkpad.walk-stick button[data-k=fwd] { top:-5px; left:calc(50% - 22px); }
+#walkpad.walk-stick button[data-k=back] { bottom:-5px; left:calc(50% - 22px); }
+#walkpad.walk-stick button[data-k=left] { left:-5px; top:calc(50% - 22px); }
+#walkpad.walk-stick button[data-k=right] { right:-5px; top:calc(50% - 22px); }
+#walkpad.walk-stick svg { width:18px; height:18px; }
+#walkpad.walk-stick > span {
+  display:block; position:absolute; top:31%; left:31%; width:38%; height:38%; border-radius:50%;
+  background:var(--accent); box-shadow:0 2px 5px #0003; border:2px solid var(--panel);
+  pointer-events:none; transition:transform .13s ease-out;
+}
+#walkpad.walk-stick.held { cursor:grabbing; border-color:var(--accent); }
+#walkpad.walk-stick.held > span { transition:none; }
+
+/* Keep the room heading alongside the stick, above the chapter links. */
+body[data-editor-mode="experience"] #walkpad.walk-stick { bottom:calc(112px + env(safe-area-inset-bottom)); }
+body[data-editor-mode="experience"]:has(#walkpad.walk-stick:not([hidden])) #editorRoomBadge {
+  left:calc(160px + env(safe-area-inset-left)); max-width:calc(100% - 186px - env(safe-area-inset-left));
+  bottom:calc(135px + env(safe-area-inset-bottom));
+}
+@media (max-width:860px) {
+  body[data-editor-mode="experience"] #walkpad.walk-stick { bottom:calc(170px + env(safe-area-inset-bottom)); }
+  body[data-editor-mode="experience"]:has(#walkpad.walk-stick:not([hidden])) #editorRoomBadge {
+    left:calc(150px + env(safe-area-inset-left)); max-width:calc(100% - 166px - env(safe-area-inset-left));
+    bottom:calc(188px + env(safe-area-inset-bottom)); font-size:clamp(23px,7vw,29px);
+  }
+  body[data-editor-mode="edit"]:not(.editor-drawer-closed) #walkpad { display:none; }
+}
+@media (max-height:620px) and (max-width:860px), (max-height:620px) and (pointer:coarse) {
+  #walkpad.walk-stick { --diameter:104px; bottom:65px; }
+  body[data-editor-mode="edit"] .stage:has(#insp:not([hidden]):not([data-editor-obscured])) #walkpad { display:none; }
+  body[data-editor-mode="experience"] #walkpad.walk-stick { bottom:calc(64px + env(safe-area-inset-bottom)); }
+  body[data-editor-mode="experience"]:has(#walkpad.walk-stick:not([hidden])) #editorRoomBadge {
+    bottom:calc(79px + env(safe-area-inset-bottom)); font-size:24px;
+  }
+  body[data-editor-mode="experience"] #editorChapterBar {
+    display:flex; left:max(14px,env(safe-area-inset-left)); right:max(14px,env(safe-area-inset-right));
+    bottom:calc(4px + env(safe-area-inset-bottom)); overflow-x:auto; gap:12px;
+  }
+  #editorChapterBar button { flex:1 0 auto; padding:0 4px; min-height:44px; white-space:nowrap; }
+  #editorChapterBar button[aria-current=true] { padding-top:0; }
+  #editorChapterBar button span { display:none; }
+}

@@ -15,6 +15,7 @@ Usage:
   "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --python apartment-3d/blender/build_hero_assets.py
 """
 import os
+import runpy
 import math
 import random
 import bpy
@@ -322,202 +323,7 @@ def build_armchair_hotel():
 
 
 # =========================================================================
-# 3. BED_HOTEL.GLB (1.80 x 2.05 x 1.14 m — headboard at +Y in Blender)
-# =========================================================================
-def build_bed_hotel():
-    clear_scene()
-    m_duv = get_mat("slot_c1", (0.94, 0.92, 0.89, 1.0), rough=0.88)
-    m_base = get_mat("slot_c2", (0.76, 0.72, 0.66, 1.0), rough=0.90)
-    m_head = get_mat("slot_c3", (0.82, 0.78, 0.72, 1.0), rough=0.88)
-    m_sheet = get_mat("slot_linen_white", (0.96, 0.95, 0.92, 1.0), rough=0.86)
-    m_throw = get_mat("slot_throw", (0.37, 0.42, 0.30, 1.0), rough=0.92)
-    m_accent = get_mat("slot_c1_dark", (0.64, 0.58, 0.50, 1.0), rough=0.88)
-    m_leg = get_mat("slot_dark", (0.12, 0.10, 0.09, 1.0), rough=0.45)
-
-    objs = []
-    W, D, H = 1.80, 2.05, 1.14
-
-    # Recessed feet + tailored upholstered box spring
-    for sx in (-1, 1):
-        for sy_s in (-1, 1):
-            objs.append(make_tapered_leg(f"Foot_{sx}_{sy_s}", 0.024, 0.018, 0.07, sx * (W / 2 - 0.10), sy_s * (D / 2 - 0.14), 0, m_leg))
-    objs.append(make_plump_cushion("BaseBox", W, D - 0.10, 0.25, 0, -0.05, 0.06, m_base, crown=0.005, seed=100))
-
-    # Upholstered hotel headboard with framed stitched border
-    objs.append(make_plump_cushion("Headboard", W + 0.06, 0.11, H - 0.04, 0, D / 2 - 0.055, 0.04, m_head, crown=0.012, pinch=0.008, seed=101))
-    # Subtle recessed frame panels inside headboard
-    objs.append(make_plump_cushion("HeadCenter", W - 0.14, 0.03, H - 0.34, 0, D / 2 - 0.11, 0.26, m_head, crown=0.018, seed=102))
-
-    # Plush mattress
-    objs.append(make_plump_cushion("Mattress", W - 0.02, D - 0.14, 0.23, 0, -0.06, 0.31, m_sheet, crown=0.018, seed=103))
-
-    # Sculpted draped hotel duvet (high-res organic cloth grid covering lower 72% of bed + side overhang)
-    bm = bmesh.new()
-    nx, ny = 36, 36
-    duv_w, duv_d, drop = W + 0.04, D * 0.72, 0.22
-    tot_w = duv_w + 2 * drop
-    tot_d = duv_d + drop
-    # In Blender: foot is -Y, head is +Y. Duvet goes from y_head = D/2 - 0.56 down to foot -D/2 - drop
-    y_head = D / 2 - 0.56
-    verts_grid = []
-    for j in range(ny + 1):
-        row = []
-        v_t = j / ny  # 0 at head edge, 1 at foot drop edge
-        sy = y_head - v_t * tot_d
-        for i in range(nx + 1):
-            u_t = i / nx  # 0..1 across width
-            sx = -tot_w / 2 + u_t * tot_w
-            x, y, z = sx, sy, 0.565
-            # Side drape
-            if abs(sx) > duv_w / 2:
-                over = abs(sx) - duv_w / 2
-                fold_wave = math.sin(sy * 14.0 + (1.2 if sx > 0 else 0.0)) * 0.012 * (over / drop)
-                x = math.copysign(duv_w / 2 + 0.015 + over * 0.14 + fold_wave, sx)
-                z -= over * 0.96
-            # Foot drape (-Y end)
-            y_foot = y_head - duv_d
-            if sy < y_foot:
-                over_f = y_foot - sy
-                fold_f = math.sin(sx * 13.0 + 0.7) * 0.012 * (over_f / drop)
-                y = y_foot - 0.015 - over_f * 0.14 + fold_f
-                if abs(sx) > duv_w / 2:
-                    z = min(z, 0.565 - max(abs(sx) - duv_w / 2, over_f) * 0.96)
-                else:
-                    z -= over_f * 0.96
-            # Soft plush loft + gentle hotel wrinkles on top surface
-            if abs(sx) <= duv_w / 2 and sy >= y_foot:
-                loft = 0.026 * math.sin(u_t * math.pi) * math.sin(v_t * math.pi)
-                wr = math.sin(sx * 7.5 + sy * 4.2) * 0.008 + math.cos(sx * 13.0 - sy * 9.0) * 0.004
-                z += loft + wr
-            row.append(bm.verts.new((x, y, z)))
-        verts_grid.append(row)
-    for j in range(ny):
-        for i in range(nx):
-            bm.faces.new((verts_grid[j][i], verts_grid[j][i + 1], verts_grid[j + 1][i + 1], verts_grid[j + 1][i]))
-    duv_obj = new_obj("Duvet", bm, m_duv, smooth=True)
-    mod_sol = duv_obj.modifiers.new("Solidify", 'SOLIDIFY')
-    mod_sol.thickness = 0.032
-    mod_sol.offset = 0.0
-    objs.append(duv_obj)
-
-    # Folded turn-down duvet cuff at top edge
-    objs.append(make_plump_cushion("DuvetCuff", W + 0.04, 0.24, 0.065, 0, y_head - 0.10, 0.545, m_duv, crown=0.015, rot=(math.radians(-4), 0, 0), seed=108))
-
-    # Folded luxury olive-linen throw blanket across the foot third of the bed (iconic hotel styling!)
-    bm_t = bmesh.new()
-    tx_n, ty_n = 28, 12
-    th_w = duv_w + 2 * 0.24
-    th_d = 0.56
-    y_th_center = y_head - duv_d + 0.34
-    t_grid = []
-    for j in range(ty_n + 1):
-        row = []
-        sy = y_th_center + (0.5 - j / ty_n) * th_d
-        for i in range(tx_n + 1):
-            sx = -th_w / 2 + (i / tx_n) * th_w
-            x, y, z = sx, sy, 0.626
-            if abs(sx) > duv_w / 2 + 0.01:
-                over = abs(sx) - (duv_w / 2 + 0.01)
-                wave = math.sin(sy * 18.0 + (0.5 if sx > 0 else 2.1)) * 0.011 * (over / 0.24)
-                x = math.copysign(duv_w / 2 + 0.048 + over * 0.14 + wave, sx)
-                z -= over * 0.96
-            else:
-                z += math.sin(sx * 9.0 + sy * 11.0) * 0.006 + 0.010 * math.sin((j / ty_n) * math.pi)
-            row.append(bm_t.verts.new((x, y, z)))
-        t_grid.append(row)
-    for j in range(ty_n):
-        for i in range(tx_n):
-            bm_t.faces.new((t_grid[j][i], t_grid[j][i + 1], t_grid[j + 1][i + 1], t_grid[j + 1][i]))
-    throw_obj = new_obj("ThrowBlanket", bm_t, m_throw, smooth=True)
-    ms = throw_obj.modifiers.new("Solidify", 'SOLIDIFY')
-    ms.thickness = 0.016
-    ms.offset = 0.0
-    objs.append(throw_obj)
-
-    # 2 plush reclined hotel down pillows + 2 soft decorative cushions (natural boutique hotel styling)
-    for s in (-1, 1):
-        # Plush down-filled sleeping pillows reclined softly against headboard & mattress
-        objs.append(make_throw_pillow(f"SleepPillow_{s}", 0.68, 0.48, 0.21, s * 0.38, D / 2 - 0.34, 0.655, m_sheet, rot=(math.radians(56), 0, math.radians(-s * 4)), seed=120 + s))
-    # 2 plump decorative accent cushions nestled naturally in front
-    objs.append(make_throw_pillow("AccentPillow_L", 0.42, 0.36, 0.17, -0.17, D / 2 - 0.50, 0.685, m_throw, rot=(math.radians(26), math.radians(-5), math.radians(-10)), seed=131))
-    objs.append(make_throw_pillow("AccentPillow_R", 0.44, 0.38, 0.18, 0.16, D / 2 - 0.54, 0.695, m_accent, rot=(math.radians(28), math.radians(6), math.radians(8)), seed=132))
-
-    export_glb("bed_hotel.glb", objs)
-
-
-# =========================================================================
-# 4. CURTAIN_HOTEL.GLB (normalized width 1.0 m, height 2.34 m — scaled by p.w, p.h)
-# =========================================================================
-def build_curtain_hotel():
-    clear_scene()
-    m_linen = get_mat("slot_c1", (0.85, 0.81, 0.75, 1.0), rough=0.90)
-    m_voile = get_mat("slot_voile", (0.97, 0.96, 0.94, 0.42), rough=0.82, alpha=0.42)
-    m_brass = get_mat("slot_brass", (0.72, 0.58, 0.36, 1.0), rough=0.28, metal=0.88)
-
-    objs = []
-    W, H = 1.0, 2.34
-
-    # Heavy S-fold linen side drapes (left & right 24% of total width)
-    panel_w = 0.24
-    for s in (-1, 1):
-        bm = bmesh.new()
-        nx, nz = 36, 16
-        grid = []
-        x_start = -W / 2 if s < 0 else W / 2 - panel_w
-        for k in range(nz + 1):
-            vt = k / nz  # 0 bottom, 1 top
-            z = 0.008 + vt * (H - 0.03)
-            # Folds flare slightly wider near floor for natural gravity weight
-            flare = 1.0 + 0.14 * ((1.0 - vt) ** 1.4)
-            row = []
-            for i in range(nx + 1):
-                ut = i / nx
-                x = x_start + ut * panel_w
-                # Deep rhythmic hotel S-fold waves (5.5 waves per side panel)
-                wave = math.sin(ut * math.pi * 11.0 + (0.4 if s > 0 else 1.8)) * 0.042 * flare
-                sub_w = math.sin(ut * math.pi * 23.0 + vt * 2.4) * 0.006 * (1.0 - vt * 0.5)
-                y = -0.025 + wave + sub_w
-                row.append(bm.verts.new((x, y, z)))
-            grid.append(row)
-        for k in range(nz):
-            for i in range(nx):
-                bm.faces.new((grid[k][i], grid[k][i + 1], grid[k + 1][i + 1], grid[k + 1][i]))
-        dr = new_obj(f"Drape_{s}", bm, m_linen, smooth=True)
-        ms = dr.modifiers.new("Solidify", 'SOLIDIFY')
-        ms.thickness = 0.006
-        objs.append(dr)
-
-    # Full-width sheer pleated voile inner curtain behind the linen drapes
-    bm_v = bmesh.new()
-    vx_n, vz_n = 48, 8
-    vgrid = []
-    for k in range(vz_n + 1):
-        vt = k / vz_n
-        z = 0.015 + vt * (H - 0.04)
-        row = []
-        for i in range(vx_n + 1):
-            ut = i / vx_n
-            x = -W * 0.46 + ut * (W * 0.92)
-            y = 0.022 + math.sin(ut * math.pi * 28.0) * 0.012 * (1.0 + 0.12 * (1.0 - vt))
-            row.append(bm_v.verts.new((x, y, z)))
-        vgrid.append(row)
-    for k in range(vz_n):
-        for i in range(vx_n):
-            bm_v.faces.new((vgrid[k][i], vgrid[k][i + 1], vgrid[k + 1][i + 1], vgrid[k + 1][i]))
-    objs.append(new_obj("SheerVoile", bm_v, m_voile, smooth=True))
-
-    # Slender brushed brass ceiling/rod track
-    bm_r = bmesh.new()
-    bmesh.ops.create_cone(bm_r, cap_ends=True, segments=14, radius1=0.009, radius2=0.009, depth=W + 0.08)
-    bmesh.ops.rotate(bm_r, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, 'Y'), verts=bm_r.verts)
-    bmesh.ops.translate(bm_r, vec=(0, -0.015, H - 0.015), verts=bm_r.verts)
-    objs.append(new_obj("BrassRod", bm_r, m_brass, smooth=True))
-
-    export_glb("curtain_hotel.glb", objs)
-
-
-# =========================================================================
-# 5 & 6. OLIVE_TREE.GLB (1.68 m potted tree) & OLIVE_VASE.GLB (0.54 m tabletop)
+# Tabletop branches for olive_vase.glb. The tree and textiles have dedicated builders.
 # =========================================================================
 def add_branch_tube(bm, pts, r0, r1, segs=7):
     rings = []
@@ -589,73 +395,6 @@ def make_lathe_obj(name, profile, segs, mat):
                 k2 = (k + 1) % segs
                 bm.faces.new((rA[k], rA[k2], rB[k2], rB[k]))
     return new_obj(name, bm, mat, smooth=True)
-
-
-def build_olive_tree():
-    clear_scene()
-    m_pot = get_mat("slot_pot", (0.78, 0.74, 0.68, 1.0), rough=0.72)
-    m_soil = get_mat("slot_soil", (0.18, 0.14, 0.11, 1.0), rough=0.95)
-    m_bark = get_mat("slot_bark", (0.34, 0.28, 0.22, 1.0), rough=0.88)
-    m_la = get_mat("slot_leaf_a", (0.29, 0.37, 0.24, 1.0), rough=0.58)
-    m_lb = get_mat("slot_leaf_b", (0.44, 0.50, 0.39, 1.0), rough=0.62)
-
-    objs = []
-    # Sculpted stoneware planter (h = 0.42 m)
-    pot_prof = [
-        (0.0, 0.0), (0.14, 0.0), (0.175, 0.06), (0.205, 0.18), (0.20, 0.30),
-        (0.185, 0.39), (0.192, 0.42), (0.172, 0.42), (0.165, 0.36), (0.0, 0.36)
-    ]
-    objs.append(make_lathe_obj("Pot", pot_prof, 32, m_pot))
-    objs.append(make_lathe_obj("Soil", [(0.0, 0.36), (0.165, 0.36), (0.155, 0.382), (0.0, 0.39)], 24, m_soil))
-
-    R = random.Random(42)
-    bm_bark = bmesh.new()
-    bm_la = bmesh.new()
-    bm_lb = bmesh.new()
-
-    # Main gnarled trunk from z=0.37 to z=0.96
-    trunk_pts = [
-        Vector((0.0, 0.0, 0.36)),
-        Vector((0.018, -0.012, 0.54)),
-        Vector((-0.015, 0.020, 0.74)),
-        Vector((0.010, 0.005, 0.94)),
-    ]
-    add_branch_tube(bm_bark, trunk_pts, 0.028, 0.016, segs=8)
-
-    # 6 main branches radiating upward & outward with sub-twigs and olive leaves
-    for b_idx in range(6):
-        ang = (b_idx / 6.0) * 2 * math.pi + R.uniform(-0.22, 0.22)
-        start_z = 0.78 + (b_idx % 3) * 0.075
-        p0 = Vector((math.cos(ang) * 0.01, math.sin(ang) * 0.01, start_z))
-        reach = R.uniform(0.24, 0.34)
-        top_z = R.uniform(1.36, 1.64)
-        p1 = p0 + Vector((math.cos(ang) * reach * 0.45, math.sin(ang) * reach * 0.45, (top_z - start_z) * 0.48))
-        p2 = p0 + Vector((math.cos(ang + 0.15) * reach, math.sin(ang + 0.15) * reach, top_z - start_z))
-        add_branch_tube(bm_bark, [p0, p1, p2], 0.013, 0.004, segs=6)
-
-        # 4 secondary twigs per main branch
-        for t_idx in range(4):
-            u = 0.32 + t_idx * 0.21
-            tp0 = p0.lerp(p1, u * 1.4) if u < 0.5 else p1.lerp(p2, (u - 0.5) * 2.0)
-            tang = ang + R.uniform(-0.95, 0.95)
-            tlen = R.uniform(0.14, 0.22)
-            tp1 = tp0 + Vector((math.cos(tang) * tlen * 0.5, math.sin(tang) * tlen * 0.5, R.uniform(0.06, 0.14)))
-            tp2 = tp0 + Vector((math.cos(tang) * tlen, math.sin(tang) * tlen, R.uniform(0.10, 0.22)))
-            add_branch_tube(bm_bark, [tp0, tp1, tp2], 0.005, 0.002, segs=5)
-
-            # Cluster 16 alternating opposite olive leaves along each twig
-            for l_idx in range(16):
-                lt = 0.18 + (l_idx / 15.0) * 0.82
-                lp = tp0.lerp(tp1, lt * 2) if lt < 0.5 else tp1.lerp(tp2, (lt - 0.5) * 2)
-                la = tang + (0.85 if l_idx % 2 == 0 else -0.85) + R.uniform(-0.3, 0.3)
-                ldir = Vector((math.cos(la), math.sin(la), R.uniform(-0.35, 0.55)))
-                target_bm = bm_la if (l_idx + b_idx) % 3 != 0 else bm_lb
-                add_olive_leaf(target_bm, lp, ldir, length=R.uniform(0.055, 0.082), width=R.uniform(0.014, 0.020), roll=R.uniform(-0.7, 0.7))
-
-    objs.append(new_obj("Bark", bm_bark, m_bark, smooth=True))
-    objs.append(new_obj("LeavesA", bm_la, m_la, smooth=True))
-    objs.append(new_obj("LeavesB", bm_lb, m_lb, smooth=True))
-    export_glb("olive_tree.glb", objs)
 
 
 def build_olive_vase():
@@ -966,9 +705,6 @@ if __name__ == "__main__":
     print(f"Building Blender 5.3 hero GLBs into {OUT_DIR} ...")
     build_sofa_hotel()
     build_armchair_hotel()
-    build_bed_hotel()
-    build_curtain_hotel()
-    build_olive_tree()
     build_olive_vase()
     build_petal_lamp()
     build_sconce_brass()
@@ -976,5 +712,6 @@ if __name__ == "__main__":
     build_sideboard_fluted()
     build_lamp_ceramic()
     build_globe_flush()
-    print("ALL_HERO_GLBS_BUILT_OK")
+    for builder in ("build_textiles.py", "build_sectional.py", "build_olive.py"):
+        runpy.run_path(os.path.join(SCRIPT_DIR, builder), run_name="__main__")
     print("ALL_HERO_GLBS_BUILT_OK")

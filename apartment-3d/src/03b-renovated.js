@@ -228,3 +228,59 @@ function renovatedState() {
   s.reno = 5;
   return s;
 }
+
+// A separate, editable furnishing study. Leave surveyed, budgeted and saved designs intact.
+const PALERMO_ID = 'palermo', PALERMO_NAME = 'Palermo · Mørk eik';
+function palermoState() {
+  const s = budgetState();
+  for (const room of s.rooms) {
+    if (room.id === 'r_bath') continue;
+    room.floor = 'palermo';
+    room.wall = ['r_living', 'r_bed1'].includes(room.id) ? 'limewash_sand' : 'paint_warm';
+  }
+  Object.assign(s.settings, { skirting: '#E6DDCD', season: 'spring', hour: 16.75, windowLight: true });
+  const addItem = (type, x, z, rot, props = {}) => {
+    const d = CAT[type];
+    s.items.push({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0, ...itemDefaults(d), ...props });
+  };
+  // Keep the corner sofa and the surveyed clearances. Move the dining group
+  // away from the balcony door and leave the kitchen opening accessible.
+  s.items = s.items.filter(it => !(it.x > 3.6 && it.x < 6.05 && it.z >= 0 && it.z < 4.23 && it.type !== 'radiator')
+    && !['shelf', 'footstool', 'tablelamp', 'coffee'].includes(it.type));
+  for (const it of s.items) {
+    if (it.type === 'sofa_l') Object.assign(it, { c1: '#BBA993', c3: '#6A6B45' });
+    if (it.type === 'curtain') it.c1 = '#D4C7B3';
+    if (it.type === 'rug' && it.z > 0) Object.assign(it, { pat: 'chunky', c1: '#DED3C2', c2: '#BBAE99' });
+    if (it.type === 'rug' && it.x > 6 && it.z > 5) Object.assign(it, { x: 7.07, w: 3.05, d: 2.38 });
+    if (it.type === 'bed_double') Object.assign(it, { c1: '#F4F0E9', c2: '#9D8872', c3: '#CEC0AB', c4: '#71725A' });
+    if (it.type === 'nightstand') it.c1 = 'wood_walnut';
+    if (it.type === 'closet') it.c1 = '#D8CFC2';
+    if (it.type === 'art') Object.assign(it, { style: it.z > 4 ? 'fjord' : 'coast', w: it.z > 4 ? 1.65 : 1.2, h: .81, y: 1.15, c1: '#D3C6AE', c2: '#495339', c3: '#7B5F3F' });
+    if (it.type === 'pendant') Object.assign(it, { w: .59, d: .59, h: .36, x: 6.21, z: 6.15, c1: '#DDD0B7' });
+    if (it.type === 'tvbench' || it.type === 'sideboard') it.c1 = 'wood_walnut';
+    if (it.type === 'desk') Object.assign(it, { c1: 'wood_oak', c2: '#D8D0BF' });
+    if (it.type === 'lounger') Object.assign(it, it.x < 7
+      ? { x: 5.87, z: -1.22, rot: 193 } : { x: 6.93, z: -.91, rot: 246 });
+    if (it.type === 'side_table') Object.assign(it, { x: 6.99, z: -1.79 });
+    if (it.type === 'rug_round' && it.z < 0) Object.assign(it, { x: 6.49, z: -1.19, w: 1.53, d: 1.53 });
+    if (it.type === 'grill') Object.assign(it, { x: 4.04, z: -1.61, w: .96 });
+  }
+  addItem('art', 1.281, 7.71, 90, { style: 'coast', w: .64, h: .74, y: 1.16, c1: '#D9C69F', c2: '#465545', c3: '#604833' });
+  addItem('olive_vase', 6.99, -1.79, 26, { y: .50, w: .26, d: .26, h: .34, c1: '#79503C' });
+  addItem('coffee_block', 7.18, 6.05, 90, { w: 1.08, d: .63, h: .37 });
+  addItem('lamp_ceramic', 8.61, 7.98, 270, { y: .85, w: .32, d: .32, h: .51 });
+  addItem('olive_tree', 5.97, 7.97, 25, { w: .86, d: .85, h: 1.85 });
+  addItem('sconce', 8.78, 6.85, 270, { y: 1.31 });
+  addItem('petal', 4.82, 2.03, 0, { w: .62, d: .62, h: .72 });
+  addItem('rug', 4.82, 2.03, 90, { w: 2.38, d: 1.72, pat: 'jute', c1: '#B8A78C', c2: '#958069' });
+  addItem('dining', 4.82, 2.03, 90, { w: 1.53, d: .82, style: 'soft', c1: 'wood_walnut', decor: false });
+  addItem('olive_vase', 4.82, 2.03, 20, { y: .75, w: .34, d: .34, h: .46, c1: '#685745' });
+  for (const z of [1.68, 2.38]) {
+    addItem('chair_uph', 4.27, z, 90);
+    addItem('chair_uph', 5.37, z, 270);
+  }
+  addItem('olive_tree', 5.64, 3.84, 210, { w: .56, d: .56, h: 1.45 });
+  addItem('art', 5.97, 1.4, 270, { style: 'landscape', w: 1.15, h: .8, y: 1.25, c1: '#D3C6AE', c2: '#55603F', c3: '#8B6B3E' });
+  for (const z of [.48, 2.92]) addItem('lamp_ceramic', 8.645, z, 270, { y: .55, w: .29, d: .29, h: .46 });
+  return s;
+}

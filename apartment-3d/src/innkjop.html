@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Innkjøp · Mor Smes veg 11C</title>
+  <link rel="icon" href="data:,">
+  <script>
+    try { if (localStorage.getItem('msv11c.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Newsreader:wght@400;500;600&amp;display=swap">
+  <style>
+    <!-- PURCHASE_STYLES -->
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><svg viewBox="0 0 48 42" aria-hidden="true"><path d="M2 8h16V2h28v38H2zM2 23h9m4 0h5m-2-7v7m0-15v5m10 10h3v17m3-17h12"/></svg>Mor Smes veg 11C</a>
+    <nav aria-label="Arbeidsmodus">
+      <a href="./">Planlegg</a>
+      <a href="./?mode=experience">Opplev</a>
+      <a href="./innkjop.html" aria-current="page">Innkjøp</a>
+    </nav>
+    <div class="actions">
+      <a href="./kostnader.html">Budsjett</a>
+      <button id="print" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6ZM16 11h2"/></svg>Skriv ut</button>
+    </div>
+  </header>
+  <main>
+    <section class="overview" aria-label="Kjøp">
+      <div>
+        <h1>Handleliste</h1>
+        <p class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3 6-6"/></svg>Kjøpt hos <!-- STORE --> <span>·</span> <!-- DATE --></p>
+      </div>
+      <div class="summary">
+        <p>Betalt inkl. mva.</p>
+        <strong id="paid"><!-- PAID --></strong>
+        <p>Rabatt <b><!-- DISCOUNT --></b></p>
+      </div>
+    </section>
+    <form role="search" hidden>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+        <input id="query" type="search" placeholder="Søk i handlelisten" aria-label="Søk i handlelisten">
+      </label>
+      <select id="category" aria-label="Kategori">
+        <option value="">Alle kategorier</option>
+        <!-- GROUP_OPTIONS -->
+      </select>
+      <button type="reset" hidden>Nullstill</button>
+      <output id="result" for="query category"></output>
+    </form>
+    <p class="note">Lenkene viser mulige varianter basert på navn og pris. Kvitteringen mangler varenumre.</p>
+    <table>
+      <caption class="sr-only">Kjøpte varer og tjenester i svenske kroner</caption>
+      <thead>
+        <tr><th scope="col">Vare</th><th scope="col">Hos BAUHAUS</th><th scope="col">Antall</th><th scope="col">Stykkpris</th><th scope="col">Betalt (SEK)</th></tr>
+      </thead>
+      <!-- PURCHASE_ROWS -->
+    </table>
+    <p id="empty" hidden>Ingen treff. Prøv et annet søkeord eller velg en annen kategori.</p>
+    <dl id="totals">
+      <div><dt>Før rabatt</dt><dd><!-- GROSS --></dd></div>
+      <div><dt>Rabatt</dt><dd>−<!-- DISCOUNT --></dd></div>
+      <div class="total"><dt>Betalt</dt><dd><!-- PAID --></dd></div>
+      <div><dt>Herav mva. (25 %)</dt><dd><!-- VAT --></dd></div>
+    </dl>
+  </main>
+  <script>
+    const form = document.querySelector('form');
+    const query = document.getElementById('query');
+    const category = document.getElementById('category');
+    const groups = Array.from(document.querySelectorAll('tbody'));
+    const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ø/g, 'o');
+    const number = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function filterItems() {
+      const words = normalize(query.value).trim().split(/\s+/);
+      const filtered = Boolean(category.value || query.value.trim());
+      let count = 0, sum = 0;
+      for (const group of groups) {
+        let subtotal = 0, visible = 0;
+        for (const row of group.querySelectorAll('[data-ore]')) {
+          const text = normalize(row.textContent + ' ' + row.dataset.receipt + ' ' + group.dataset.category);
+          row.hidden = (category.value && category.value !== group.dataset.category) || !words.every(word => text.includes(word));
+          if (!row.hidden) {
+            subtotal += Number(row.dataset.ore);
+            visible++;
+          }
+        }
+        group.hidden = !visible;
+        group.querySelector('.subtotal').textContent = number.format(subtotal / 100);
+        count += visible;
+        sum += subtotal;
+      }
+      document.getElementById('result').textContent = count + (count === 1 ? ' post' : ' poster') +
+        (filtered ? ' · ' + number.format(sum / 100) + ' SEK' : '');
+      form.querySelector('button').hidden = !filtered;
+      document.getElementById('empty').hidden = count !== 0;
+      document.querySelector('table').hidden = count === 0;
+      document.getElementById('totals').hidden = filtered;
+    }
+    form.hidden = false;
+    form.addEventListener('submit', e => e.preventDefault());
+    form.addEventListener('input', filterItems);
+    form.addEventListener('reset', () => {
+      requestAnimationFrame(filterItems);
+      query.focus();
+    });
+    addEventListener('pageshow', filterItems);
+    document.getElementById('print').addEventListener('click', () => window.print());
+    filterItems();
+  </script>
+</body>
+</html>

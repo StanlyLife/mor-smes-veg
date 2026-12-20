@@ -1,0 +1,38 @@
+#p-maal,#lidar-status,.lidar-head,#lidar-actions {display:flex;gap:.6em;align-items:center;justify-content:space-between}
+#p-maal {margin-right:auto;gap:.33em;padding:.52em .72em;border:1px solid var(--line);background:var(--rail);border-radius:7px;color:var(--accent);font-weight:600;font-size:.93em;min-height:40px}
+#p-maal:hover {background:var(--active)}
+#lidar-status {background:var(--active);padding:.35em .85em;border-radius:8px;margin-bottom:.85em;font-size:.92em}
+#lidar-status button,#lidar-dialog button,#lidar-dialog summary {color:var(--accent);font-weight:600;min-height:44px}
+#lidar-status button {flex-shrink:0;text-decoration:underline;text-underline-offset:3px}
+#lidar-dialog {border:1px solid var(--line);border-radius:15px;width:min(35rem,100% - 24px);max-width:none;max-height:90dvh;padding:0;background:var(--paper);color:var(--ink);box-shadow:0 16px 90px #0004;--pad:clamp(16px,4vw,26px)}
+#lidar-dialog[open] {display:flex;flex-direction:column}
+#lidar-dialog::backdrop {background:#0d1814a6}
+body:has(#lidar-dialog[open]) {overflow:hidden}
+.lidar-head,#lidar-actions {padding:.72em var(--pad);flex-shrink:0}
+.lidar-head {border-bottom:1px solid var(--line)}
+#lidar-title {font-size:clamp(24px,7vw,33px);margin:0;outline:none}
+#lidar-body {padding:1em var(--pad);overflow:auto;overscroll-behavior:contain}
+#lidar-dialog .lidar-primary {background:var(--accent);color:var(--on);border-radius:7px;padding:.6em 1em}
+#lidar-dialog button:hover:not(:disabled) {text-decoration:underline;text-underline-offset:3px}
+#lidar-dialog button:disabled {opacity:.5;cursor:default}
+#lidar-intro .lidar-primary {width:100%;margin-top:1em}
+#lidar-paste {border-top:1px solid var(--line);margin-top:1em;padding-top:.55em}
+#lidar-paste summary {line-height:44px}
+#lidar-text {font:inherit;width:100%;display:block;resize:vertical;padding:.6em;border:1px solid var(--line);border-radius:6px;background:var(--rail);color:inherit}
+#lidar-error {color:var(--warn);font-size:.94em;font-weight:600;max-height:22dvh;overflow:auto}
+#lidar-error:not(:empty) {padding:.8em var(--pad);border-top:1px solid var(--line)}
+#lidar-list fieldset {border:0;margin:1.3em 0 0;padding:0;min-width:0}
+#lidar-list legend {padding:0 0 .45em;color:var(--accent);font-weight:600}
+#lidar-list label {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7em;padding:.68em 0;cursor:pointer;border-top:1px solid var(--line);line-height:1.25;overflow-wrap:anywhere}
+#lidar-list input {margin:0;accent-color:var(--accent);width:22px;height:22px;cursor:pointer}
+#lidar-list label:has(:disabled) {color:var(--muted);cursor:default}
+#lidar-list label span:last-child {text-align:right;font-weight:600;white-space:nowrap}
+#lidar-list small {display:block;color:var(--muted);font-weight:400;margin-top:.26em}
+#lidar-actions {border-top:1px solid var(--line)}
+@media(max-width:900px) {
+  #p-maal {margin-left:auto;margin-right:0;font-size:14px}
+  .focusing #p-maal {display:none}
+}
+@media print {
+  #lidar-dialog,#lidar-status {display:none!important}
+}
