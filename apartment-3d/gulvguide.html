@@ -815,8 +815,8 @@ body:has(#walk[open]) {overflow:hidden}
             <div class="d-options"><button id="d-apply" hidden></button><button id="d-base" hidden>Tilbake til eget mål</button></div>
             <details><summary>Sammenlign plasseringer</summary>
               <div id="d-score"></div>
-              <p>153 plasseringer langs midtlinjen, fra −76 til +76 mm. Vi prioriterer størst mulig minstebit ved fem plasseringer innenfor ±2 mm. Ved jevnt resultat teller også småbiter, svinn og balansen mellom endene.</p>
-              <p>Minstemålet er den korte siden av rektangelet rundt en bit, målt langs planken. 25 mm er et varsel i skissen. Sjekk alltid faktisk lås og støtte på stedet.</p>
+              <p>153 plasseringer langs midtlinjen, fra −76 til +76 mm. Vi sjekker fem plasseringer innenfor ±2 mm. Først prøver vi å unngå biter under 25 mm, deretter kanter under 5 mm. Så velger vi bredest mulige biter med hensyn til svinn og antall kapp.</p>
+              <p>Minstemålet er den korte siden av rektangelet rundt en bit, målt langs planken. Grensene på 25 og 5 mm er varsler i skissen. Sjekk alltid faktisk lås og støtte på stedet.</p>
             </details>
           </div>
           <div id="k-part-picker" hidden>
@@ -851,22 +851,22 @@ body:has(#walk[open]) {overflow:hidden}
             <div id="m-central">
             <p>Mål i gulvhøyde. Sett et merke halvveis mellom karmene i buen. Trekk en rett linje gjennom merket parallelt med langveggene i spisestua.</p>
             <div class="datum-grid">
-              <label>Fri bredde i buen<span><input id="k-wide" inputmode="decimal" aria-label="Fri bredde i buen i millimeter" placeholder="1 935">mm</span></label>
-              <label>Endeskap til linjen<span><input id="k-axis" inputmode="decimal" aria-label="Endeskap til midtlinjen i millimeter" placeholder="4 250">mm</span></label>
+              <label>Fri bredde i buen<span><input id="k-wide" inputmode="decimal" aria-label="Fri bredde i buen i millimeter" placeholder="1935">mm</span></label>
+              <label>Endeskap til linjen<span><input id="k-axis" inputmode="decimal" aria-label="Endeskap til midtlinjen i millimeter" placeholder="4250">mm</span></label>
               <label>Skap til balkongvegg<span><input id="k-back" inputmode="decimal" aria-label="Skaplinje ved vinduet til balkongvegg i millimeter" placeholder="600">mm</span></label>
 
             </div>
             <p>Mål vinkelrett fra endeskapene til linjen. Dette målet har forrang hvis du også har målt fra venstre vegg til buen. Forleng skaplinjen ved vinduet til spisestua og mål fra den til innsiden av balkongveggen.</p>
             <p><a href="#kjokken-1">Skapavstand</a> · <a href="#kjokken-4">Kjøkkendør</a> · <a href="#kjokken-5">Nisjer</a></p>
             </div>
-            <div class="datum-grid"><label>Langs linjen<span><input id="k-shift" type="text" aria-label="Forskyvning i millimeter" inputmode="text" placeholder="0">mm</span></label>
-            <p>−76 til +76 mm langs V-spissene.</p></div>
-            <button id="m-clear-test" hidden>Avslutt prøven med +57 mm</button>
+            <div class="datum-grid"><label>Langs linjen<span><input id="k-shift" type="text" aria-label="Forskyvning i millimeter" inputmode="text" placeholder="58">mm</span></label>
+            <p id="k-shift-note"></p></div>
+            <button id="m-clear-test" hidden>Avslutt forhåndsvisning</button>
             <button id="p-return">Tilbake til modellen ↑</button>
           </details>
           <div id="k-measures">
-            <label>Lengde<span><input id="k-length" inputmode="decimal" aria-label="Lengde i millimeter" placeholder="2 950">mm</span></label>
-            <label>Bredde<span><input id="k-width" inputmode="decimal" aria-label="Bredde i millimeter" placeholder="1 020">mm</span></label>
+            <label>Lengde<span><input id="k-length" inputmode="decimal" aria-label="Lengde i millimeter" placeholder="2950">mm</span></label>
+            <label>Bredde<span><input id="k-width" inputmode="decimal" aria-label="Bredde i millimeter" placeholder="1020">mm</span></label>
           </div>
           <div id="k-door" hidden>
             <label>Åpningsbredde<span><input id="k-opening" inputmode="decimal" aria-label="Åpningsbredde i millimeter" placeholder="895">mm</span></label>
@@ -908,7 +908,7 @@ body:has(#walk[open]) {overflow:hidden}
           <p class="warning"><strong>Stopp før kapping.</strong> 5G-manualen viser ingen frise. Vent på skriftlig løsning. Ikke lim eller skru gulvet fast.</p>
           <details class="contact">
             <summary>Spør BerryAlloc om frisen</summary>
-            <p id="request">Jeg ønsker sammenhengende Palermo 60002246 med V-spissene fra balkongsiden mot stua, sentrert i åpningen mellom spisestua og stua. Kjøkkenet ligger på siden av spisestua. Kan jeg starte ved balkongveggen i spisestua, treffe midten av buen og legge inn på kjøkkenet til siden? Hvilken startvegg og monteringsrekkefølge anbefaler dere? Skapene står, mens komfyr, oppvaskmaskin, kjøleskap og fryser er fjernet. Hvordan legger jeg inn i nisjene og ut på begge sider av åpningen uten å legge baklengs? Kan jeg bruke én rad av de samme A/B-plankene som frise langs vegger og skap, uten å krysse åpningene? Kan dere sende en godkjent detalj for overgangen fra kappet fiskebein til frise, kortskjøter, hjørner og åpninger på <span id="k-ask-width">895</span> mm (kjøkken), <span id="k-ask-wide">1 935</span> mm (bue)? <span id="k-ask-details"></span> Skal det være profil ved metallisten, gjennom buen eller mot den åpne gangen? Hvilke spalter og kappmål gjelder, og hvordan påvirkes garantien?</p>
+            <p id="request">Jeg ønsker sammenhengende Palermo 60002246 med V-spissene fra balkongsiden mot stua, sentrert i åpningen mellom spisestua og stua. Kjøkkenet ligger på siden av spisestua. Kan jeg starte ved balkongveggen i spisestua, treffe midten av buen og legge inn på kjøkkenet til siden? Hvilken startvegg og monteringsrekkefølge anbefaler dere? Skapene står, mens komfyr, oppvaskmaskin, kjøleskap og fryser er fjernet. Hvordan legger jeg inn i nisjene og ut på begge sider av åpningen uten å legge baklengs? Kan jeg bruke én rad av de samme A/B-plankene som frise langs vegger og skap, uten å krysse åpningene? Kan dere sende en godkjent detalj for overgangen fra kappet fiskebein til frise, kortskjøter, hjørner og åpninger på <span id="k-ask-width">895</span> mm (kjøkken), <span id="k-ask-wide">1935</span> mm (bue)? <span id="k-ask-details"></span> Skal det være profil ved metallisten, gjennom buen eller mot den åpne gangen? Hvilke spalter og kappmål gjelder, og hvordan påvirkes garantien?</p>
             <button type="button" id="copy">Kopier spørsmål</button> &nbsp; <a href="https://www.berryalloc.com/nb-no/ta-kontakt-med-oss" target="_blank" rel="noopener">Kontakt BerryAlloc ↗</a>
           </details>
         </div>
@@ -928,15 +928,17 @@ body:has(#walk[open]) {overflow:hidden}
           </table>
           <label class="row">Tillegg for kapp og svinn <select id="waste"><option>0 %</option><option>10 %</option><option selected>15 %</option><option>20 %</option><option>25 %</option></select></label>
           <output id="order" aria-live="polite"></output>
+          <p id="kitchen-net" class="hint"></p>
           <p class="hint">30 planker per eske, 15 A og 15 B. Vi runder opp én gang for hele boligen. Tomt felt bruker modellmålet. Skriv 0 for å ta ut et rom.</p>
         </div>
         <div>
           <h2>Fra tegning til bestilling</h2>
           <details class="contact" id="photo-sizes">
-            <summary>Avlesninger fra målebåndet</summary>
-            <p>Omtrentlige mål fra bildene. Bruk dem som kontrollpunkter før du måler i gulvhøyde.</p>
-            <dl><dt>Lite soverom · vegg til karm mot badet (1303)</dt><dd>80 cm</dd>
-            <dt>Gang · til terskelkanten</dt><dd>109 cm</dd>
+            <summary>Mål fra boligen</summary>
+            <p>Stuevinduet har en karm på 325 cm. Med 15 cm på hver side blir vindusfeltet 295 cm. Avstanden fra karmen til sofaveggen er foreløpig anslått til 8 cm.</p>
+            <p>På soverom 2 er det 70 cm fra hvert hjørne til ytterkanten av dørlisten. Med 228 cm vegg på tegningen blir døra med lister 88 cm. Kontroller bredden ved gulvet.</p>
+            <p>De øvrige målene er avlest fra bilder. Kontroller dem i gulvhøyde.</p>
+            <dl><dt>Gang · til terskelkanten</dt><dd>109 cm</dd>
             <dt>Gang mot bad · til hjørnet (1307)</dt><dd>66 cm</dd>
             <dt>Bue · spisestue til stue (1309)</dt><dd>193–194 cm</dd>
             <dt>Kjøkkenåpning</dt><dd>89–90 cm</dd>
@@ -949,7 +951,7 @@ body:has(#walk[open]) {overflow:hidden}
           <div class="note">
             <label class="row" for="run">Samlet friselengde i meter <input id="run" placeholder="–" inputmode="decimal"></label>
             <output id="border" aria-live="polite"></output>
-            <p class="hint">Ved en sammenhengende overgang til spisestua skal ingen frise krysse åpningen. Mål kun de planlagte kantene. Én planke er ca. 610 × 107,95 mm. Frisen inngår i gulvarealet. Ikke legg den til på nytt.</p>
+            <p class="hint">Ved en sammenhengende overgang til spisestua skal ingen frise krysse åpningen. Mål kun de planlagte kantene. Én planke er 609,6 × 107,95 mm. Frisen inngår i gulvarealet. Ikke legg den til på nytt.</p>
           </div>
           <label class="task"><input type="checkbox" id="waste-check"><span><b>Kontroller svinn og partier</b>15 % er et justerbart anslag. Kontroller mot faktisk kapp, antall hele A/B-planker og reserve til reparasjoner før kjøp. Hold samme parti i hvert sammenhengende felt.</span></label>
           <p class="hint">Arealene kommer fra grunnplanen. Denne beregningen endrer ikke prisene eller Gerflor-valget i budsjettet.</p>
@@ -1009,26 +1011,6 @@ body:has(#walk[open]) {overflow:hidden}
   <title id="pg-title">Fiskebein med frise langs vegger og skap</title>
   <desc id="pg-desc">Én rekke V-spisser går fra balkongsiden mot stua gjennom midten av åpningen på ca. 193,5 cm. En sammenhengende frise følger ytterkantene av de tre rommene og de tomme kjøkkennisjene.</desc>
   <defs>
-    <!-- At 50 units per metre one plank is 30.48 × 5.3975. Four rows form a tile. -->
-    <g id="pg-pair" stroke="#573a2b" stroke-width=".52" stroke-linejoin="round">
-      <path d="M0 0l21.553-21.553 3.817 3.817L3.817 3.817Z"/>
-      <path d="M21.553-21.553 43.106 0l3.817-3.817-21.553-21.553Z" fill="currentColor"/>
-    </g>
-    <g id="pg-repeat">
-      <use href="#pg-pair" fill="#9c7155" color="#876046"/>
-      <use href="#pg-pair" y="7.633" fill="#8d6146" color="#956d54"/>
-      <use href="#pg-pair" y="15.266" fill="#a5795c" color="#8e624a"/>
-      <use href="#pg-pair" y="22.899" fill="#966a50" color="#805940"/>
-    </g>
-    <g id="pg-row">
-      <use href="#pg-repeat" x="-43.106"/>
-      <use href="#pg-repeat"/>
-    </g>
-    <pattern id="pg-wood" width="43.106" height="30.532" patternUnits="userSpaceOnUse" patternTransform="translate(242.5 0.4) rotate(180) translate(-21.553 21.553)">
-      <rect width="43.106" height="30.532" fill="#75513b"/>
-      <use href="#pg-row"/>
-      <use href="#pg-row" y="30.532"/>
-    </pattern>
     <g id="pg-mid">
       <circle r="10" fill="#fffaf0" stroke="#174f3e" stroke-width="1.8"/>
       <path d="M-5.5 0h11M0-5.5v11" stroke="#174f3e" stroke-width="2.8" stroke-linecap="round"/>
@@ -1049,103 +1031,81 @@ body:has(#walk[open]) {overflow:hidden}
       <text x="417" y="-62">1 m</text>
       <path d="M392-53v9m0-4.5h50M442-53v9" stroke="#1b211e" stroke-width="1.5"/>
     </g>
-    <rect x="181" y="-110" width="198.5" height="100" fill="#e9e7df" stroke="#85877c" stroke-dasharray="5 4" stroke-width="1.5"/>
-    <path d="M-10-10H451.5V431H53.5V213H-10Z" fill="#eee8dd" stroke="#413e37" stroke-width="1.6"/>
-    <rect y="116" width="103" height="90" fill="#e1e0d7" stroke="#85877c" stroke-width="1.2"/>
+    <path d="M-10 -10H451.5V431H53.5V213H-10Z" fill="#eee8dd" stroke="#413e37" stroke-width="1.6"/>
+    <g fill="#e1e0d7" stroke="#85877c" stroke-width="1.2">
+      <rect x="0" y="116" width="103" height="90"/>
+      <g stroke-dasharray="5 4"><rect x="181" y="-110" width="198.5" height="100"/></g>
+    </g>
     <g fill="#5b6059" text-anchor="middle" font-weight="600" font-size="17">
       <text x="280.25" y="-65">Balkong</text>
       <text x="280.25" y="-44" font-weight="400" font-size="15">Utelatt</text>
-      <text x="47" y="158">Bad</text>
-      <text x="47" y="179" font-weight="400" font-size="15">Utelatt</text>
+      <text x="51.5" y="155">Bad</text>
+      <text x="51.5" y="176" font-weight="400" font-size="15">Utelatt</text>
     </g>
-    <!-- Window reveals and exterior thresholds. -->
-    <g fill="#fffdf7" stroke="#655d50" stroke-width="1.2">
-      <path d="M92.5-10h75V0h-75ZM240.75-10h47.5V0h-47.5ZM333.25-10h50V0h-50Z"/>
-      <path d="M123.5 421h50v10h-50ZM330 421h100v10H330Z"/>
-      <path d="M92.5-5h75m73.25 0h47.5m45 0h50M123.5 426h50m156.5 0h100"/>
-      <path d="M186.5-10H231V0h-44.5ZM53.5 222.5h10v45h-10Z"/>
+    <g fill="#ddd8ca" stroke="#888171"><rect x="0" y="0" width="30" height="111"/><rect x="30" y="0" width="15" height="30"/><rect x="75.5" y="0" width="29.5" height="30"/><rect x="105" y="0" width="20" height="30"/><rect x="125" y="0" width="52.5" height="30"/><rect x="30" y="81" width="45" height="30"/><rect x="105" y="81" width="12.5" height="30"/></g>
+    <g id="pg-passage" fill="#a5795c" stroke="#f5d9b1" stroke-dasharray="2 2" stroke-width=".6">
+      <title>Åpen passasje · kontroller overgangen mellom prøvefeltene på stedet</title>
+      <rect x="177.5" y="214" width="5" height="53.5"/>
     </g>
-    <!-- Baseline connected floor uses the very same clipping geometry as step 8. -->
-    <path d="M0 0H45V30H30V81H75V111H0ZM75.5 0H177.5V30H75.5ZM105 81H117.5V111H105Z" fill="#ddd8ca" stroke="#888171"/>
     <g id="pg-connected" transform="translate(30 30) scale(.05)"/>
-    <g fill="#693f2b" stroke="#39281e" stroke-width="1.2">
-      <rect x="305.5" width="136" height="209"/>
-      <path d="M108 116H177.5V267.5H63.5V213H108Z"/>
-      <rect x="63.5" y="272.5" width="114" height="148.5"/>
-    </g>
-    <g fill="url(#pg-wood)" stroke="#e8c4a2" stroke-width="1.1">
-      <rect x="310.9" y="5.4" width="125.2" height="198.2"/>
-      <path d="M113.4 121.4H172.1V262.1H68.9V218.4H113.4Z"/>
-      <rect x="68.9" y="277.9" width="103.2" height="137.7"/>
-    </g>
-    <!-- Ends of the actual openings. The passage between the entrance and living room has no door. -->
-    <g fill="#c4ab8f" stroke="#403329" stroke-width="1">
-      <path d="M299.5 121.5h6v40h-6Z"/>
-      <path d="M94.5 267.5h40v5h-40ZM103 145.5h5v35h-5ZM177.5 214h5v53.5h-5Z"/>
-    </g>
-    <!-- Sightline aligned to the broad opening at x = 4.85 m. Living room centre x = 6.24 m. -->
-    <path d="M242.5 8V413" stroke="#fffaf0" stroke-width="5" opacity=".94"/>
-    <path d="M242.5 8V413" stroke="#174f3e" stroke-width="3.6" stroke-dasharray="10 5"/>
+    <g id="pg-gang" transform="translate(63.5 116) scale(.05)"/>
+    <g id="pg-soverom1" transform="translate(305.5 0) scale(.05)"/>
+    <g id="pg-soverom2" transform="translate(63.5 272.5) scale(.05)"/>
+    <g stroke="#655d50" stroke-width="1.2"><g id="pg-o_kwin"
+      transform="translate(130 -5) rotate(0)" fill="#fffdf7"><rect x="-37.5" y="-5" width="75" height="10"/><path d="M-37.5 0H37.5"/></g><g id="pg-o_bdoor"
+      transform="translate(208.75 -5) rotate(0)" fill="#fffdf7"><rect x="-22.25" y="-5" width="44.5" height="10"/></g><g id="pg-o_dwin"
+      transform="translate(264.5 -5) rotate(0)" fill="#fffdf7"><rect x="-23.75" y="-5" width="47.5" height="10"/><path d="M-23.75 0H23.75"/></g><g id="pg-o_b1win"
+      transform="translate(358.25 -5) rotate(0)" fill="#fffdf7"><rect x="-25" y="-5" width="50" height="10"/><path d="M-25 0H25"/><path d="M0 -5v10"/></g><g id="pg-living-window"
+      transform="translate(356.25 426) rotate(0)" fill="#fffdf7"><rect x="-73.75" y="-5" width="147.5" height="10"/><path d="M-73.75 0H73.75"/><path d="M-24.5833 -5v10"/><path d="M24.5833 -5v10"/><title>Stuevindu med 325 cm karm og 295 cm vindusfelt</title><rect x="-81.25" y="-5" width="162.5" height="2"/></g><g id="pg-o_b2win"
+      transform="translate(148.5 426) rotate(0)" fill="#fffdf7"><rect x="-25" y="-5" width="50" height="10"/><path d="M-25 0H25"/><path d="M0 -5v10"/></g><g id="pg-o_front"
+      transform="translate(58.5 245) rotate(90)" fill="#fffdf7"><rect x="-22.5" y="-5" width="45" height="10"/></g><g id="pg-o_bath"
+      transform="translate(105.5 163) rotate(90)" fill="#c4ab8f"><rect x="-17.5" y="-2.5" width="35" height="5"/></g><g id="pg-bedroom-door"
+      transform="translate(120.5 270) rotate(0)" fill="#c4ab8f"><rect x="-20" y="-2.5" width="40" height="5"/><title>Soverom 2 · 70 cm fra hvert hjørne til dørlisten</title><g fill="#fffdf7"><rect x="-22" y="-3" width="2" height="6"/><rect x="20" y="-3" width="2" height="6"/></g></g><g id="pg-o_b1door"
+      transform="translate(302.5 141.5) rotate(90)" fill="#c4ab8f"><rect x="-20" y="-3" width="40" height="6"/></g></g>
+    <g fill="none"><path d="M242.5 8V410M231 395l11.5 15l11.5-15" stroke="#fffaf0" stroke-width="5" opacity=".94"/>
+      <path d="M242.5 8V410M231 395l11.5 15l11.5-15" stroke="#174f3e" stroke-width="3.6" stroke-dasharray="10 5"/></g>
     <use href="#pg-mid" x="312" y="317.5"/>
-    <path d="M231 395L242.5 410L254 395" fill="none" stroke="#fffaf0" stroke-width="6"/>
-    <path d="M231 395L242.5 410L254 395" fill="none" stroke="#174f3e" stroke-width="3"/>
     <use href="#pg-mid" x="242.5" y="211.5"/>
-    <g text-anchor="middle" font-size="17" font-weight="600" fill="#1b211e">
-      <g transform="translate(86 55.5)">
-        <rect x="-41" y="-15" width="82" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Kjøkken</text>
-      </g>
-      <g transform="translate(241 102)">
-        <rect x="-49" y="-15" width="98" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Spisestue</text>
-      </g>
-      <g transform="translate(373.5 102)">
-        <rect x="-51" y="-15" width="102" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Soverom 1</text>
-      </g>
-      <g transform="translate(142.75 165)">
-        <rect x="-27" y="-15" width="54" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Gang</text>
-      </g>
-      <g transform="translate(105 240.5)">
-        <rect x="-31" y="-15" width="62" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Entré</text>
-      </g>
-      <g transform="translate(120.5 346.75)">
-        <rect x="-49" y="-15" width="98" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Soverom 2</text>
-      </g>
-      <g transform="translate(312 357.5)">
-        <rect x="-30" y="-15" width="60" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Stue</text>
-      </g>
-    </g>
-    <g fill="#fffdf7" text-anchor="middle" font-size="15" font-weight="600">
-      <g transform="translate(155 104)">
-        <rect x="-36" y="-11" width="72" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">89,5 cm</text>
-      </g>
-      <g transform="translate(302.5 141.5)">
-        <rect x="-28" y="-11" width="56" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">80 cm</text>
-      </g>
-      <g transform="translate(325 211.5)">
-        <rect x="-40" y="-11" width="80" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">193,5 cm</text>
-      </g>
-      <g transform="translate(180 240.5)">
-        <rect x="-31" y="-11" width="62" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">1,09 m</text>
-      </g>
-      <g transform="translate(114.5 270)">
-        <rect x="-28" y="-11" width="56" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">80 cm</text>
-      </g>
-    </g>
+    <g transform="translate(86.05 55.5)" text-anchor="middle" font-weight="600">
+      <rect x="-41" y="-15" width="82" height="30" rx="5" fill="#fffaf0"/>
+      <text y="6" font-size="17" fill="#1b211e">Kjøkken</text></g>
+    <g transform="translate(241 104.5)" text-anchor="middle" font-weight="600">
+      <rect x="-49" y="-15" width="98" height="30" rx="5" fill="#fffaf0"/>
+      <text y="6" font-size="17" fill="#1b211e">Spisestue</text></g>
+    <g transform="translate(373.5 104.5)" text-anchor="middle" font-weight="600">
+      <rect x="-51" y="-15" width="102" height="30" rx="5" fill="#fffaf0"/>
+      <text y="6" font-size="17" fill="#1b211e">Soverom 1</text></g>
+    <g transform="translate(142.75 164.5)" text-anchor="middle" font-weight="600">
+      <rect x="-27" y="-15" width="54" height="30" rx="5" fill="#fffaf0"/>
+      <text y="6" font-size="17" fill="#1b211e">Gang</text></g>
+    <g transform="translate(104.54 240.25)" text-anchor="middle" font-weight="600">
+      <rect x="-31" y="-15" width="62" height="30" rx="5" fill="#fffaf0"/>
+      <text y="6" font-size="17" fill="#1b211e">Entré</text></g>
+    <g transform="translate(120.5 346.75)" text-anchor="middle" font-weight="600">
+      <rect x="-49" y="-15" width="98" height="30" rx="5" fill="#fffaf0"/>
+      <text y="6" font-size="17" fill="#1b211e">Soverom 2</text></g>
+    <g transform="translate(312 357.5)" text-anchor="middle" font-weight="600">
+      <rect x="-30" y="-15" width="60" height="30" rx="5" fill="#fffaf0"/>
+      <text y="6" font-size="17" fill="#1b211e">Stue</text></g>
+    <g transform="translate(155 104)" text-anchor="middle" font-weight="600">
+      <rect x="-36" y="-11" width="72" height="22" rx="5" fill="#3c3027"/>
+      <text y="5" font-size="14" fill="#fffdf7">89,5 cm</text></g>
+    <g transform="translate(302.5 141.5)" text-anchor="middle" font-weight="600">
+      <rect x="-28" y="-11" width="56" height="22" rx="5" fill="#3c3027"/>
+      <text y="5" font-size="14" fill="#fffdf7">80 cm</text></g>
+    <g transform="translate(325.125 211.5)" text-anchor="middle" font-weight="600">
+      <rect x="-40" y="-11" width="80" height="22" rx="5" fill="#3c3027"/>
+      <text y="5" font-size="14" fill="#fffdf7">193,5 cm</text></g>
+    <g transform="translate(180 240.75)" text-anchor="middle" font-weight="600">
+      <rect x="-33" y="-11" width="66" height="22" rx="5" fill="#3c3027"/>
+      <text y="5" font-size="14" fill="#fffdf7">107 cm</text></g>
+    <g transform="translate(120.5 291)" text-anchor="middle" font-weight="600">
+      <rect x="-56" y="-11" width="112" height="22" rx="5" fill="#3c3027"/>
+      <text y="5" font-size="14" fill="#fffdf7">70 · 88 · 70 cm</text></g>
   </g>
 </svg>
 
-          <figcaption>Grønn pil viser midtlinjen. Én rad kantbord følger vegger og skap. Begge åpningene holdes fri for tverrfrise. Grunnplanen viser opprinnelige skissetall. Dine egne mål vises i 3D. <a href="#spisestue-1-akse">Se midtlinjen og frisen i 3D.</a></figcaption>
+          <figcaption>Grønn pil viser midtlinjen. Én rad kantbord følger vegger og skap. Åpningene holdes fri for tverrfrise. Mål overgangen til gangen før du kapper. Grunnplanen viser de felles målene for boligen. Dine egne mål vises i 3D. <a href="#spisestue-1-akse">Se midtlinjen og frisen i 3D.</a></figcaption>
         </figure>
         <div>
           <h2>Se gjennom åpningene</h2>
@@ -1330,10 +1290,165 @@ body:has(#walk[open]) {overflow:hidden}
   </dialog>
   <script>
 const rooms = [{"id":"r_living","name":"Stue","floorArea":21.4452},{"id":"r_dining","name":"Spisestue","floorArea":9.7812},{"id":"r_kitchen","name":"Kjøkken","floorArea":7.881},{"id":"r_bed1","name":"Soverom 1","floorArea":11.3696},{"id":"r_bed2","name":"Soverom 2","floorArea":6.7716},{"id":"r_entry","name":"Entré og gang","floorArea":5.1818}];
-// Millimetres, origin at the clear kitchen aisle (600,600 in the plan).
+// A received project owns its own budget and guide progress. Original designs
+// continue to use the existing keys. An open guide keeps its scope until reload.
+function projectPrefix(design) {
+  return /^p[a-z0-9]{7,32}$/.test(design?.project) ? 'msv11c.set.' + design.project + '.' : 'msv11c.';
+}
+
+function selectedProjectPrefix() {
+  try {
+    const id = localStorage.getItem('msv11c.active');
+    const index = JSON.parse(localStorage.getItem('msv11c.index'));
+    if (id && Array.isArray(index)) return projectPrefix(index.find(d => d?.id === id));
+  } catch { /* Keep standalone guides usable without browser storage. */ }
+  return 'msv11c.';
+}
+
+// Apartment survey. Distances in mm, relative to the inside corner of the
+// kitchen window wall. Edit here, then regenerate the budget, pages and bakes.
+// Room dimensions and positions are from the plan unless marked as measured.
+const survey = (() => {
+  const ceiling = 2400, exterior = 200, wall = 100, bedroomWall = 120, bathExterior = 140;
+  const kitchenW = 3550, kitchenL = 2220, diningW = 2340, diningL = 4180;
+  const bathW = 2060, bathL = 1800, bathDrop = 200;
+  const bed1W = 2720, bed2W = 2280, bed2L = 2970, entryL = 1090;
+  const balcony = { x: 3620, width: 3970, depth: 2000 };
+  // 325 cm outer frame, 15 cm at each end. Corner offset still from sketch.
+  const livingWindow = {
+    frame: 3250, inset: 150, corner: 80,
+    get width() { return this.frame - 2 * this.inset; },
+    get center() { return this.corner + this.frame / 2; }
+  };
+  // 70 cm to the outside of the trim on BOTH sides. Opening is provisional.
+  const bed2Door = {
+    wall: bed2W, side: 700, opening: 800,
+    get frame() { return this.wall - 2 * this.side; },
+    get trim() { return (this.frame - this.opening) / 2; }
+  };
+  // Photos 1308–11: estimates between finished jambs, not rough openings.
+  const wide = 1935, opening = 895, axisOffset = 30, farJamb = 40;
+  const back = 600, endDepth = 600, length = kitchenW - endDepth, width = kitchenL - 2 * back;
+  const jamb = width - opening - farJamb;
+  const coldWidth = 1200;
+  const bays = [{x:300, w:610, d:back}, {x:900, w:600, d:back}, {x:length-coldWidth, w:coldWidth, d:back}];
+  const balconyDoor = {center:525, width:890}, diningWindow = {center:1640, width:950};
+  const m = mm => mm / 1000, metres = pair => pair.map(m);
+  const xDining = kitchenW + wall, xBed1 = xDining + diningW + bedroomWall;
+  const xEast = xBed1 + bed1W, xBed2 = kitchenW - bed2W;
+  const zBath = kitchenL + wall, zEntry = zBath + bathL + bathExterior;
+  const zLiving = diningL + wall, zBed2 = zEntry + entryL + wall, zEnd = zBed2 + bed2L;
+  const livingW = xEast - xDining, livingL = zEnd - zLiving;
+  const hallW = kitchenW - bathW - wall, hallL = zEntry - zBath;
+  const axis = xDining + diningW / 2 + axisOffset;
+  const passage = zEntry + entryL - zLiving;
+  // Shared texture footprint in metres. Leave space beyond the outer wall.
+  const mapExtent = mm => Math.ceil((mm + exterior) / 400) * 400 / 1000;
+  const lightmap = {width:mapExtent(xEast), depth:mapExtent(zEnd)};
+  const guide = {
+    shifts: {
+      border: {main:58, gang:-16, soverom1:-51, soverom2:11},
+      plain: {main:-54, gang:-53, soverom1:-19, soverom2:58}
+    },
+    length, width, endDepth, back, bays, opening, jamb, farJamb, reveal:wall, wide, wall,
+    axisOffset, axis:axis-endDepth, diningWidth:diningW, diningLength:diningL,
+    livingWidth:livingW, livingLength:livingL, gangWidth:bed2W, gangLength:entryL,
+    hallWidth:hallW, hallLength:hallL, bed1Width:bed1W, bed1Length:diningL,
+    bed2Width:bed2W, bed2Length:bed2L, passage, passageOffset:zLiving-zEntry,
+    balconyDoor, diningWindow
+  };
+  const rooms = {
+    r_kitchen:[[kitchenW,kitchenL]], r_dining:[[diningW,diningL]],
+    r_bed1:[[bed1W,diningL]], r_bed2:[[bed2W,bed2L]], r_living:[[livingW,livingL]],
+    r_entry:[[bed2W,entryL],[hallW,hallL]], r_bath:[[bathW,bathL]]
+  };
+  // Inside corners for the main rectangle of each room, including the wide
+  // end of the L-shaped entry. Furnishing presets use these same boundaries.
+  const origins = {
+    r_kitchen:[0,0], r_dining:[xDining,0], r_bed1:[xBed1,0], r_bed2:[xBed2,zBed2],
+    r_living:[xDining,zLiving], r_entry:[xBed2,zEntry], r_bath:[0,zBath]
+  };
+  const bounds = {};
+  const budget = {ceilingHeight:m(ceiling), rehabDrop:m(70)};
+  for (const [key, parts] of Object.entries(rooms)) {
+    const [x,z] = origins[key], [[width,length]] = parts;
+    bounds[key] = {x:m(x),z:m(z),right:m(x+width),bottom:m(z+length),center:metres([x+width/2,z+length/2])};
+    const perimeter = parts.reduce((sum,[w,l]) => sum+2*(w+l),0)
+      - (key==='r_entry' ? 2*hallW : 0) - (['r_entry','r_living'].includes(key) ? passage : 0);
+    budget[key] = {dimensions:parts.map(metres), area:parts.reduce((sum,[w,l])=>sum+w*l,0)/1e6,
+      perimeter:m(perimeter), openings:0};
+  }
+  const h = wall/2, e = exterior/2, k = kitchenW+h, b = xBed1-bedroomWall/2, r = xEast+e;
+  const top = -e, left = xBed2-e, end = zEnd+e, cross = diningL+h, mid = zEntry+entryL+h;
+  const bathSide = bathW+h, bathTop = kitchenL+h, bathBottom = zEntry-bathExterior/2;
+  // Floor-contact areas in the existing kitchen with the appliances out.
+  // The alternative IKEA kitchen is a separate furnishing proposal.
+  const [cooker, washer, cold] = bays;
+  const run = (start, stop, z, d, type='base') => ({
+    type, x:m(endDepth+(start+stop)/2), z:m(z+d/2), w:m(stop-start), d:m(d), rot:z?180:0
+  });
+  const cabinets = [
+    {type:'base', x:m(endDepth/2), z:m(kitchenL/2), w:m(kitchenL), d:m(endDepth), rot:90},
+    run(0,cooker.x,0,back), run(cooker.x+cooker.w,1500,0,back),
+    run(1500,1900,0,back), run(1900,length,0,back,'counter_open'),
+    run(0,washer.x,kitchenL-back,back,'sink'),
+    run(washer.x+washer.w,cold.x,kitchenL-back,back)
+  ];
+  const builtIns = {
+    shaft:{x:.55,z:m(zBath+240),w:1.1,d:.48,h:m(ceiling)},
+    cistern:{x:m((1100+bathW)/2),z:m(zBath+85),w:m(bathW-1100),d:.17,h:m(ceiling)},
+    hall:{x:m(kitchenW-240),z:m(zBath+940),w:1.88,d:.48,h:2.36,rot:270},
+    bedroom:{x:m(xBed1+bed1W/2),z:m(diningL-290),w:m(bed1W),d:.58,h:2.36,rot:180}
+  };
+  const openings = {};
+  function O(id,type,pos,w,height,faces,sill=0,props={}) {
+    for (const key of faces) {
+      const room = budget['r_'+key];
+      room.openings = +(room.openings + w*height/1e6).toFixed(8);
+    }
+    return openings[id] = {id,type,pos:m(pos),w:m(w),h:m(height),sill:m(sill),...props};
+  }
+  const W = (id,a,b,t,openings=[],finish={}) => ({id,a:metres(a),b:metres(b),t:m(t),openings,finish});
+  const yellow = {B:'clad_yellow'};
+  const walls = [
+    W('e1a',[top,top],[k,top],exterior,[O('o_kwin','window',2700,1500,1150,['kitchen'],950,{panes:1})]),
+    W('e1b',[k,top],[b,top],exterior,[
+      O('o_bdoor','balcony',h+balconyDoor.center,balconyDoor.width,2050,['dining'],0,{hinge:'start',swing:-1,open:30}),
+      O('o_dwin','window',h+diningWindow.center,diningWindow.width,1450,['dining'],600,{panes:1})],yellow),
+    W('e1c',[b,top],[r,top],exterior,[O('o_b1win','window',1115,1000,1200,['bed1'],850,{panes:2})],{...yellow}),
+    W('e2',[r,top],[r,end],exterior,[],{B:'clad_gable'}),
+    W('e3',[r,end],[left,end],exterior,[
+      O('o_lwin','window',e+livingWindow.center,livingWindow.width,1300,['living'],780,{panes:3,frameInset:m(livingWindow.inset)}),
+      O('o_b2win','window',r-xBed2-1700,1000,1200,['bed2'],850,{panes:2})]),
+    W('e4',[left,end],[left,bathBottom],exterior,[O('o_front','front',end-zEntry-640,900,2050,['entry'],0,{hinge:'end',swing:1,open:0})]),
+    W('e5',[bathSide,bathBottom],[top,bathBottom],bathExterior),
+    W('e6',[top,bathBottom],[top,top],exterior),
+    W('i1',[k,top],[k,cross],wall,[O('o_kdoor','opening',e+back+jamb+opening/2,opening,2020,['kitchen','dining'])]),
+    W('i2',[top,bathTop],[k,bathTop],wall),
+    W('i3',[bathSide,bathTop],[bathSide,bathBottom],wall,[O('o_bath','door',990,700,2000,['bath','entry'],0,{hinge:'start',swing:1,open:40})]),
+    W('i4',[left,mid],[k,mid],wall,[O('o_b2door','door',e+bed2W/2,bed2Door.opening,2020,['entry','bed2'],0,
+      {hinge:'start',swing:1,open:80,casingWidth:m(bed2Door.trim)})]),
+    W('i5',[k,mid],[k,end],wall),
+    {...W('i6',[k,cross],[k,mid],wall),open:true}, // virtual room boundary, no wall
+    W('i7',[k,cross],[b,cross],wall,[O('o_dopen','opening',axis-k,wide,2100,['living','dining'])]),
+    W('i8',[b,cross],[r,cross],wall),
+    W('i9',[b,top],[b,cross],bedroomWall,[O('o_b1door','door',2930,800,2020,['dining','bed1'],0,{hinge:'start',swing:-1,open:50})])
+  ];
+  Object.assign(budget.r_bath,{doorWidth:openings.o_bath.w,doorHeight:openings.o_bath.h,tileHeight:m(ceiling-bathDrop)});
+  if (bed2Door.trim<0 || jamb<0 || passage<=0 || wide/2+Math.abs(axisOffset)>=diningW/2 ||
+      livingWindow.frame+livingWindow.corner>livingW || bays[1].x+bays[1].w>=bays[2].x)
+    throw new Error('Kontroller målene for åpninger og kjøkkennisjer i survey.js');
+  return {walls,openings,rooms,bounds,budget,cabinets,builtIns,guide,livingWindow,bed2Door,balcony,axis,wall,exterior,lightmap,
+    xEast,xDining,xBed1,xBed2,zBath,zLiving,zEnd,zEntry,zBed2,ceiling,bathDrop,
+    plank:{length:609.6,width:107.95,gap:8}};
+})();
+const { livingWindow, bed2Door } = survey;
+if (typeof module !== 'undefined' && module.exports) module.exports = survey;
+
+// Millimetres, origin at the clear kitchen aisle (survey.guide.endDepth, survey.guide.back).
 // +x points into the dining room. The V tips point along +z toward the living room.
 const floorPattern = (() => {
-  const L = 609.6, W = 107.95, gap = 8, q = Math.SQRT1_2;
+  const {length:L, width:W, gap} = survey.plank, q = Math.SQRT1_2;
   const period = 2 * L * q, pitch = 2 * W * q, span = period + W * q;
   const cut = L * q;
   function board(type, col, row) {
@@ -1368,28 +1483,34 @@ const floorPattern = (() => {
   }
   // Aisle, three appliance bays, kitchen reveal, dining room, wide reveal
   // and living room. Each opening joins its two fields through the wall.
-  function rectangles({length:l, width:w, jamb, opening, bays, axis=l+1300, wide=1800, back=600,
-    diningWidth=2340, diningLength=3580+back, livingWidth=5180, livingLength=4140, wall=100, reveal=100}, s) {
+  function rectangles(m,s) {
+    const {length:l,width:w,jamb,opening,bays,axis,wide,back,
+      diningWidth,diningLength,livingWidth,livingLength,wall,reveal,gangLength} = m;
     const z=diningLength-back, x=l+reveal;
+    // This trial stops at the open boundary. Square-stop the vertical
+    // frieze at the jamb and continue the field all the way to that line.
+    const entryEnd=z+wall+Math.min(livingLength,gangLength-survey.guide.passageOffset);
     return [
       [s,s,l-s,w-s],
       ...bays.map(({x,w:b,d},i) => i ? [x+s,w-s,x+b-s,w+d-s] : [x+s,-d+s,x+b-s,s]),
       [l-s,jamb+s,x+s,jamb+opening-s],
       [x+s,-back+s,x+diningWidth-s,z-s],
       [axis-wide/2+s,z-s,axis+wide/2-s,z+wall+s],
-      [x+s,z+wall+s,x+livingWidth-s,z+wall+livingLength-s]
+      [x+s,z+wall+s,x+livingWidth-s,z+wall+livingLength-s],
+      [x,z+wall+s,x+s,entryEnd-gap]
     ];
   }
   // Clockwise outside contour. Pair corresponding corners at two offsets
   // to illustrate a continuous frieze without crossing either opening.
-  function contour([aisle,cooker,washer,cold,door,dining,passage,living]) {
+  function contour([aisle,cooker,washer,cold,door,dining,passage,living,entry]) {
     const [x0,z0,x1,z1]=aisle;
     const corners = [
       [x0,z0], [cooker[0],z0], [cooker[0],cooker[1]], [cooker[2],cooker[1]], [cooker[2],z0],
       [x1,z0], [x1,door[1]], [dining[0],door[1]],
       [dining[0],dining[1]], [dining[2],dining[1]], [dining[2],dining[3]],
       [passage[2],dining[3]], [passage[2],living[1]],
-      [living[2],living[1]], [living[2],living[3]], [living[0],living[3]], [living[0],living[1]],
+      [living[2],living[1]], [living[2],living[3]], [living[0],living[3]],
+      [living[0],entry[3]], [entry[0],entry[3]], [entry[0],living[1]],
       [passage[0],living[1]], [passage[0],dining[3]], [dining[0],dining[3]],
       [dining[0],door[3]], [x1,door[3]],
       [x1,cold[3]], [cold[0],cold[3]], [cold[0],z1],
@@ -1403,14 +1524,18 @@ const floorPattern = (() => {
     return [Math.max(a,x),Math.max(b,y),Math.min(c,u),Math.min(d,v)];
   }
   function layout(m, localRoom) {
+    if (!localRoom) {
+      const base=survey.guide;
+      const {length,reveal,diningWidth}={...base,...m};
+      m={...base, ...m, axis:m.axis ?? length+reveal+diningWidth/2+base.axisOffset};
+    }
     const center=m.width/2, doorCenter=m.jamb + m.opening/2;
     const regions=s=>localRoom ? localRoom.rectangles(s) : rectangles(m,s);
     const outer=regions(gap), areas=m.border ? regions(gap+W) : outer;
     const all=outer.map((_,i)=>i);
-    const axis=localRoom?.axis ?? m.axis ?? m.length+1300, anchor=localRoom?.anchor ?? (-(m.back ?? 600)+gap+(m.shift ?? 0));
-    // Anchor to the centre of the dining-to-living opening. All rooms use the same
-    // grid even when toggling the frieze. A board's raw vertices and UVs
-    // are identical on both sides of each logical room boundary.
+    const axis=localRoom?.axis ?? m.axis, anchor=localRoom?.anchor ?? (-m.back+gap+roomShift(m));
+    // The three connected rooms share their grid. A board's raw vertices
+    // and UVs are identical on both sides of each internal opening.
     function boards(indices=all, crop) {
       const pieces = [];
       for (const area of indices) {
@@ -1441,6 +1566,8 @@ const floorPattern = (() => {
         const next=(row+1)%edge.length;
         const runPoints=[edge[row],edge[next],inner[next],inner[row]];
         const [x,z]=edge[row], dx=Math.sign(edge[next][0]-x), dz=Math.sign(edge[next][1]-z);
+        // An open edge has no offset between its outer and inner lines.
+        if (!dx && !dz || dx && z===inner[row][1] || dz && x===inner[row][0]) continue;
         const along=runPoints.map(([u,v])=>(u-x)*dx+(v-z)*dz);
         const lo=Math.min(...along), hi=Math.max(...along);
         const count=Math.ceil((hi-lo)/L), offset=(hi-lo-count*L)/2;
@@ -1470,7 +1597,7 @@ const floorPattern = (() => {
 // keeps the same ends in either room's trial, even across three areas.
 function roomParts(layout, room) {
   const regions = room==='kitchen' ? [0,1,2,3,4,5] : undefined;
-  const inRoom = room==='kitchen' ? p=>p.area<5 : room==='dining' ? p=>p.area===5 || p.area===6 : room==='living' ? p=>p.area===7 : ()=>true;
+  const inRoom = room==='kitchen' ? p=>p.area<5 : room==='dining' ? p=>p.area===5 || p.area===6 : room==='living' ? p=>p.area>=7 : ()=>true;
   const groups = new Map(), parts = [];
   const epsilon = 1e-5; // mm
   function collect(fragments, border) {
@@ -1796,7 +1923,7 @@ function kitchenTrial(m) {
 }
 
 const trialZones = ['Prøve på kjøkkenet','Mellom skapene','Komfyr','Oppvaskmaskin','Kjøl og frys','Mot spisestua','Frise'];
-const trialNum = x => x.toLocaleString('nb-NO',{maximumFractionDigits:Math.abs(x-107.95)<.00001?2:1});
+const trialNum = x => x.toLocaleString('nb-NO',{maximumFractionDigits:Math.abs(x-floorPattern.W)<.00001?2:1});
 const trialMM = x => trialNum(x)+' mm';
 function partMemo(p) {
   const {segments,length,width}=p.shape;
@@ -1966,12 +2093,13 @@ function floorEndRuns(areas) {
   return ends;
 }
 
-function scoreFloorShift(m,shift) {
-  const layout = floorPattern.layout({...m,shift});
+function scoreFloorShift(m,shift,extra) {
+  const layout = extra ? extraGeometry(m,extra,shift).layout : floorPattern.layout({...m,shift});
   // Merge before scoring. A board crossing a threshold needs only one blank.
-  const parts = roomParts(layout,'all'), ends = floorEndRuns(layout.areas);
+  const parts = roomParts(layout,'all'), ends = extra ? [] : floorEndRuns(layout.areas);
   const {L,W} = floorPattern;
-  let short=W, smallCount=0, cuts=0, kept=0;
+  let short=W, smallCount=0, tinyEdges=0, cuts=0, kept=0;
+  const tiny=([x,z],[a,b])=>(x-a)**2+(z-b)**2<5**2;
   for (const p of parts) {
     kept+=p.areaMM2;
     if (p.whole) continue;
@@ -2001,7 +2129,12 @@ function scoreFloorShift(m,shift) {
       }
     }
     const extent=Math.min(hi-lo,bottom-top);
-    if (extent<25) smallCount++; // inspection flag, not a product limit
+    // Fragments at a clipping boundary can have tiny artificial sides.
+    // Only measure the actual outline of the joined part in that case.
+    if (extent<25) smallCount++; // inspection flags, not product limits
+    const polygon=p.polygons[0];
+    if (p.polygons.length===1 ? polygon.some((p,i)=>tiny(p,polygon[(i+1)%polygon.length]))
+      : plankCutData(p).boundary.some(([a,b])=>tiny(a,b))) tinyEdges++;
     short=Math.min(short,extent);
   }
   // Equivalent full-width length (mm) of a cut = retained area / plank width.
@@ -2017,10 +2150,10 @@ function scoreFloorShift(m,shift) {
   const count=parts.length, area=kept/1e6;
   // m² of offcuts if every retained piece starts with a fresh plank.
   const waste=Math.max(0,(count*L*W-kept)/1e6);
-  return {shift,short,smallCount,cuts,balance,count,area,waste};
+  return {shift,short,smallCount,tinyEdges,cuts,balance,count,area,waste};
 }
 
-async function seekFloorShift(m,progress=()=>{},cancelled=()=>false) {
+async function seekFloorShift(m,progress=()=>{},cancelled=()=>false,extra) {
   const limit=76, margin=2, total=2*limit+1;
   const scores=[], candidates=[];
   progress(0,total);
@@ -2034,20 +2167,22 @@ async function seekFloorShift(m,progress=()=>{},cancelled=()=>false) {
       if (cancelled()) return null;
       until=Date.now()+7;
     }
-    scores.push(scoreFloorShift(m,s));
+    scores.push(scoreFloorShift(m,s,extra));
     if (scores.length<2*margin+1) continue;
     const candidate=scores[margin];
     // ±2 mm in longitudinal placement only, not errors in room dimensions.
     candidate.nearby=Math.min(...scores.map(x=>x.short));
+    candidate.edgeRisk=Math.max(...scores.map(x=>x.tinyEdges));
     candidates.push(candidate);
     scores.shift();
     progress(candidates.length,total);
   }
   if (cancelled()) return null;
-  // Prioritize the worst nearby cut, comparing whole mm at search resolution.
-  // Within that band avoid tiny pieces, waste and uneven ends. Ignore numeric
-  // noise from polygon clipping before breaking ties.
+  // First avoid pieces under 25 mm. Among choices clear of that warning,
+  // prefer no sub-5 mm edges within the tolerance range, then wider cuts.
   candidates.sort((a,b)=>
+    Math.min(25,Math.floor(b.nearby))-Math.min(25,Math.floor(a.nearby)) ||
+    (a.nearby>=25 ? a.edgeRisk-b.edgeRisk : 0) ||
     Math.floor(b.nearby)-Math.floor(a.nearby) ||
     a.smallCount-b.smallCount ||
     Math.round((a.waste-b.waste)*1e6) ||
@@ -2086,9 +2221,13 @@ function mainFloorPlan(m) {
 }
 function livingAdvice(trial,index,m) {
   const p=trial.parts[index], [x,z]=p.shape.floorMark;
-  const fromWall=z-m.archZ-m.wall;
-  const towards=x<m.axis?'venstre':'høyre';
-  const notes=['Se mot balkongen. Sett det gule hjørnet '+trialMM(Math.abs(x-m.axis))+' til '+towards+' for linjen gjennom buen og '+trialMM(Math.abs(fromWall))+(fromWall<0?' inn i buen':' inn i stua')+' fra veggen med buen.'];
+  const intoArch=z-m.archZ;
+  const depth=intoArch<0 ? trialMM(-intoArch)+' inn i spisestua fra buens spisestueside' :
+    intoArch<m.wall ? trialMM(intoArch)+' inn i buen fra spisestuesiden' :
+    trialMM(intoArch-m.wall)+' inn i stua fra buens stueside';
+  const lateral=Math.abs(x-m.axis)<.001?'på midtlinjen':trialMM(Math.abs(x-m.axis))+' til '+(x<m.axis?'venstre':'høyre')+' for midtlinjen';
+  const notes=['Se mot balkongen. Sett det gule hjørnet '+lateral+', '+depth+'.'];
+  if (p.areas.includes(8)) notes.push('Her er det åpent mot entréen. Malen stopper ved romgrensen. Prøv overgangen fra begge sider før du kapper.');
   if(p.type==='F') notes.push('Prøv med en løs mal. Kontroller hjørnet og avklar avslutningen mot gangen før du kapper frisen.');
   else if(p.areas.includes(6)) notes.push('Samme del fortsetter gjennom buen. Legg malen én gang og sjekk begge karmene.');
   else notes.push('Følg V-spissene fra buen med laser. Kontroller radiatorrør og fri bevegelse langs faste kanter.');
@@ -2105,16 +2244,23 @@ function floorURL(room,index,mode,preview) {
 }
 // Room geometry, frieze choice and placement determine which saved marks
 // can be shown together. Changing a control never destroys prior marks.
+function roomShift(m,extra) {
+  const defaults=survey.guide.shifts[m.border?'border':'plain'];
+  return extra ? m.roomShifts?.[extra] ?? defaults[extra] : m.shift ?? defaults.main;
+}
 function floorKey(m,extra) {
-  const data=[m.shift,m.border];
+  const data=[roomShift(m,extra),m.border];
+  // Include the passage in the key only where it changes the cuts. Earlier
+  // marks stay in local storage and cannot apply to a different piece.
+  if (!extra || extra==='gang') data.push(m.gangLength,survey.guide.passageOffset);
   if(extra) {
-    const fields=extra==='gang'?['gangWidth','gangLength','hallWidth','hallLength']:extra==='soverom1'?['bed1Width','bed1Length']:['bed2Width','bed2Length'];
+    const fields=extra==='gang'?['gangWidth','hallWidth','hallLength']:extra==='soverom1'?['bed1Width','bed1Length']:['bed2Width','bed2Length'];
     return JSON.stringify([extra,...data,...fields.map(key=>m[key])]);
   }
   return JSON.stringify([...data,m.length,m.width,m.jamb,m.opening,m.bays,m.back,m.axis,m.wide,m.diningWidth,m.diningLength,m.livingWidth,m.livingLength,m.wall,m.reveal]);
 }
 function trialChecks() {
-  const cache=new Map(), prefix='msv11c.palermo.prove.v2.';
+  const cache=new Map(), prefix=floorPrefix + 'palermo.prove.v2.';
   let active, plan, selected, target;
   function refresh(){
     const count=plan.parts.reduce((n,p)=>n+Number(selected.has(p.id)),0);
@@ -2167,42 +2313,59 @@ function floorCsv(plan,m) {
   for(const p of plan.parts) {
     const refs=p.refs?.map(r=>floorRooms[r.room]) || [floorRooms[plan.extra]];
     const cuts=p.shape.segments.map(([a,b])=>point(a)+' til '+point(b)).join(' | ');
-    rows.push([p.id,refs.join(' + '),p.type==='F'?'Frise':p.type,plan.marked.has(p.id)?'Ja':'Nei',decimal(m.shift),m.border?'Ja':'Nei',point(p.shape.mark),cuts||'Hel',p.delicate?'Sjekk liten bit':'']);
+    rows.push([p.id,refs.join(' + '),p.type==='F'?'Frise':p.type,plan.marked.has(p.id)?'Ja':'Nei',decimal(roomShift(m,plan.extra)),m.border?'Ja':'Nei',point(p.shape.mark),cuts||'Hel',p.delicate?'Sjekk liten bit':'']);
   }
   return '\uFEFF'+rows.map(row=>row.map(text=>'"'+text.replaceAll('"','""')+'"').join(';')).join('\r\n');
 }
 
 // Independent outlines for loose trials. The survey does not yet locate
 // these thresholds relative to the continuous kitchen/dining/living grid.
-function extraTrial(m,room) {
+function extraGeometry(m,room,shift) {
   const hall=room==='gang', large=room==='soverom1';
-  const width=hall ? m.gangWidth??2280 : large ? m.bed1Width??2720 : m.bed2Width??2280;
-  const arm=hall ? m.hallWidth??1390 : width, bend=hall ? m.hallLength??1940 : 0;
-  const length=hall ? bend+(m.gangLength??1090) : large ? m.bed1Length??4180 : m.bed2Length??2970;
-  const stripe=width-arm/2;
+  const dims={...survey.guide,...m};
+  const width=hall ? dims.gangWidth : large ? dims.bed1Width : dims.bed2Width;
+  const arm=hall ? dims.hallWidth : width, bend=hall ? dims.hallLength : 0;
+  const length=hall ? bend+dims.gangLength : large ? dims.bed1Length : dims.bed2Length;
+  const stripe=width-arm/2, passageStart=bend+survey.guide.passageOffset;
   const local={
-    axis:stripe, anchor:floorPattern.gap+(m.shift??0),
+    axis:stripe, anchor:floorPattern.gap+shift,
     rectangles(s) {
       // Move the internal split with the inside corner. The matching edges
       // are merged by roomParts so there is no artificial cut at the bend.
-      return width===arm ? [[s,s,width-s,length-s]] : [
+      const fields=width===arm ? [[s,s,width-s,length-s]] : [
         [width-arm+s,s,width-s,bend+s],
         [s,bend+s,width-s,length-s]
       ];
+      if(hall) fields.push([width-s,passageStart+floorPattern.gap,width,length-s]);
+      return fields;
     },
-    contour([[left,top,right,bottom],foot]) {
-      return foot ? [[left,top],[right,top],[right,foot[3]],[foot[0],foot[3]],[foot[0],bottom],[left,bottom]]
-        : [[left,top],[right,top],[right,bottom],[left,bottom]];
+    contour(fields) {
+      const [left,top,right,bottom]=fields[0];
+      const points=[[left,top],[right,top]];
+      if (hall) {
+        const opening=fields.at(-1);
+        points.push([right,opening[1]],[opening[2],opening[1]],[opening[2],opening[3]]);
+      } else points.push([right,bottom]);
+      if (width!==arm) points.push([fields[1][0],fields[1][3]],[fields[1][0],bottom]);
+      points.push([left,bottom]);
+      return points;
     }
   };
   const layout=floorPattern.layout({width,opening:arm,jamb:width-arm,border:m.border},local);
+  const outline=[[width-arm,0],[width,0],[width,length],[0,length]];
+  if (width!==arm) outline.push([0,bend],[width-arm,bend]);
+  return {layout,stripe,width,length,arm,bend,outline,passageStart,shift};
+}
+function extraTrial(m,room) {
+  const shift=roomShift(m,room);
+  const geometry=extraGeometry(m,room,shift), {layout}=geometry;
   const parts=prepareTrialParts(roomParts(layout,'all'));
-  const prefix=hall?'G-':large?'S1-':'S2-';
+  const prefix=room==='gang'?'G-':room==='soverom1'?'S1-':'S2-';
   for (const p of parts) p.zone=p.type==='F'?2:p.whole?0:1;
   parts.sort((p,q)=>p.zone-q.zone || p.row-q.row || Math.abs(p.col)-Math.abs(q.col) ||
     p.col-q.col || p.type.localeCompare(q.type));
   parts.forEach((p,i)=>{p.id=prefix+p.type+(i+1);});
-  return {layout,parts,stripe,start:[],extra:room,width,length,arm,bend,outline:local.contour(local.rectangles(0))};
+  return {...geometry,parts,start:[],extra:room};
 }
 
 function extraAdvice(trial,index,m) {
@@ -2211,22 +2374,26 @@ function extraAdvice(trial,index,m) {
   const wall=hall?'kortveggen mot kjøkkenet':large?'vinduet':'dørveggen mot gangen';
   const check=hall?'Bilde 1307 viser ca. 66 cm til hjørnet mot badet. Mål omrisset på gulvet og stopp på tørr side av terskelen.':
     large?'Mål begge diagonalene og merk døråpningen mot spisestua før du prøver kantene.':
-    'Bilde 1303 viser ca. 80 cm fra veggen til karmen mot badet. Kontroller plasseringen ved gulvet.';
+    'Mål '+bed2Door.side/10+' cm fra hvert hjørne til ytterkanten av dørlisten. '+
+    (width===bed2Door.wall?'Tegningen gir '+bed2Door.frame/10+' cm med lister. ':'Kontroller dørbredden mot det nye veggmålet. ')+
+    'Mål terskelen før du kapper.';
   const separate='Eget prøvefelt. Døråpninger og overganger må måles før mønsteret kan kobles til resten av boligen.';
   if (mode==='axis' || mode==='finished') {
     const dims=hall?'Gangen er '+trialMM(arm)+' × '+trialMM(bend)+', og entreen er '+trialMM(width)+' × '+trialMM(length-bend)+'.':
       'Rommet er '+trialMM(width)+' × '+trialMM(length)+' i skissen.';
     const axis='Se mot '+wall+'. Mål '+trialMM(arm/2)+' fra høyre vegg og merk en parallell linje for V-spissene.';
     const notes=[separate,check];
+    if (hall) notes.push('Hold åpningen på '+trialMM(length-trial.passageStart)+' mot stua fri for tverrfrise. Kontroller målet ved gulvet.');
     if (m.border) notes.push('Frisen viser ønsket uttrykk. Avklar skjøten med BerryAlloc før du kapper.');
     return mode==='axis'?{title:'Merk midtlinjen',action:axis,notes:[dims,...notes]}:
       {title:hall?'Entré og gang':large?'Soverom 1':'Soverom 2',action:dims,notes};
   }
   const {floorMark:[x,z],along:[u,v]}=p.shape;
   const orientation=[u>.1?'mot høyre':u<-.1?'mot venstre':'',v>.1?'mot deg':v<-.1?'fra deg':''].filter(Boolean).join(' og ');
-  const mark='Se mot '+wall+'. Mål '+trialMM(z)+' fra øvre høyre hjørne langs høyre vegg. Mål så '+trialMM(width-x)+' til venstre og sett gul prikk.';
+  const mark='Se mot '+wall+'. Mål '+trialMM(z)+' fra øvre høyre hjørne langs høyre vegglinje. Mål så '+trialMM(width-x)+' til venstre og sett gul prikk.';
   const notes=[mark,'Vend høyre ende av '+(p.whole?'planken':'malen')+' '+orientation+' med dekorsiden opp.'];
   if (index===0) notes.push(separate);
+  if (hall && p.areas.includes(trial.layout.outer.length-1)) notes.push('Åpent mot stua. Malen stopper ved romgrensen. Kontroller møtet med stuefeltet før du kapper.');
   if (index===0 || p.areas.length>1 || !p.whole && !large &&
     p.polygons.some(poly=>poly.some(([x,z])=>hall ? z<=bend+116 && x<=width-arm+116 : z<=116))) notes.push(check);
   if (p.type==='F') notes.push('Kontroller hjørnene på papp. Vent med kapping til BerryAlloc har bekreftet friseskjøten.');
@@ -2248,7 +2415,8 @@ function buildExtraRoom(m,api,draw) {
   api.approach?.(finished?-13:-5,finished?12:-9,close?.17:.08);
   if (bend) box(w-arm/2,-91,bend/2,arm,90,bend,'#beb5a3');
   box(w/2,-91,(bend+h)/2,w,90,h-bend,'#beb5a3');
-  // Low cutaway. Do not imply exact door locations in the unsurveyed outline.
+  // The threshold is a reference only. Keep it out of the floor cuts.
+  const door=extra==='soverom2' && w===bed2Door.wall;
   for (const [i,[x,z]] of outline.entries()) {
     const [u,v]=outline[(i+1)%outline.length], dx=Math.sign(u-x), dz=Math.sign(v-z);
     const height=close?13:finished?155:65;
@@ -2256,6 +2424,21 @@ function buildExtraRoom(m,api,draw) {
     const a=outline[(i+2)%outline.length];
     const pad=dx*(a[1]-v)-dz*(a[0]-u)>0?68:-Math.min(68,Math.hypot(u-x,v-z));
     if (Math.hypot(u-x,v-z)+pad<=0) continue;
+    if (bend && i===1) {
+      const depth=m.trial.passageStart;
+      box(w+34,-90,depth/2,68,90+height,depth,'#ede3d4');
+      if (!close) label('Åpent mot stua',[w,18,(depth+h)/2],'ink');
+      continue;
+    }
+    if (door && i===0) {
+      const {side,trim,opening}=bed2Door, jamb=side+trim;
+      box(jamb/2,-90,-34,jamb,90+height,68,'#ede3d4');
+      box(w-(jamb-pad)/2,-90,-34,jamb+pad,90+height,68,'#ede3d4');
+      for (const edge of [side+trim/2,w-side-trim/2])
+        box(edge,-90,-34,trim,98+height,84,'#fff9ec');
+      box(w/2,-90,-34,opening,92,68,'#9f876b');
+      continue;
+    }
     box((x+u+dx*pad)/2+dz*34,-90,(z+v+dz*pad)/2-dx*34,
       Math.abs(u-x)+Math.abs(dx)*pad+Math.abs(dz)*68,90+height,
       Math.abs(v-z)+Math.abs(dz)*pad+Math.abs(dx)*68,'#ede3d4');
@@ -2296,7 +2479,12 @@ function buildExtraRoom(m,api,draw) {
   }
   if (finished) return;
   if (axis) {
-    dimension([w-arm,65,0],[w,65,0],trialMM(arm),'amber');
+    if (door) {
+      const side=bed2Door.side;
+      for (const [a,b] of [[0,side],[side,w-side],[w-side,w]])
+        dimension([a,75,0],[b,75,0],a===side?bed2Door.frame/10+' cm inkl. lister':side/10+' cm',a===side?'amber':'mint').offset=[0,16];
+      dimension([0,65,h],[w,65,h],trialMM(w),'amber');
+    } else dimension([w-arm,65,0],[w,65,0],trialMM(arm),'amber');
     dimension([w,65,0],[w,65,bend||h],trialMM(bend||h),'amber').offset=[-34,0];
     if (bend) {
       dimension([0,65,h],[w,65,h],trialMM(w),'amber');
@@ -2333,21 +2521,22 @@ function buildExtraRoom(m,api,draw) {
 // measurements detect a skew room rather than silently stretching planks.
 const surveyFields={
   main:[
-    ['diningWidth','Bredde ved balkong',2340],['diningLength','Balkong til bue',4180],
-    ['farWidth','Bredde ved buen',null],['farLength','Lengde på motsatt side',null],
-    ['diag1','Diagonal fra venstre',null],['diag2','Diagonal fra høyre',null],
-    ['wall','Dybde i buen',100],['archLeft','Venstre vegg til bue',null],
-    ['livingWidth','Stue, bredde',5180],['livingLength','Stue, lengde',4140]
+    ['diningWidth','Bredde ved balkong'],['diningLength','Balkong til bue'],
+    ['farWidth','Bredde ved buen'],['farLength','Lengde på motsatt side'],
+    ['diag1','Diagonal fra venstre'],['diag2','Diagonal fra høyre'],
+    ['wall','Dybde i buen'],['archLeft','Venstre vegg til bue'],
+    ['livingWidth','Stue, bredde'],['livingLength','Stue, lengde']
   ],
-  gang:[['gangWidth','Entré, bredde',2280],['gangLength','Entré, dybde',1090],['hallWidth','Gang, bredde',1390],['hallLength','Gang, lengde',1940]],
-  soverom1:[['bed1Width','Bredde',2720],['bed1Length','Lengde',4180]],
-  soverom2:[['bed2Width','Bredde',2280],['bed2Length','Lengde',2970]]
+  gang:[['gangWidth','Entré, bredde'],['gangLength','Entré, dybde'],['hallWidth','Gang, bredde'],['hallLength','Gang, lengde']],
+  soverom1:[['bed1Width','Bredde'],['bed1Length','Lengde']],
+  soverom2:[['bed2Width','Bredde'],['bed2Length','Lengde']]
 };
 function createSurvey(){
   for(const [room,fields] of Object.entries(surveyFields)){
     const grid=element('div',$('m-geometry'));
     grid.dataset.room=room; grid.className='datum-grid';
-    for(const [id,caption,value] of fields) {
+    for(const [id,caption] of fields) {
+      const value=survey.guide[id];
       const label=element('label',grid,caption);
       const wrap=element('span',label);
       const input=element('input',wrap);
@@ -2379,36 +2568,36 @@ function surveyStatus(m,room,inputs) {
 function offsetSearch(apply){
   let current='',version=0,best,run;
   const sign=n=>(n>0?'+':'')+trialMM(n);
-  const compare=(m)=>{
-    const active=scoreFloorShift(m,m.shift);
+  const compare=(m,extra)=>{
+    const active=scoreFloorShift(m,m.shift,extra);
     $('d-current').textContent='Forskyvning '+sign(m.shift);
     $('d-min').textContent='Minste bit '+trialMM(active.short);
-    $('d-score').textContent='Stue, spisestue og kjøkken · '+active.cuts+' deler med kapp, '+active.smallCount+' under 25 mm. Avkapp uten gjenbruk er '+fmt(active.waste)+' m². Delte bord telles én gang.';
+    $('d-score').textContent=(extra?floorRooms[extra]:'Stue, spisestue og kjøkken')+' · '+active.cuts+' deler med kapp, '+active.smallCount+' under 25 mm og '+active.tinyEdges+' med kant under 5 mm. Avkapp uten gjenbruk er '+fmt(active.waste)+' m².'+(extra?' Egen forskyvning i dette rommet.':' Delte bord telles én gang.');
     $('d-apply').hidden=!best || m.shift===best.shift;
     if(!best) return;
     const same=m.shift===best.shift;
-    $('d-result').textContent=(same?'Valgt forslag':sign(best.shift)+(best.shift>0?' mot stua':best.shift<0?' mot balkongen':'')+' gir minst '+trialMM(best.short))+' · Minste bit i fem prøver langs linjen (±2 mm) er '+trialMM(best.nearby)+'.';
+    $('d-result').textContent=(same?'Valgt forslag':sign(best.shift)+(extra?'':best.shift>0?' mot stua':best.shift<0?' mot balkongen':'')+' gir minst '+trialMM(best.short))+' · Minste bit i fem prøver langs linjen (±2 mm) er '+trialMM(best.nearby)+'.';
     $('d-apply').textContent='Bruk '+sign(best.shift);
     $('d-apply').onclick=()=>apply(best.shift);
-    $('d-score').textContent+=' Forslaget gir '+best.cuts+' kappdeler, '+best.smallCount+' under 25 mm og '+fmt(best.waste)+' m² avkapp. Kontrollmål alle vegger og karmer.';
+    $('d-score').textContent+=' Forslaget gir '+best.cuts+' kappdeler, '+best.smallCount+' under 25 mm, '+best.tinyEdges+' med kant under 5 mm og '+fmt(best.waste)+' m² avkapp. Kontrollmål alle vegger og karmer.';
   };
-  return function update(m) {
+  return function update(m,extra) {
     if(!m) {clearTimeout(run); version++;return;}
-    const planKey=floorKey({...m,shift:0});
+    const planKey=floorKey({...m,shift:0,roomShifts:{[extra]:0}},extra);
     const next={...m};
-    if(current===planKey && best) return compare(next);
+    if(current===planKey && best) return compare(next,extra);
     const stamp=++version;
     clearTimeout(run);
     current=planKey;best=null;
-    compare(next);
+    compare(next,extra);
     $('d-result').textContent='Sjekker plasseringene langs midtlinjen …';
     run=setTimeout(async()=>{
       const result=await seekFloorShift(next,(n,count)=>{
         if(stamp===version && n%15===0) $('d-result').textContent='Sammenligner '+n+' av '+count+' plasseringer …';
-      },()=>stamp!==version);
+      },()=>stamp!==version,extra);
       if(stamp!==version || !result) return;
       best=result;
-      compare(next);
+      compare(next,extra);
     },170);
   };
 }
@@ -2934,7 +3123,7 @@ function buildTrialScene(m,api,draw) {
   const extent=living?endZ:Math.min(endZ,livingZ+900);
   if (overview || dining || living) livingFloor(extent);
   if (overview) {
-    draw.herringbone(undefined,[-600,Math.min(-800,balcony),livingRight,extent]);
+    draw.herringbone(undefined,[-survey.guide.endDepth,Math.min(-800,balcony),livingRight,extent]);
     if (living) draw.fullFrame();
     else {
       const top=Math.min(-800,balcony);
@@ -3042,6 +3231,7 @@ function buildTrialScene(m,api,draw) {
     if (living && !close) {
       const z=Math.max(livingZ+90,Math.min(cz,endZ-710));
       if (Math.abs(cx-stripe)<1140) arrow([stripe,26,z-780],[stripe,26,Math.min(endZ-35,z+780)]);
+      if (active.areas.includes(8)) label('Åpent mot entré',[livingLeft,65,livingZ+450],'ink');
       label('Mot buen',[cx+360,74,z-765],'ink');
       label('Mot vinduet',[cx-355,74,z+750],'ink');
     } else if (dining && !close) {
@@ -3116,7 +3306,8 @@ function buildTrialScene(m,api,draw) {
 // Only the plan is to scale. The window and near counter are cut down so the
 // floor stays visible when looking across the room from the sink side.
 function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood, tube,
-  doorCenter, doorWidth, bays, reveal=100 }) {
+  doorCenter, doorWidth, bays, reveal=survey.guide.reveal }) {
+  const {endDepth,back:unitDepth}=survey.guide;
   const overview = phase === 'overview', rear = overview ? 910 : 76, near = 68;
   const jambA = doorCenter - doorWidth / 2, jambB = doorCenter + doorWidth / 2;
   const finish = (color, roughness = .75, metalness = 0) =>
@@ -3125,20 +3316,21 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
   const bronze = finish('#876343', .36, .32), steel = finish('#b5babe', .33, .38);
   const graphite = finish('#303738', .44, .18), trim = finish('#fff8eb');
   const top = overview ? finish('#ded7cc', .35) : finish('#ccc3b3');
-  // Original cabinetry in 03-state.js, shifted 600 mm in both axes.
+  // Original cabinetry relative to the clear aisle.
   // The cooker, dishwasher, fridge and freezer have all been removed.
   const [cooker, washer, cold] = bays;
-  const drawers = cooker.x + cooker.w, rack = drawers + 1000;
+  const [wideUnit,narrowUnit] = survey.cabinets.slice(2,4).map(item=>item.w*1000);
+  const drawers = cooker.x + cooker.w, middle = drawers + wideUnit, rack = middle + narrowUnit;
   // Only draw the surveyed drawer stacks and bottle rack if the measured
   // distance to the end wall still accommodates them and both supports.
   const roomForRack = rack + 184 < L;
   const back = [[0, cooker.x], ...(roomForRack
-    ? [[drawers, drawers + 600], [drawers + 600, rack], [rack, L]]
+    ? [[drawers, middle], [middle, rack], [rack, L]]
     : [[drawers, L]])];
-  const front = [[-600, washer.x], [washer.x + washer.w, cold.x]];
-  // Keep the 600 mm cabinets even where a recess stops short of the wall.
+  const front = [[-endDepth, washer.x], [washer.x + washer.w, cold.x]];
+  // Keep the fixed cabinets even where a recess stops short of the wall.
   // Deeper bays extend the shell on their own side only.
-  const backDepth = Math.max(600, cooker.d), frontDepth = Math.max(600, washer.d, cold.d);
+  const backDepth = Math.max(unitDepth, cooker.d), frontDepth = Math.max(unitDepth, washer.d, cold.d);
   const z0 = -backDepth, z1 = W + frontDepth, cz = (z0 + z1) / 2;
   const fills = [
     [cooker, z0, -cooker.d], [washer, W + washer.d, z1], [cold, W + cold.d, z1]
@@ -3156,7 +3348,7 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
 
   // Shade only the actual wall and cabinet footprints, so the substrate
   // continues seamlessly through the aisle into all three empty bays.
-  const span = L + 680 + reveal, depth = z1 - z0 + 160, cx = (L - 680 + reveal) / 2;
+  const span = L + endDepth + 80 + reveal, depth = z1 - z0 + 160, cx = (L - endDepth - 80 + reveal) / 2;
   box(cx, -126, cz, span - 18, 32, depth - 18, graphite);
   box(cx, -94, cz, span, 93, depth, finish('#a49f95'));
   const bed = new THREE.PlaneGeometry(span, depth, Math.ceil(span / 40), Math.ceil(depth / 40));
@@ -3179,15 +3371,16 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
 
   // The rough opening to the dining room is offset from the aisle.
   const wall = overview ? 1280 : 85;
-  const wx = L - 950;
+  const win=survey.openings.o_kwin, glazing=win.w*1000;
+  const wx=L-survey.guide.length+win.pos*1000-survey.exterior/2-endDepth;
   if (overview) {
     box(cx, 0, z0 - 40, span, 919, 80, plaster);
-    for (const [a,b] of [[cx-span/2,wx-750],[wx+750,cx+span/2]]) {
+    for (const [a,b] of [[cx-span/2,wx-glazing/2],[wx+glazing/2,cx+span/2]]) {
       box((a+b)/2, 919, z0-40, b-a, wall-919, 80, plaster);
     }
   } else box(cx, 0, z0 - 40, span, wall, 80, plaster);
-  box(-640, 0, cz + 40, 80, wall, depth - 80, plaster);
-  box((L - 600 + reveal) / 2, 0, z1 + 40, L + 600 + reveal, 84, 80, plaster);
+  box(-endDepth-40, 0, cz + 40, 80, wall, depth - 80, plaster);
+  box((L - endDepth + reveal) / 2, 0, z1 + 40, L + endDepth + reveal, 84, 80, plaster);
   for (const [lo, hi, side] of [[z0, jambA, -1], [jambB, z1, 1]]) {
     const h = overview ? (side < 0 ? rear : 170) : 85;
     box(L + reveal/2, 0, (lo + hi) / 2 + side * 24, reveal, h, hi - lo - 48, plaster);
@@ -3196,8 +3389,8 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
 
   // Worktops are cut away above all empty bays. The front run is a shallow
   // horizontal section to keep the exposed floor visible from the sink side.
-  box(-300, 0, (W + z0) / 2, 600, rear - 30, W - z0, seam);
-  box(-300, rear - 30, (W + z0) / 2, 600, 30, W - z0, top);
+  box(-endDepth/2, 0, (W + z0) / 2, endDepth, rear - 30, W - z0, seam);
+  box(-endDepth/2, rear - 30, (W + z0) / 2, endDepth, 30, W - z0, top);
   for (const [bay, a, b] of fills) {
     box(bay.x + bay.w / 2, 0, (a + b) / 2, bay.w, near, b - a, plaster);
   }
@@ -3230,7 +3423,7 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
     box(12, 638, z + Math.sign(W / 2 - z) * (W / 4 - 34), 17, 144, 15, bronze);
   }
   const fronts = [[cooker.x / 2, cooker.x, 1]];
-  if (roomForRack) fronts.push([drawers + 300, 600, 5], [drawers + 800, 400, 3]);
+  if (roomForRack) fronts.push([drawers + wideUnit/2, wideUnit, 5], [middle + narrowUnit/2, narrowUnit, 3]);
   for (const [x, w, n] of fronts) {
     if (w < 100) continue;
     const step = 790 / n;
@@ -3246,12 +3439,12 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
   // Window on the east wall with a low sill behind the original open counter.
   // A moved cooker can put its recess under the sill. Cut away the
   // projecting trim there so the full floor remains visible from above.
-  const underWindow = drawers > wx - 760 && cooker.x < wx + 760;
+  const underWindow = drawers > wx - glazing/2 - 10 && cooker.x < wx + glazing/2 + 10;
   const sill = underWindow ? 80 : 115, frameZ = z0 + (underWindow ? -26 : 26);
-  box(wx, 919, z0 + (underWindow ? -40 : 27), 1520, 38, sill, trim);
-  box(wx, 957, z0 + (underWindow ? -40 : 4), 1490, wall - 957, 14, finish('#acc1c4'));
-  for (const dx of [-733, 733]) box(wx + dx, 957, frameZ, 38, wall - 957, 52, trim);
-  box(wx, wall - 29, frameZ, 1500, 30, 52, trim);
+  box(wx, 919, z0 + (underWindow ? -40 : 27), glazing+20, 38, sill, trim);
+  box(wx, 957, z0 + (underWindow ? -40 : 4), glazing-10, wall - 957, 14, finish('#acc1c4'));
+  for (const dx of [17-glazing/2, glazing/2-17]) box(wx + dx, 957, frameZ, 38, wall - 957, 52, trim);
+  box(wx, wall - 29, frameZ, glazing, 30, 52, trim);
 
   // Recessed double sink and curved tap in the cutaway worktop.
   if (washer.x >= 860) {
@@ -3429,7 +3622,8 @@ function buildFloorDetails(step, { THREE, group, box, tube, label, dimension, wo
 function buildFloorStep(step, m, api) {
   const {THREE,group,mesh,box,tube,label,arrow,dimension,frame,texture,animate}=api;
   const {L,W,pitch,span,cut,gap,board,clip}=floorPattern;
-  const {length:l,width:w,bays,opening,jamb,reveal=100}=m;
+  const {endDepth,back:unitDepth,balconyDoor,diningWindow}=survey.guide;
+  const {length:l,width:w,bays,opening,jamb,reveal=survey.guide.reveal}=m;
   const layout=floorPattern.layout(m);
   const {center,doorCenter,axis}=layout;
   // Recover the fixed wall faces from the outside of the movement gap.
@@ -3437,7 +3631,7 @@ function buildFloorStep(step, m, api) {
   const facesOf=i=>layout.outer[i].map((v,k)=>v+(k<2?-gap:gap));
   const [left,balcony,right,archZ]=facesOf(5);
   const [livingLeft,livingZ,livingRight,endZ]=facesOf(7);
-  const arch=m.wide??1800, archMid=(archZ+livingZ)/2, wall=livingZ-archZ;
+  const arch=m.wide??survey.guide.wide, archMid=(archZ+livingZ)/2, wall=livingZ-archZ;
   const plan={left,balcony,right,archZ,livingLeft,livingZ,livingRight,endZ,archMid,wall};
   const mint='#b9edb3', amber='#ffc16a', edge='#473224';
   const mm=n=>fmt(n,Number.isInteger(n)?0:1)+' mm';
@@ -3524,7 +3718,7 @@ function buildFloorStep(step, m, api) {
         // Bake a soft daylight falloff into the overview. No extra lights,
         // textures or shadow passes, even for hundreds of small cuts.
         const light=complete ? .94+.52*Math.exp(-Math.max(0,z-balcony)/1260)+
-          .52*Math.exp(-Math.max(0,endZ-z)/1420)*Math.exp(-Math.abs(x-livingRight+1510)/2400) : 1;
+          .52*Math.exp(-Math.max(0,endZ-z)/1420)*Math.exp(-Math.abs(x-livingRight+livingWindow.center)/2400) : 1;
         colors.push(tone.r*light,tone.g*light,tone.b*light);
         grain(uv,seed,type==='A'?u:L-v,type==='A'?v:u);
         if (i>=2) idx.push(start,start+i,start+i-1);
@@ -3579,8 +3773,8 @@ function buildFloorStep(step, m, api) {
   }
   function room(overview=false) {
     buildKitchenShell({...api,...m,phase:overview?'overview':'layout',doorCenter,doorWidth:opening});
-    const scale=l+780,depth=w+Math.max(600,bays[0].d)+Math.max(600,bays[1].d,bays[2].d)+160;
-    frame([(l-580)/2,overview?445:0,center],scale*1.14,depth*.83+scale*.21+(overview?730:30),overview?47:62,overview?-18:-12);
+    const scale=l+endDepth+180,depth=w+Math.max(unitDepth,bays[0].d)+Math.max(unitDepth,bays[1].d,bays[2].d)+160;
+    frame([(l-endDepth+20)/2,overview?445:0,center],scale*1.14,depth*.83+scale*.21+(overview?730:30),overview?47:62,overview?-18:-12);
   }
   function measure(a,b,n,start,end,color='mint',fraction=.5) {
     const d=dimension(a,b,n,color);
@@ -3595,12 +3789,12 @@ function buildFloorStep(step, m, api) {
   }
   const finished=m.trial?.mode==='finished';
   // Low wall sections leave the doors, jambs and cut lines visible from above.
-  function windowSection(x,z,width,panes,sign) {
+  function windowSection(x,z,width,panes,sign,frame=width) {
     const pane=width/panes, y=finished?210:98;
     const glass=new THREE.MeshStandardMaterial({color:'#aecfd5',roughness:.28,metalness:.19});
     box(x,-104,z,width,104+y,80,'#d6c8b5');
     box(x,y,z,width,11,79,'#655f58');
-    box(x,y+11,z,width,22,65,'#fbf3de');
+    box(x,y+11,frame>width?z-sign*17:z,frame,22,frame>width?119:65,'#fbf3de');
     for (let i=0;i<=panes;i++) {
       const jamb=x-width/2+i*pane;
       box(jamb,y+33,z,43,finished?235:65,66,'#efe8dc');
@@ -3632,21 +3826,33 @@ function buildFloorStep(step, m, api) {
     const width=right-left, side=finished?392:135;
     box(cx,-104,cz,width,103,depth,'#c5bba8');
     box(right+40,-104,cz,80,side+104,depth,'#e2d8c5');
-    const glass=width*.79;
-    for (const sign of [-1,1]) {
-      const post=(width-glass)/2+80;
-      box(cx+sign*(glass+post)/2,-104,balcony-40,post,side+104,80,'#e7dfd1');
+    // The door and window are separate openings, located relative to
+    // the inner corner on the kitchen side. A custom narrow room may not
+    // fit the window. Do not resize or move either opening to fill it.
+    let from=left-80;
+    for (const opening of [balconyDoor,diningWindow]) {
+      const x=left+opening.center, span=opening.width;
+      if (x+span/2>right) continue;
+      const to=x-span/2;
+      if (to>from) box((from+to)/2,-104,balcony-40,to-from,side+104,80,'#e7dfd1');
+      if (opening===balconyDoor) {
+        box(x,-104,balcony-40,span,104,80,'#d6c8b5');
+        box(x,0,balcony-16,span,13,32,'#a8936d');
+        const doorHeight=finished?430:168;
+        for (const sign of [-1,1]) box(x+sign*(span-36)/2,0,balcony-40,36,doorHeight,66,'#efe8dc');
+        box(x,13,balcony-40,span-72,doorHeight-13,20,'#aecfd5');
+        box(x,doorHeight,balcony-40,span,12,66,'#efe8dc');
+      } else windowSection(x,balcony-40,span,1,-1);
+      from=x+span/2;
     }
-    windowSection(cx,balcony-40,glass,2,-1);
-    // Balcony threshold stays outside the measured floor.
-    box(cx-glass/4,1,balcony-16,glass/2-42,13,32,'#a8936d');
-    const kitchenEnd=w+Math.max(bays[1].d,bays[2].d,600)+80;
+    if (from<right+80) box((from+right+80)/2,-104,balcony-40,right+80-from,side+104,80,'#e7dfd1');
+    const kitchenEnd=w+Math.max(bays[1].d,bays[2].d,unitDepth)+80;
     if (kitchenEnd<end) box(left-reveal/2,-104,(end+kitchenEnd)/2,reveal,side+104,end-kitchenEnd,'#ede3d4');
-    const kitchenStart=-Math.max(bays[0].d,600)-80;
+    const kitchenStart=-Math.max(bays[0].d,unitDepth)-80;
     if (kitchenStart>balcony) box(left-reveal/2,-104,(kitchenStart+balcony)/2,reveal,side+104,kitchenStart-balcony,'#ede3d4');
     if (finished) {
       shadowPad(cx,cz,width+140,depth+115);
-      shadowPad((l-580)/2,w/2,l+740,w+1450);
+      shadowPad((l-endDepth+20)/2,w/2,l+endDepth+140,w+1450);
       box(right-7,8,cz,14,69,depth,'#fff0d8');
       if (kitchenEnd<end) box(left+7,8,(end+kitchenEnd)/2,14,69,end-kitchenEnd,'#fff0d8');
     }
@@ -3662,15 +3868,24 @@ function buildFloorStep(step, m, api) {
       box(x,0,archMid,30,h+8,wall+8,'#fff1dc');
     }
     for (const [x,sign] of [[livingLeft,-1],[livingRight,1]]) {
-      box(x+sign*40,-104,cz,80,h+104,depth,'#e2d8c5');
-      if (finished) box(x-sign*7,8,cz,14,69,depth,'#fff0d8');
+      const start=sign<0 ? layout.outer[8][3]+gap : livingZ;
+      if (start>=end) continue;
+      box(x+sign*40,-104,(start+end)/2,80,h+104,end-start,'#e2d8c5');
+      if (finished) box(x-sign*7,8,(start+end)/2,14,69,end-start,'#fff0d8');
     }
     if (end===endZ) {
-      const glass=width*.46, center=livingRight-width*.32;
-      for (const [a,b] of [[livingLeft-80,center-glass/2],[center+glass/2,livingRight+80]]) {
-        box((a+b)/2,-104,end+40,b-a,h+104,80,'#ede3d4');
+      // Keep the actual size in the model. In a narrower custom test room
+      // move the frame inwards first and omit it if it cannot fit.
+      const glass=livingWindow.width;
+      const center=Math.max(livingLeft+livingWindow.frame/2,livingRight-livingWindow.center);
+      if (width < livingWindow.frame) {
+        box(cx,-104,end+40,width+160,h+104,80,'#ede3d4');
+      } else {
+        for (const [a,b] of [[livingLeft-80,center-glass/2],[center+glass/2,livingRight+80]]) {
+          box((a+b)/2,-104,end+40,b-a,h+104,80,'#ede3d4');
+        }
+        windowSection(center,end+40,glass,3,1,livingWindow.frame);
       }
-      windowSection(center,end+40,glass,3,1);
       if (finished) {
         shadowPad(cx,cz,width+150,depth+120);
         box(cx,8,end-7,width,69,14,'#fff0d8');
@@ -3678,7 +3893,7 @@ function buildFloorStep(step, m, api) {
     }
   }
   function fullFrame() {
-    const x0=-680,z0=Math.min(balcony-80,-Math.max(600,bays[0].d)-80);
+    const x0=-endDepth-80,z0=Math.min(balcony-80,-Math.max(unitDepth,bays[0].d)-80);
     const dx=livingRight+80-x0,dz=endZ+80-z0;
     const cx=x0+dx/2, cz=z0+dz/2;
     frame([cx,100,cz],dx*1.12,dz*.99+dx*.10,finished?56:65,finished?-8:-5);
@@ -3706,7 +3921,7 @@ function buildFloorStep(step, m, api) {
   }
   if (step===1) {
     room(true);
-    herringbone(kitchen,[-600,-800,left,w+760]);
+    herringbone(kitchen,[-endDepth,-800,left,w+760]);
     const crossX=(bays[1].x+bays[1].w+bays[2].x)/2;
     measure([0,85,w*.68],[l,85,w*.68],mm(l),0,.46,'mint',.25);
     measure([crossX,84,0],[crossX,84,w],mm(w),.5,1,'amber');
@@ -3721,7 +3936,7 @@ function buildFloorStep(step, m, api) {
     for (const z of [jamb,jamb+opening]) {
       box(l+reveal/2,0,z+(z===jamb?-21:21),reveal,close?340:152,42,'#fff2d9');
     }
-    const crop=[-600,-Math.max(800,m.back??600),right,end];
+    const crop=[-endDepth,-Math.max(800,m.back??unitDepth),right,end];
     herringbone(undefined,crop);
     const side=gap+(m.border?W:0);
     if (close) {
@@ -3743,7 +3958,7 @@ function buildFloorStep(step, m, api) {
     room();
     const i=m.bay, {x,w:bw,d}=bays[i], direction=i?1:-1;
     const z0=i?w:0, z=z0+d*.5*direction;
-    herringbone(kitchen,[-600,-800,left,w+760]);
+    herringbone(kitchen,[-endDepth,-800,left,w+760]);
     const pad=box(x+bw/2,7,z,bw-6,4,d-6,new THREE.MeshBasicMaterial({color:amber,transparent:true,opacity:.3}));
     measure([x,30,z],[x+bw,30,z],mm(bw),0,.42);
     measure([x+bw*.93,31,z0],[x+bw*.93,31,z0+d*direction],mm(d),.44,.82,'amber');
@@ -3777,7 +3992,7 @@ function buildFloorStep(step, m, api) {
   }
   if (step===10) {
     room();
-    herringbone(kitchen,[-600,-800,left,w+760],true);
+    herringbone(kitchen,[-endDepth,-800,left,w+760],true);
     const stripe=axis-Math.round((axis-l/2)/floorPattern.period)*floorPattern.period;
     lineOfTips(stripe,68,w-68);
     label('Vindusside',[stripe,120,-295],'ink');
@@ -4347,7 +4562,8 @@ const measurementRooms = (() => {
     const big = n===1, wall = big ? 'vinduet' : 'dørveggen mot gangen';
     const left = big ? 124 : 116, right = 350-left;
     return {id:'soverom'+n, name:'Soverom '+n, fields:[
-      field('bed'+n+'Width','Bredde','Se mot '+wall+'. Mål fra venstre til høyre hjørne langs hele veggen.', 'bed'+n,[left,34,right,34]),
+      field('bed'+n+'Width','Bredde','Se mot '+wall+'. Mål fra venstre til høyre hjørne langs hele veggen.'+
+        (big?'':' Det er '+bed2Door.side/10+' cm på hver side av døra. Ta med begge listene når du måler døra.'), 'bed'+n,[left,34,right,34]),
       field('bed'+n+'Length','Lengde','Se mot '+wall+'. Følg venstre langvegg fra hjørnet ved denne veggen til motsatt hjørne.','bed'+n,[left,34,left,162])
     ]};
   };
@@ -4385,7 +4601,7 @@ const measurementRooms = (() => {
     ]},
     {id:'stue',name:'Stue',fields:[
       field('livingWidth','Bredde i stua','Mål fra vegg til vegg parallelt med buen. Ta med hele bredden på stua.','living',[81,96,269,96]),
-      field('livingLength','Lengde i stua','Mål fra stuesiden av buen til veggen under vinduet, langs linjen gjennom midten av buen.','living',[125,36,125,156])
+      field('livingLength','Lengde i stua','Mål langs linjen gjennom midten av buen, fra stuesiden av buen til motsatt vegg i gulvhøyde.','living',[125,36,125,156])
     ]},
     {id:'gang',name:'Entré og gang',fields:[
       field('gangWidth','Bredde i entréen','Mål hele den brede enden av L-en fra vegg til vegg.','hall',[106,161,244,161]),
@@ -4443,19 +4659,28 @@ function measurementMap(fieldId) {
         label(246,12,'Balkong')+label(247,177,'Stue')+label(104,156,'Kjøkken',muted)+
         `<g transform="translate(13 89) rotate(-90)">${label(0,0,'Endeskap',muted,12)}</g>`;
       break;
-    case 'living':
-      sketch=floor('M81 36H269V156H81Z')+path('M90 26V36H81V156H269V36H160V26')+
-        glass(121,156,118)+guide('M125 36V156')+label(125,12,'Spisestue')+
-        label(177,178,'Vindu')+label(212,66,'Stue',muted);
+    case 'living': {
+      const scale=188/survey.guide.livingWidth, center=269-livingWindow.center*scale;
+      sketch=floor('M81 36H269V156H81Z')+path('M90 26V36H81M81 67V156H269V36H160V26')+label(44,51,'Entré',muted,12)+
+        path(`M${center-livingWindow.frame*scale/2} 151h${livingWindow.frame*scale}`,muted,2)+
+        glass(center-livingWindow.width*scale/2,156,livingWindow.width*scale)+guide('M125 36V156')+label(125,12,'Spisestue')+
+        label(center,178,'Vindu '+livingWindow.width/10+' cm')+label(212,66,'Stue',muted);
       break;
+    }
     case 'hall':
-      sketch=path('M106 111H160V33H244V161H106Z',muted,3,paper)+guide('M160 111H244')+
+      sketch=floor('M106 111H160V33H244V161H106Z')+path('M244 161H106V111H160V33H244V112',muted,3)+label(271,136,'Stue',muted,12)+guide('M160 111H244')+
         label(202,12,'Mot kjøkkenet')+label(200,90,'Gang',muted)+label(203,136,'Entré',muted);
       break;
     default:{
       const big=field.view==='bed1', left=big?124:116, right=350-left;
       sketch=path(`M${left} 34H${right}V162H${left}Z`,muted,3,paper)+(big?glass(143,34,64):'')+
         label(175,12,big?'Vindu':'Dørvegg mot gangen')+label(175,98,big?'Soverom 1':'Soverom 2',muted);
+      if (!big) {
+        const side=(right-left)*bed2Door.side/bed2Door.wall, a=left+side,b=right-side;
+        sketch+=path(`M${a} 35v13M${b} 35v13`,muted,2)+
+          path(`M${a} 47H${b}`,muted,1.5,tint)+
+          label(a-side/2,60,bed2Door.side/10+' cm',ink,11)+label(175,60,'Dør',muted,11)+label(b+side/2,60,bed2Door.side/10+' cm',ink,11);
+      }
     }
   }
   const [x,y,u,v]=field.line;
@@ -4514,7 +4739,7 @@ function installPhotoMeter(container, onValue) {
     <p class="gf-help"><strong>Fotoanslag</strong> · Nettleseren bruker et vanlig bilde uten LiDAR. Bildet behandles kun her. Kontrollmål med målebånd før kapp.</p>
     <select class="gf-ref" aria-label="Referanse på gulvet">
       <option value="a4">A4-ark · 297 × 210 mm</option>
-      <option value="plank">Hel Palermo · 609,6 × 107,95 mm</option>
+      <option value="plank">Hel Palermo · ${survey.plank.length.toLocaleString('nb-NO')} × ${survey.plank.width.toLocaleString('nb-NO')} mm</option>
     </select>
     <p class="gf-setup"></p>
     <div class="gf-row">
@@ -4611,7 +4836,7 @@ function installPhotoMeter(container, onValue) {
       '5 av 6 · Merk A der målet starter.',
       '6 av 6 · Merk B der målet slutter.'
     ][points.length];
-    const dims=select.value==='a4'?[297,210]:[609.6,107.95];
+    const dims=select.value==='a4'?[297,210]:[survey.plank.length,survey.plank.width];
     if(points.length>=4) {
       try {
         const corners=points.slice(0,4);
@@ -4778,7 +5003,7 @@ function walkMM(value) {
 }
 
 function installMeasurementWalk(inputs,activeRoom,review) {
-  const storage='msv11c.walk.v1', key='msv-palermo-v1';
+  const storage=floorPrefix + 'walk.v1', key='msv-palermo-v1';
   const entries=measurementRooms.flatMap(room=>room.fields.map(field=>({...field,room})));
   const sources={manual:'Skrevet inn',measure:'Innlimt',photo:'Fotoanslag'};
   const dialog=$('walk'), field=$('walk-field'), rooms=$('walk-room'), value=$('walk-input');
@@ -4974,7 +5199,7 @@ function installMeasurementWalk(inputs,activeRoom,review) {
 const kitchenSteps = [
   ['Mål mellom skapene',
     'La skapene stå. Ta av de løse sokkelfrontene. Mål fra endeskapene til åpningen mot spisestua. Mål så mellom faste skapbein ved begge ender og på midten. Kontroller begge diagonaler.',
-    'Bildene viser ca. 1 000 mm mellom benkeplatene. Skissen bruker 1 020 mm ved gulvet. Mål mellom faste skapbein før spalter. Mål hvert innhakk på stedet før du kapper.', 'mengder'],
+    'Bildene viser ca. 1 000 mm mellom benkeplatene. Skissen bruker '+survey.guide.width+' mm ved gulvet. Mål mellom faste skapbein før spalter. Mål hvert innhakk på stedet før du kapper.', 'mengder'],
   ['Kontroller undergulvet',
     'La eskene ligge flatt og lukket i minst 48 timer ved 18–25 °C. Kontroller restfukt. Legg rettholten på 1 m i flere retninger, også i de tomme nisjene. Skyv målekilen inn i den største glippen og les av ved kanten.',
     'Eksemplet viser 3 mm over 1 m, grensen i norsk anvisning. Kontroller også maks. 1 mm over 20 cm. Avrett ved behov, la gulvet tørke og mål igjen. Støvsug. Unngå ekstra skum.', 'undergulv'],
@@ -5026,7 +5251,7 @@ const kitchenPauses = {
 function initKitchenGuide() {
   const root = $('kjokken'), rail = $('k-rail'), menu = $('k-select'), stage = $('k-stage');
   const fallback = '3D er utilgjengelig. Følg teksten og figurene i sjekklisten. Åpne guiden i en nettleser med WebGL via planleggeren for å vise 3D.';
-  const ns = 'msv11c.palermo.kjokken.v1';
+  const ns = floorPrefix + 'palermo.kjokken.v1';
   let sample = false, step = 0, viewer, loading, visible = false, values = {};
   try { values = JSON.parse(localStorage.getItem(ns)) || {}; } catch { storageUnavailable(); }
   const hash = i => '#kjokken-' + i;
@@ -5071,7 +5296,9 @@ function initKitchenGuide() {
   function saveInputs(m){
     // Keep the last valid dimensions of a room while editing another one.
     for(const [id,el] of Object.entries(inputs)){
-      if(id==='shift' ? !m.shiftError : !m.errors[inputGroups[id]||'main']) values[id]=el.value;
+      if (id==='shift') {
+        if (!m.shiftError) values[shiftKey(el.dataset.room)]=el.value;
+      } else if(!m.errors[inputGroups[id]||'main']) values[id]=el.value;
     }
     try {localStorage.setItem(ns,JSON.stringify({...values,border:m.border}));}
     catch {storageUnavailable();}
@@ -5085,7 +5312,7 @@ function initKitchenGuide() {
       const el = element('input',wrap);
       el.inputMode = 'decimal';
       el.id = 'k-' + k + i;
-      el.placeholder = k==='w' ? ['610','600','1 200'][i] : k==='d' ? '600' : i?'900':'300';
+      el.placeholder = fmt(survey.guide.bays[i][k],0);
       el.setAttribute('aria-label',name + ', ' + title.toLowerCase() + ' i millimeter');
       wrap.append('mm');
       label.dataset.bay = i;
@@ -5100,10 +5327,21 @@ function initKitchenGuide() {
       draw(step===10,true);
     });
   }
+  // Keep a separate phase for each disconnected trial. Older saved
+  // "shift" still belongs to the three rooms sharing the arch axis.
+  const shiftKey=group=>group && group!=='main'?'shift_'+group:'shift';
+  function useShiftFor(group='main') {
+    const el=inputs.shift;
+    if (el.dataset.room===group) return;
+    el.dataset.room=group;
+    const saved=values[shiftKey(group)];
+    el.value=typeof saved==='string'?saved:'';
+  }
   function measure() {
     return measureFields(inputs);
   }
   function measureFields(inputs) {
+    const defaults=survey.guide;
     let error = '', changed = false;
     const read = (id, def, min, max) => {
       const input = inputs[id];
@@ -5115,38 +5353,39 @@ function initKitchenGuide() {
       if (!ok && !error) error = input.getAttribute('aria-label').replace(' i millimeter','') + ' må være ' + min + '–' + max + ' mm i denne skissen.';
       return ok ? n : def;
     };
-    const length = read('length',2950,2830,3550), width = read('width',1020,960,1500);
-    const opening = read('opening',895,400,width), reveal=read('reveal',100,40,450);
-    const offset=Math.max(0,width-opening-40);
+    const length = read('length',defaults.length,2830,3550), width = read('width',defaults.width,960,1500);
+    const opening = read('opening',defaults.opening,400,width), reveal=read('reveal',defaults.reveal,40,450);
+    const offset=Math.max(0,width-opening-defaults.farJamb);
     const jamb = read('jamb',offset,0,width-opening);
     inputs.jamb.placeholder = fmt(offset,0);
-    const wide=read('wide',1935,1000,3500);
-    const diningWidth=read('diningWidth',2340,1500,5000), diningLength=read('diningLength',4180,3550,7000);
-    const wall=read('wall',100,40,500), archLeft=read('archLeft',null,0,diningWidth);
-    const livingWidth=read('livingWidth',5180,2700,8500), livingLength=read('livingLength',4140,1800,8000);
+    const wide=read('wide',defaults.wide,1000,3500);
+    const diningWidth=read('diningWidth',defaults.diningWidth,1500,5000), diningLength=read('diningLength',defaults.diningLength,3550,7000);
+    const wall=read('wall',defaults.wall,40,500), archLeft=read('archLeft',null,0,diningWidth);
+    const livingWidth=read('livingWidth',defaults.livingWidth,2700,8500), livingLength=read('livingLength',defaults.livingLength,1800,8000);
     const farWidth=read('farWidth',null,1000,6000),farLength=read('farLength',null,1500,8000);
     const diag1=read('diag1',null,1500,10000),diag2=read('diag2',null,1500,10000);
     const mainError=error;
     error='';
-    const gangWidth=read('gangWidth',2280,700,4500),gangLength=read('gangLength',1090,500,5000);
-    const hallWidth=read('hallWidth',Math.min(1390,gangWidth),500,gangWidth),hallLength=read('hallLength',1940,400,5000);
-    inputs.hallWidth.placeholder=fmt(Math.min(1390,gangWidth),0);
+    const gangWidth=read('gangWidth',defaults.gangWidth,700,4500),gangLength=read('gangLength',defaults.gangLength,500,5000);
+    const hallWidth=read('hallWidth',Math.min(defaults.hallWidth,gangWidth),500,gangWidth),hallLength=read('hallLength',defaults.hallLength,400,5000);
+    inputs.hallWidth.placeholder=fmt(Math.min(defaults.hallWidth,gangWidth),0);
     const gangError=error;error='';
-    const bed1Width=read('bed1Width',2720,1200,6000),bed1Length=read('bed1Length',4180,1200,7500);
+    const bed1Width=read('bed1Width',defaults.bed1Width,1200,6000),bed1Length=read('bed1Length',defaults.bed1Length,1200,7500);
     const bed1Error=error;error='';
-    const bed2Width=read('bed2Width',2280,1200,6000),bed2Length=read('bed2Length',2970,1200,7500);
+    const bed2Width=read('bed2Width',defaults.bed2Width,1200,6000),bed2Length=read('bed2Length',defaults.bed2Length,1200,7500);
     const bed2Error=error;error=mainError;
-    const origin=length+reveal+(archLeft===null?diningWidth/2+30:archLeft+wide/2);
+    const origin=length+reveal+(archLeft===null?diningWidth/2+defaults.axisOffset:archLeft+wide/2);
     const axis=read('axis',origin,3500,5500);
     inputs.axis.placeholder=fmt(origin,Number.isInteger(origin)?0:1);
-    const back=read('back',600,300,1200);
+    const back=read('back',defaults.back,300,1200);
     if (!error && (axis-wide/2<=length+reveal || axis+wide/2>=length+reveal+Math.min(diningWidth,livingWidth))) {
       error='Buen må ligge innenfor spisestua. Kontroller lengden, bredden på buen og målet til midtlinjen.';
       inputs.axis.setAttribute('aria-invalid','true');
     }
     const bays = [0,1,2].map(i => {
-      const w = read('w'+i,[610,600,1200][i],i===2?800:400,i===2?1500:800);
-      return { x:i===2?length-w:read('x'+i,i===0?300:900,10,length-w-100), w, d:read('d'+i,600,300,750) };
+      const bay=defaults.bays[i];
+      const w = read('w'+i,bay.w,i===2?800:400,i===2?1500:800);
+      return { x:i===2?length-w:read('x'+i,bay.x,10,length-w-100), w, d:read('d'+i,bay.d,300,750) };
     });
     if (bays[1].x+bays[1].w+100 > bays[2].x) {
       error = 'For lite plass til skapet mellom oppvaskmaskin og kjøl/frys. Sjekk lengde og nisjebredder.';
@@ -5154,10 +5393,12 @@ function initKitchenGuide() {
     }
     const errors={main:error,gang:gangError,soverom1:bed1Error,soverom2:bed2Error};
     error='';
-    const shift=read('shift',0,-76,76),shiftError=error;
+    const border=$('k-compare').checked, group=inputs.shift.dataset?.room||'main';
+    const defaultShift=defaults.shifts[border?'border':'plain'][group];
+    const shift=read('shift',defaultShift,-76,76),shiftError=error;
     return {length,width,opening,jamb,bays,axis,wide,back,shift,shiftError,errors,error:shiftError||errors.main||gangError||bed1Error||bed2Error,changed,wall,reveal,archZ:diningLength-back,
       diningWidth,diningLength,farWidth,farLength,diag1,diag2,archLeft,livingWidth,livingLength,
-      gangWidth,gangLength,hallWidth,hallLength,bed1Width,bed1Length,bed2Width,bed2Length,bay:$('k-bay').selectedIndex,border:$('k-compare').checked};
+      gangWidth,gangLength,hallWidth,hallLength,bed1Width,bed1Length,bed2Width,bed2Length,bay:$('k-bay').selectedIndex,border,defaultShift,roomShifts:{[group]:shift}};
   }
   function tips(step,m) {
     const note = kitchenSteps[step-1][2];
@@ -5213,7 +5454,7 @@ function initKitchenGuide() {
       if (model?.key!==geometry) {
         if(extra){
           const single=extraTrial(m,room);
-          model={parts:single.parts,trials:{[room]:single},extra:room};
+          model={parts:single.parts,trials:{[room]:single},extra:room,shift:single.shift};
         } else model=mainFloorPlan(m);
         model.key=geometry;
       }
@@ -5309,7 +5550,7 @@ function initKitchenGuide() {
       element('p',talk,'Avstanden er '+count+' hele mønsterbredder. Kontrollmål gjentakelsen med løse V-er. I skissen er kjøkkenlinjen '+trialMM(stripe)+' fra endeskapene.');
     } else {
       for(const t of info.notes) element('p',talk,t);
-      if (first && !overview && m.border) element('p',talk,'Teip innerkanten av frisen 115,95 mm fra faste kanter. Det gir 8 mm klaring og ett bord på 107,95 mm.');
+      if (first && !overview && m.border) element('p',talk,'Teip innerkanten av frisen '+fmt(floorPattern.gap+floorPattern.W)+' mm fra faste kanter. Det gir '+trialMM(floorPattern.gap)+' klaring og ett bord på '+trialMM(floorPattern.W)+'.');
       if (!active.whole && !overview) {
         const [x,y]=active.shape.mark;
         const mark=[x && trialMM(x)+' mot høyre', y && trialMM(y)+' ned'].filter(Boolean).join(' og ');
@@ -5318,7 +5559,11 @@ function initKitchenGuide() {
       }
     }
     $('k-stop').textContent=m.border ? 'Kun prøvelegging. Få startvegg, låseretning og friseskjøt bekreftet før du kapper eller låser.' : 'Prøvelegging. Bekreft startvegg og låseretning før du kapper eller låser.';
-    $('k-sub').textContent=(m.changed?'Egne mål og anslag':'Foreløpige mål')+' · Løs prøve'+(m.border?' med frise':' uten frise')+(m.shift?' · '+(m.shift>0?'+':'')+trialMM(m.shift):'');
+    $('k-sub').textContent=(m.changed?'Egne mål og anslag':'Foreløpige mål')+' · Løs prøve'+(m.border?' med frise':' uten frise')+(m.shift?' · '+(m.shift>0?'+':'')+trialMM(m.shift):'')+(preview?' · Forhåndsvisning':'');
+    if (overview) {
+      const delicate=model.parts.filter(p=>p.delicate).length;
+      if (delicate) $('k-stop').textContent=delicate+' deler har små kapp eller korte kanter i prøvefeltet. Sjekk dem før du velger forskyvning. '+$('k-stop').textContent;
+    }
     if(m.skew>.05 && !extra) $('k-stop').textContent='Målene avviker med opptil '+trialMM(m.skew)+' fra rettvinklet skisse. Bruk mal. '+$('k-stop').textContent;
     $('p-template').hidden=$('p-print-tip').hidden=$('k-cut-help').hidden=active.whole;
     $('p-template').onclick=()=>printTemplate(active,m,floorRooms[room]);
@@ -5347,13 +5592,16 @@ function initKitchenGuide() {
     next.href=overview?partHash(0):!last?partHash(partIndex+1):following?floorURL(following,0,'axis',preview):'#kontroll';
   }
   function printGuide(m) {
+    const exposed=(m.length*m.width+m.bays.reduce((sum,bay)=>sum+bay.w*bay.d,0))/1e6;
+    $('kitchen-net').textContent=m.errors.main ? 'Kontroller kjøkkenmålene i 3D.' :
+      'Kjøkkenet har ca. '+fmt(exposed,3)+' m² fri flate i prøvefeltet med skapene på plass og hvitevarene ute, før spalter og uten døråpningen. Tabellen bruker hele rommet. Fyll inn eget nettoareal når du har kontrollmålt under soklene.';
     $('k-ask-details').textContent=m.errors.main?'Kontrollmål mangler. ':'Foreløpig spisestue er '+trialMM(m.diningWidth)+' × '+trialMM(m.diningLength)+', med '+trialMM(m.wall)+' dyp bue. ';
     $('k-ask-wide').textContent=trialNum(m.wide);
     $('k-ask-width').textContent=fmt(m.opening,Number.isInteger(m.opening)?0:2);
     const area = $('k-print');
     area.replaceChildren();
     element('h1',area,'Prøvelegging · Palermo 60002246');
-    if(!m.errors.main) element('p',area,$('k-ask-details').textContent+'Stue '+trialMM(m.livingWidth)+' × '+trialMM(m.livingLength)+'. Forskyvning '+trialMM(m.shift)+'.');
+    if(!m.errors.main && !extra) element('p',area,$('k-ask-details').textContent+'Stue '+trialMM(m.livingWidth)+' × '+trialMM(m.livingLength)+'. Forskyvning '+trialMM(m.shift)+'.');
     if (!m.errors.main) element('p',area,'Prøv først i spisestua. Merk midten av buen, ca. '+trialMM(m.wide/2)+' fra hver side. Før linjen parallelt med langveggene til balkongveggen. Prøvelegg fra balkongsiden mot stua og sjekk samtidig overgangen til kjøkkenet.');
     element('p',area,m.errors.main || `Skisse før spalter, inkl. eventuelle egne mål. ${mm(m.length)} × ${mm(m.width)}. Åpning ${mm(m.opening)}, dybde ${mm(m.reveal)}, første karm ${mm(m.jamb)}. ${m.bays.map((b,i)=>bayName[i]+' '+mm(b.w)+' × '+mm(b.d)).join(' · ')}. Kontrollmål på stedet.`);
     kitchenSteps.forEach(([title,copy,note],i) => {
@@ -5372,25 +5620,26 @@ function initKitchenGuide() {
     $('m-alert').hidden=!m.error;
     $('m-alert').textContent=m.error;
     m.sample = step===8 && sample;
-    if (preview) m.shift=57;
+    if (preview) m.shift=m.defaultShift;
     surveyStatus(m,room,inputs);
     const training=lesson!==null;
     if (training) {m.lesson=lesson;m.error='';}
     if(!m.error && !training && step!==10){
       $('k-title').textContent=sample?'Prøv fire par':kitchenSteps[step-1][0];
     }
-    const compare=visible && step===10 && !extra && !m.error && ['axis','finished'].includes(mode);
+    const compare=visible && step===10 && !m.error && ['axis','finished'].includes(mode);
     $('d-offset').hidden=!compare;
     $('d-base').hidden=!preview;
-    findShift(compare?m:null);
+    findShift(compare?m:null,extra?room:null);
     if (step===12 && visible) {
-      $('k-sub').textContent=preview?'Løs prøve · +57 mm mot stua':'BerryAlloc Palermo · Fiskebein, 60002246';
+      $('k-sub').textContent=preview?'Forhåndsvisning · '+trialMM(m.shift):'BerryAlloc Palermo · Fiskebein, 60002246';
       $('d-link').href=$('k-other').href=showOffset('#spisestue-1-akse');
       $('k-start').href=showOffset('#kjokken-10-1');
       $('k-link').href=showOffset('#kjokken-12');
       if (location.hash!==$('k-link').hash) history.replaceState(null,'',$('k-link').hash);
     }
-    inputs.shift.placeholder=preview?'57':'0';
+    inputs.shift.placeholder=String(m.defaultShift);
+    $('k-shift-note').textContent='−76 til +76 mm langs V-spissene. '+(extra?'Gjelder bare '+floorRooms[room].toLowerCase()+'.':'Gjelder spisestue, stue og kjøkken.');
     inputs.shift.closest('label').hidden=preview;
     $('m-clear-test').hidden=!preview;
     printGuide(m);
@@ -5473,7 +5722,11 @@ function initKitchenGuide() {
     dining=room==='spisestue'; living=room==='stue';extra=!!surveyFields[room];
     const path=training?'#kjokken-7':room==='kjokken'?current:current.replace('#'+room,'#kjokken-10');
     const route=path.match(/^#kjokken-(\d+)(?:-(\d+)(?:-(kapp|akse|naer|ferdig))?)?(-test)?$/);
-    preview=!!route?.[4] && (route[1]==='10'||route[1]==='12') && Number(inputs.shift.value.replace(',','.'))!==57;
+    useShiftFor(extra?room:'main');
+    // Older -test links preview the current plan's default, without
+    // changing a manual setting or copying it to disconnected rooms.
+    const activeShift=measure();
+    preview=!extra && !!route?.[4] && (route[1]==='10'||route[1]==='12') && activeShift.shift!==activeShift.defaultShift;
     const requested=Number(route?.[1]);
     partIndex=Math.max(0,Number(route?.[2]||1)-1);
     mode=({kapp:'bench',akse:'axis',naer:'close',ferdig:'finished'})[route?.[3]]||'room';
@@ -5569,9 +5822,12 @@ function initKitchenGuide() {
     const saved=localStorage.getItem(ns+'.resume');
     const {url:previous,geometry}=saved?.startsWith('{')?JSON.parse(saved):{};
     const match=previous?.match(/^#(kjokken-10|spisestue|stue|gang|soverom[12])-\d+(?:-kapp|-naer)?(-test)?$/);
+    const savedRoom=surveyFields[match?.[1]]?match[1]:null;
+    if (savedRoom) useShiftFor(savedRoom);
     const current=measure();
-    if(match?.[2]) current.shift=57;
-    if(match && geometry===floorKey(current,surveyFields[match[1]]?match[1]:null)) {
+    if (savedRoom) useShiftFor();
+    if(match?.[2] && !savedRoom) current.shift=current.defaultShift;
+    if(match && geometry===floorKey(current,savedRoom)) {
       if(!location.hash) history.replaceState(null,'',previous);
       returnURL=previous;
     }
@@ -5583,7 +5839,8 @@ function initKitchenGuide() {
 // The guide uses the six base areas embedded by build.js, independent of the editor.
 const $ = id => document.getElementById(id);
 const chapters = Array.from(document.querySelectorAll('main section'));
-const key = 'msv11c.palermo.60002246.v1';
+const floorPrefix = selectedProjectPrefix();
+const key = floorPrefix + 'palermo.60002246.v1';
 const fmt = (value, decimals = 2) => value.toLocaleString('nb-NO', {
   minimumFractionDigits: decimals, maximumFractionDigits: decimals
 });
@@ -5602,6 +5859,7 @@ function element(tag, parent, value = '') {
   parent.append(child);
   return child;
 }
+// Keep gross purchasing areas separate from the current appliance-free trial.
 const fields = rooms.map(({id, name, floorArea}) => {
   const tr = element('tr', $('amounts').tBodies[0]);
   element('th', tr, name).scope = 'row';
@@ -5641,7 +5899,7 @@ function estimateBorder(area) {
   const field = $('run');
   const raw = field.value.trim().replace(',', '.');
   const metres = Number(raw);
-  const size = metres * .10795;
+  const size = metres * survey.plank.width/1000;
   const ok = !raw || (/^\d+(?:\.\d{1,4})?$/.test(raw) && metres <= 999 && size <= area);
   field.setAttribute('aria-invalid', String(!ok));
   const output = $('border');
@@ -5666,12 +5924,12 @@ function estimate() {
     $('order').textContent = valid ? 'Oppgi areal for minst ett rom.' : 'Skriv et areal fra 0 til 999 m² med opptil fire desimaler.';
     return false;
   }
-  const packArea = 1.97419;
+  const packArea = +(30 * survey.plank.length * survey.plank.width / 1e6).toFixed(5);
   const target = area * (1 + parseInt($('waste').value, 10) / 100);
   const packs = Math.ceil(target / packArea - 1e-10);
   $('order').textContent = `${fmt(target)} m² med svinn`;
   element('strong', $('order'), `${packs} ${packs === 1 ? 'eske' : 'esker'} · ${fmt(packs * packArea)} m²`);
-  element('span', $('order'), `${packs * 15} A + ${packs * 15} B · 1,97419 m² per eske`);
+  element('span', $('order'), `${packs * 15} A + ${packs * 15} B · ${fmt(packArea,5)} m² per eske`);
   return estimateBorder(area);
 }
 
@@ -5758,12 +6016,9 @@ addEventListener('hashchange', () => showStep(true));
 // The printed plan shows baseline room sizes. Grouping by colour keeps
 // the whole connected floor to a handful of SVG paths.
 function drawConnectedPlan() {
-  const model=floorPattern.layout({
-    length:2950,width:1020,jamb:85,opening:895,wide:1935,border:true,
-    bays:[{x:300,w:610,d:600},{x:900,w:600,d:600},{x:1750,w:1200,d:600}]
-  });
-  const group=$('pg-connected');
-  const paint=(pieces,colors,line)=>{
+  const {guide}=survey;
+  const m={...guide,shift:guide.shifts.border.main,border:true};
+  const paint=(group,pieces,colors,line)=>{
     const layers=colors.map(()=>[]);
     for (const {type,row,col,points} of pieces) {
       const shade=Math.abs(7*row+13*col+(type==='B'?1:0))%colors.length;
@@ -5778,8 +6033,12 @@ function drawConnectedPlan() {
       group.append(path);
     });
   };
-  paint(model.boards(),['#a57a5d','#956949','#83573e','#966a50'],'#633e2a');
-  paint(model.borders(),['#5d3524','#744530','#663c25'],'#f2cea0');
+  for(const room of ['connected','gang','soverom1','soverom2']) {
+    const group=$('pg-'+room);
+    const model=room==='connected' ? floorPattern.layout(m) : extraGeometry(m,room,roomShift(m,room)).layout;
+    paint(group,model.boards(),['#a57a5d','#956949','#83573e','#966a50'],'#633e2a');
+    paint(group,model.borders(),['#5d3524','#744530','#663c25'],'#f2cea0');
+  }
 }
 drawConnectedPlan();
 if(!location.hash && document.body.dataset.start==='maal') history.replaceState(null,'','#maal');
@@ -5793,7 +6052,7 @@ function drawCorner() {
   const ctx = $('oak').getContext('2d');
   if (!ctx) return;
   const grain = new Image();
-  const width = 62, length = width * 609.6 / 107.95;
+  const width = 62, length = width * survey.plank.length / survey.plank.width;
   function draw() {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.fillStyle = '#c4b69e';

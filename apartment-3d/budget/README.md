@@ -1,21 +1,42 @@
 # Oppussingsbudsjett
 
-`Oppussingsbudsjett.xlsx` er det redigerbare grunnlaget, inkludert bad, nytt kjøkken og spiletak som separate tilvalg. `costs.json` brukes av kostnadssiden i nettappen.
+Felles rommål, åpninger og takhøyder ligger i [survey.js](../src/survey.js). `Oppussingsbudsjett.xlsx` inneholder priser, mengdeberegninger og tilvalg for bad, nytt kjøkken og spiletak. Nettappen bruker `costs.json`.
 
 [Priskontroll 30.10.2026](priskontroll.md) beskriver bekreftede referansepriser, korrigeringer og usikkerhet. Beløpene er budsjettanslag, ikke tilbud på oppdraget.
 
-Etter endringer: beregn og lagre regnearket i Excel, og kjør fra `apartment-3d`:
+## Oppdatering
+
+Kjør kommandoene fra `apartment-3d`. Ved nye mål endrer du `src/survey.js` og kjører
+
+```sh
+python3 budget/sync-workbook.py --apply-survey
+python3 budget/sync-workbook.py --check
+```
+
+Oppdateringen fyller inn gulvareal, fysiske vegglengder, åpninger, høyder og mål for bad og gang i `Grunnlag`. Den beregner en midlertidig kopi og avstemmer summer og arealer før den erstatter regnearket og eksporterer JSON. Lukk regnearket først. Eventuelle måloverstyringer i Excel erstattes med felles mål. Prisene beholdes.
+
+Bare `--apply-survey` krever `@oai/artifact-tool`. Skriptet bruker Codex-miljøet i `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node` eller en mappe angitt med `ARTIFACT_TOOL_RUNTIME` som inneholder `node_modules/@oai/artifact-tool`.
+
+Ved nye priser endrer du satsene i `Grunnlag`, beregner og lagrer i Excel og kjører
 
 ```sh
 python3 budget/sync-workbook.py
 python3 budget/sync-workbook.py --check
 ```
 
-Eksporten bruker bare standardbiblioteket i Python 3. Den leser lagrede formelverdier fra XLSX-filens XML, validerer oppsettet og avstemmer rom, kategorier, satser og summer. Manglende formelverdier gir feil. Skriptet beregner ikke Excel-formler og endrer ikke regnearket. Posisjonene i de tre arkene er en eksplisitt eksportkontrakt. Endres oppsettet, må cellekoblingene i skriptet oppdateres.
+Vanlig eksport og `--check` bruker Python 3 med standardbiblioteket og Node.js. Begge leser lagrede formelverdier fra XLSX, validerer oppsettet og avstemmer rom, kategorier, satser og summer mot felles mål. Manglende formelverdier og avvikende mål gir feil. Posisjonene i de tre arkene er en eksplisitt eksportkontrakt. Endres oppsettet, må cellekoblingene i skriptet oppdateres. Etter oppdatering av `costs.json` [bygges nettsidene på nytt](../README.md#build-dist--verify).
+
+## Arealer og priser
 
 Beløpene er anslag i NOK inkludert mva., før reserve. Materialpriser er faste anslag, arbeid har min–maks. Romtabellens taksum gjelder kun sparkling av eksisterende tak. Sparkelmateriell er utelatt, og `ceiling.materials: 0` betyr ingen priset materialpost. Spiletak ligger som et separat tilvalg med eksplisitt fratrekk for sparkling som erstattes. Den valgfrie reserven på 15 % inngår ikke i summer.
 
 Arealene er avstemt mot den tilnærmede 3D-modellen, med antatt takhøyde 2,40 m. Gulvareal under fast innredning er ikke trukket fra; det er en konservativ budsjettmengde, ikke en leggeanvisning. Gerflor-referansen krever fri bevegelse rundt fast kjøkkeninnredning. Gulvmateriellet er avrundet til én samlet bestilling: 48 pakker à 1,5 m² ved 599 kr/m², inkludert 15 % kapp. Materialkostnaden på 43 128 kr fordeles etter rommenes andel av gulvarealet. Dette forutsetter deling av reserve mellom rommene. Arbeidet forutsetter ett samlet oppdrag og klargjort undergulv; riving og oppretting er ikke priset. JSON-tall avrundes til seks desimaler for å fjerne støy fra lagrede flyttall.
+
+Gerflor er en prisreferanse. Før bestilling av BerryAlloc Palermo må pris og faktisk pakkestørrelse bekreftes og oppdateres i `Grunnlag!B58` og `Grunnlag!B211`.
+
+For hvert tørt rom oppgir `dimensions` innvendige mål i meter som par av bredde og lengde. Entré og gang består av to rektangler. `wallPerimeter` utelater den åpne passasjen mot stua på begge sider. `openingArea` omfatter dører, vinduer og åpninger i fysisk vegg. Netto veggflate beregnes som fysisk vegglengde ganger takhøyde minus åpningene.
+
+Eierens mål på stuevinduet gir 295 cm bredde etter at innrykkene er trukket fra karmen. Bildene av buen og kjøkkenåpningen gir foreløpige lysmål på ca. 193,5 og 89,5 cm. Hver åpning reduserer veggarealet i begge tilstøtende rom. Kontrollmål høyder og bredder på stedet.
 
 ## Bad som separat tilvalg
 

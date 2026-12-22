@@ -44,7 +44,7 @@ function installPhotoMeter(container, onValue) {
     <p class="gf-help"><strong>Fotoanslag</strong> · Nettleseren bruker et vanlig bilde uten LiDAR. Bildet behandles kun her. Kontrollmål med målebånd før kapp.</p>
     <select class="gf-ref" aria-label="Referanse på gulvet">
       <option value="a4">A4-ark · 297 × 210 mm</option>
-      <option value="plank">Hel Palermo · 609,6 × 107,95 mm</option>
+      <option value="plank">Hel Palermo · ${survey.plank.length.toLocaleString('nb-NO')} × ${survey.plank.width.toLocaleString('nb-NO')} mm</option>
     </select>
     <p class="gf-setup"></p>
     <div class="gf-row">
@@ -141,7 +141,7 @@ function installPhotoMeter(container, onValue) {
       '5 av 6 · Merk A der målet starter.',
       '6 av 6 · Merk B der målet slutter.'
     ][points.length];
-    const dims=select.value==='a4'?[297,210]:[609.6,107.95];
+    const dims=select.value==='a4'?[297,210]:[survey.plank.length,survey.plank.width];
     if(points.length>=4) {
       try {
         const corners=points.slice(0,4);

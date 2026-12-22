@@ -17,6 +17,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="./src/costs.css">
+  <script>
+  // A received project owns its own budget and guide progress. Original designs
+// continue to use the existing keys. An open guide keeps its scope until reload.
+function projectPrefix(design) {
+  return /^p[a-z0-9]{7,32}$/.test(design?.project) ? 'msv11c.set.' + design.project + '.' : 'msv11c.';
+}
+
+function selectedProjectPrefix() {
+  try {
+    const id = localStorage.getItem('msv11c.active');
+    const index = JSON.parse(localStorage.getItem('msv11c.index'));
+    if (id && Array.isArray(index)) return projectPrefix(index.find(d => d?.id === id));
+  } catch { /* Keep standalone guides usable without browser storage. */ }
+  return 'msv11c.';
+}
+
+  </script>
+  <script defer src="./src/budget-scenario.js"></script>
   <script type="module" src="./src/costs.js"></script>
 </head>
 <body>
@@ -70,7 +88,7 @@
             <div class="pill-row">
               <button class="pill-toggle" type="button" id="tog-kitchen" aria-pressed="true">Nytt kjøkken</button>
               <button class="pill-toggle" type="button" id="tog-ceiling" aria-pressed="true">Spiletak (bad + gang)</button>
-              <button class="pill-toggle" type="button" id="tog-reserve" aria-pressed="false">+ 15 % reserve</button>
+              <button class="pill-toggle" type="button" id="tog-reserve" aria-pressed="false">Reserve</button>
             </div>
           </div>
           <div class="control-group">
@@ -95,9 +113,9 @@
           <div class="control-group calibration-group">
             <label class="control-label" for="cal-ceilh" data-i18n="calibLabel">Kontrollmål · Takhøyde (synkes med 3D)</label>
             <div class="calib-row">
-              <input id="cal-ceilh" type="number" min="2.00" max="3.40" step="0.01" value="2.40">
+              <input id="cal-ceilh" type="number" min="2.00" max="3.40" step="0.01">
               <span class="calib-unit">m</span>
-              <span class="calib-badge" id="cal-badge">Antatt 2,40 m</span>
+              <span class="calib-badge" id="cal-badge"></span>
             </div>
           </div>
         </div>
@@ -135,7 +153,7 @@
         <div class="section-heading">
           <div>
             <h2 id="rooms-heading" data-i18n="roomsHeading">Overflater per rom</h2>
-            <p class="section-meta" id="rooms-meta">Huk av rom som inngår. Klikk på et rom for detaljer eller for å åpne det i 3D.</p>
+            <p class="section-meta" id="rooms-meta">Valgte rom deler hele gulvpakker. Utelatte rom viser hva de ville kostet hver for seg. Klikk på rommet for detaljer og 3D.</p>
           </div>
           <span>Min–maks, kr</span>
         </div>

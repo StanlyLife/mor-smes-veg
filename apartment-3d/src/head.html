@@ -365,8 +365,9 @@ table.data tr.sum td{font-weight:600}
           <a href="./byggeguide.html">Valnøttvegg · Soverom 1</a>
         </nav>
       </details>
+      <button class="btn ilbl" id="controlsBtn" aria-haspopup="dialog" aria-label="Kontroller" aria-keyshortcuts="?" title="Kontroller og snarveier (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5.5 9h.2m4.1 0h.2m4 0h.2m4 0h.2M5.5 12h.2m4.1 0h.2m4 0h.2m4 0h.2M8 15h8"/></svg><span>Kontroller</span></button>
+      <button class="btn" id="shareBtn" aria-haspopup="dialog" title="Del prosjekt" aria-label="Del prosjekt"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg><span>Del</span></button>
       <button class="btn ilbl" id="toolsBtn" aria-haspopup="true" aria-expanded="false" aria-label="Verktøy og visning" title="Vegger, mål, lys, bilder og eksport"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2"/></svg><span class="blbl">Verktøy</span><span class="tools-dot" id="toolsDot" hidden></span></button>
-      <button class="btn icon-only" id="helpBtn" aria-label="Hjelp og snarveier" title="Hjelp og snarveier">?</button>
       <button class="btn only-narrow" id="menuBtn" aria-controls="left" hidden>Rom</button>
     </div>
   </header>
@@ -412,7 +413,7 @@ table.data tr.sum td{font-weight:600}
         <h4>Rediger</h4>
         <div class="tools-seg" id="toolSeg" role="group" aria-label="Verktøy">
           <button id="tSelect" data-tool="select" class="on" title="Velg og flytt (V)">Velg</button>
-          <button id="tWall" data-tool="wall" title="Tegn vegger (W)">Tegn vegg</button>
+          <button id="tWall" data-tool="wall" title="Tegn vegger (T)">Tegn vegg</button>
           <button id="tMeasure" data-tool="measure" title="Mål avstand (M)">Mål</button>
         </div>
       </div>
@@ -459,7 +460,7 @@ table.data tr.sum td{font-weight:600}
           <button class="wstart" id="wStartWalk" type="button"><b>Gå inn</b><small>Se stuen fra innsiden</small></button>
         </div>
         <div class="wcard-foot">
-          <span>Dra for å rotere · Panorer med hånden · Zoom med to fingre eller rullehjulet</span>
+          <span>Åpne Kontroller med ? for å se bevegelser og snarveier.</span>
           <button class="btn primary" id="welcomeGo" type="button">Åpne editoren</button>
         </div>
       </div>

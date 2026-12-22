@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Export the renovation workbook's saved values without changing the workbook.
+"""Reconcile src/survey.js, the renovation workbook and the app's budget.
 
-Python 3 standard library only. This reads existing formula caches; it does not
-calculate Excel formulas. Recalculate and save the workbook before exporting.
+The default export reads saved formula caches. Only --apply-survey writes to
+the workbook, after recalculating and validating a temporary copy.
 """
 
 import argparse
+from contextlib import nullcontext
 from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_CEILING
 import json
 from pathlib import Path
 import posixpath
 import re
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
@@ -30,6 +33,7 @@ ROOMS = (
     ("r_entry", "Entré og gang"),
 )
 TOLERANCE = Decimal("0.00001")
+DIRECTORY = Path(__file__).resolve().parent
 
 
 class WorkbookError(ValueError):
@@ -467,7 +471,35 @@ def ceiling_panel_costs(book, kitchen):
             "sources": sources, "notes": [book.text("Grunnlag", f"A{row}") for row in (*range(192, 200), 205, 218, 224)]}
 
 
-def export_workbook(path):
+def read_survey():
+    result = subprocess.run(
+        ["node", "-p", "JSON.stringify(require('./src/survey.js').budget)"],
+        cwd=DIRECTORY.parent, stdout=subprocess.PIPE, text=True, check=True,
+    )
+    return json.loads(result.stdout, parse_float=Decimal, parse_int=Decimal)
+
+
+def survey_cells(survey):
+    """The Grunnlag import contract, shared by the updater and drift check."""
+    bath = survey["r_bath"]
+    width, depth = bath["dimensions"][0]
+    hall_width, hall_length = survey["r_entry"]["dimensions"][1]
+    cells = {
+        "B15": survey["ceilingHeight"], "B16": survey["rehabDrop"],
+        "B80": width, "B81": depth, "B82": bath["tileHeight"],
+        "B83": bath["doorWidth"], "B84": bath["doorHeight"],
+        "B183": hall_length, "C183": hall_width,
+    }
+    for row, (room_id, _) in enumerate(ROOMS, start=6):
+        room = survey[room_id]
+        for column, key in zip("BCD", ("area", "perimeter", "openings")):
+            cells[f"{column}{row}"] = room[key]
+    return cells
+
+
+def export_workbook(path, survey=None):
+    if survey is None:
+        survey = read_survey()
     book = Workbook(path)
     for sheet, address, expected in (
         ("Oversikt", "B5", "Gulv"),
@@ -485,6 +517,16 @@ def export_workbook(path):
     ):
         book.expect(sheet, address, expected)
 
+    for address, expected in survey_cells(survey).items():
+        if abs(book.number("Grunnlag", address) - expected) > Decimal("0.00000001"):
+            raise WorkbookError(
+                f"Grunnlag!{address} differs from src/survey.js (expected {expected}). "
+                "Run python3 budget/sync-workbook.py --apply-survey from apartment-3d."
+            )
+    reconcile(book.number("Grunnlag", "B19"), survey["r_bath"]["area"], "bathroom ceiling")
+    for address, value in zip(("B182", "C182"), survey["r_bath"]["dimensions"][0]):
+        reconcile(book.number("Grunnlag", address), value, f"bathroom panel dimension {address}")
+
     rooms = []
     for index, (room_id, name) in enumerate(ROOMS):
         overview_row, wall_row, floor_row, area_row = index + 7, index + 8, index + 53, index + 6
@@ -495,6 +537,12 @@ def export_workbook(path):
         wall = lambda column: book.number("Budsjett", f"{column}{wall_row}")
         floor = lambda column: book.number("Budsjett", f"{column}{floor_row}")
         area = book.number("Grunnlag", f"B{area_row}")
+        dimensions = survey[room_id]["dimensions"]
+        reconcile(area, sum(w * length for w, length in dimensions), f"{name} survey area")
+        perimeter = book.number("Grunnlag", f"C{area_row}")
+        openings = book.number("Grunnlag", f"D{area_row}")
+        wall_area = book.number("Grunnlag", f"G{area_row}")
+        reconcile(wall_area, perimeter * survey["ceilingHeight"] - openings, f"{name} net wall area")
         reconcile(area, floor("B"), f"{name} floor area")
         floor_cost = money(floor("D"), floor("E"), floor("F"), ov("B"), ov("C"), f"{name} floor")
         floor_cost["purchasedArea"] = floor("C")
@@ -511,8 +559,8 @@ def export_workbook(path):
                       ov("H"), ov("I"), f"{name} total")
         reconcile(total["min"], floor("I"), f"{name} all measures minimum")
         reconcile(total["max"], floor("J"), f"{name} all measures maximum")
-        rooms.append({"id": room_id, "name": name, "floorArea": area,
-                      "wallArea": book.number("Grunnlag", f"G{area_row}"),
+        rooms.append({"id": room_id, "name": name, "dimensions": dimensions, "floorArea": area,
+                      "wallPerimeter": perimeter, "openingArea": openings, "wallArea": wall_area,
                       "floor": floor_cost, "walls": wall_cost, "ceiling": ceiling_cost, "total": total})
 
     totals = {category: sum_costs(rooms, category) for category in ("floor", "walls", "ceiling", "total")}
@@ -610,23 +658,40 @@ def json_value(value):
     return value
 
 
+def sync(workbook, output, check, apply_survey):
+    survey = read_survey()
+    with TemporaryDirectory(dir=workbook.parent) if apply_survey else nullcontext() as scratch:
+        source = workbook
+        if apply_survey:
+            source = Path(scratch) / workbook.name
+            subprocess.run(
+                ["node", str(DIRECTORY / "apply-survey.mjs"), str(workbook), str(source)],
+                input=json.dumps(survey_cells(survey), default=float, allow_nan=False),
+                text=True, check=True,
+            )
+        contents = json.dumps(json_value(export_workbook(source, survey)), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        if check:
+            if not output.is_file() or output.read_text(encoding="utf-8") != contents:
+                raise WorkbookError(f"{output} is missing or stale. Run python3 budget/sync-workbook.py from apartment-3d.")
+            print("Budget JSON matches the workbook and src/survey.js.")
+            return
+        if apply_survey:
+            source.replace(workbook)
+        output.write_text(contents, encoding="utf-8")
+        print(f"Exported {output}")
+
+
 def main():
-    directory = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Fail if costs.json differs from the workbook; do not write files")
-    parser.add_argument("--workbook", type=Path, default=directory / "Oppussingsbudsjett.xlsx", help="Source XLSX (default: sibling workbook)")
-    parser.add_argument("--output", type=Path, default=directory / "costs.json", help="Export path (default: sibling costs.json)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="Fail on measurement or budget drift without writing files")
+    mode.add_argument("--apply-survey", action="store_true", help="Refresh the workbook from src/survey.js, recalculate and export")
+    parser.add_argument("--workbook", type=Path, default=DIRECTORY / "Oppussingsbudsjett.xlsx", help="Source XLSX (default: sibling workbook)")
+    parser.add_argument("--output", type=Path, default=DIRECTORY / "costs.json", help="Export path (default: sibling costs.json)")
     args = parser.parse_args()
     try:
-        contents = json.dumps(json_value(export_workbook(args.workbook)), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-        if args.check:
-            if not args.output.is_file() or args.output.read_text(encoding="utf-8") != contents:
-                raise WorkbookError(f"{args.output} is missing or stale. Run python3 budget/sync-workbook.py from apartment-3d.")
-            print("Budget JSON matches the workbook.")
-        else:
-            args.output.write_text(contents, encoding="utf-8")
-            print(f"Exported {args.output}")
-    except (WorkbookError, OSError, BadZipFile, ET.ParseError, KeyError, ValueError) as error:
+        sync(args.workbook, args.output, args.check, args.apply_survey)
+    except (WorkbookError, OSError, BadZipFile, ET.ParseError, KeyError, ValueError, subprocess.CalledProcessError) as error:
         print(f"Budget sync failed: {error}", file=sys.stderr)
         return 1
     return 0

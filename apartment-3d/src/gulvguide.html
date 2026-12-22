@@ -96,8 +96,8 @@
             <div class="d-options"><button id="d-apply" hidden></button><button id="d-base" hidden>Tilbake til eget mål</button></div>
             <details><summary>Sammenlign plasseringer</summary>
               <div id="d-score"></div>
-              <p>153 plasseringer langs midtlinjen, fra −76 til +76 mm. Vi prioriterer størst mulig minstebit ved fem plasseringer innenfor ±2 mm. Ved jevnt resultat teller også småbiter, svinn og balansen mellom endene.</p>
-              <p>Minstemålet er den korte siden av rektangelet rundt en bit, målt langs planken. 25 mm er et varsel i skissen. Sjekk alltid faktisk lås og støtte på stedet.</p>
+              <p>153 plasseringer langs midtlinjen, fra −76 til +76 mm. Vi sjekker fem plasseringer innenfor ±2 mm. Først prøver vi å unngå biter under 25 mm, deretter kanter under 5 mm. Så velger vi bredest mulige biter med hensyn til svinn og antall kapp.</p>
+              <p>Minstemålet er den korte siden av rektangelet rundt en bit, målt langs planken. Grensene på 25 og 5 mm er varsler i skissen. Sjekk alltid faktisk lås og støtte på stedet.</p>
             </details>
           </div>
           <div id="k-part-picker" hidden>
@@ -132,33 +132,33 @@
             <div id="m-central">
             <p>Mål i gulvhøyde. Sett et merke halvveis mellom karmene i buen. Trekk en rett linje gjennom merket parallelt med langveggene i spisestua.</p>
             <div class="datum-grid">
-              <label>Fri bredde i buen<span><input id="k-wide" inputmode="decimal" aria-label="Fri bredde i buen i millimeter" placeholder="1 935">mm</span></label>
-              <label>Endeskap til linjen<span><input id="k-axis" inputmode="decimal" aria-label="Endeskap til midtlinjen i millimeter" placeholder="4 250">mm</span></label>
-              <label>Skap til balkongvegg<span><input id="k-back" inputmode="decimal" aria-label="Skaplinje ved vinduet til balkongvegg i millimeter" placeholder="600">mm</span></label>
+              <label>Fri bredde i buen<span><input id="k-wide" inputmode="decimal" aria-label="Fri bredde i buen i millimeter" placeholder="{{guide.wide}}">mm</span></label>
+              <label>Endeskap til linjen<span><input id="k-axis" inputmode="decimal" aria-label="Endeskap til midtlinjen i millimeter" placeholder="{{guide.axis}}">mm</span></label>
+              <label>Skap til balkongvegg<span><input id="k-back" inputmode="decimal" aria-label="Skaplinje ved vinduet til balkongvegg i millimeter" placeholder="{{guide.back}}">mm</span></label>
 
             </div>
             <p>Mål vinkelrett fra endeskapene til linjen. Dette målet har forrang hvis du også har målt fra venstre vegg til buen. Forleng skaplinjen ved vinduet til spisestua og mål fra den til innsiden av balkongveggen.</p>
             <p><a href="#kjokken-1">Skapavstand</a> · <a href="#kjokken-4">Kjøkkendør</a> · <a href="#kjokken-5">Nisjer</a></p>
             </div>
-            <div class="datum-grid"><label>Langs linjen<span><input id="k-shift" type="text" aria-label="Forskyvning i millimeter" inputmode="text" placeholder="0">mm</span></label>
-            <p>−76 til +76 mm langs V-spissene.</p></div>
-            <button id="m-clear-test" hidden>Avslutt prøven med +57 mm</button>
+            <div class="datum-grid"><label>Langs linjen<span><input id="k-shift" type="text" aria-label="Forskyvning i millimeter" inputmode="text" placeholder="{{guide.shifts.border.main}}">mm</span></label>
+            <p id="k-shift-note"></p></div>
+            <button id="m-clear-test" hidden>Avslutt forhåndsvisning</button>
             <button id="p-return">Tilbake til modellen ↑</button>
           </details>
           <div id="k-measures">
-            <label>Lengde<span><input id="k-length" inputmode="decimal" aria-label="Lengde i millimeter" placeholder="2 950">mm</span></label>
-            <label>Bredde<span><input id="k-width" inputmode="decimal" aria-label="Bredde i millimeter" placeholder="1 020">mm</span></label>
+            <label>Lengde<span><input id="k-length" inputmode="decimal" aria-label="Lengde i millimeter" placeholder="{{guide.length}}">mm</span></label>
+            <label>Bredde<span><input id="k-width" inputmode="decimal" aria-label="Bredde i millimeter" placeholder="{{guide.width}}">mm</span></label>
           </div>
           <div id="k-door" hidden>
-            <label>Åpningsbredde<span><input id="k-opening" inputmode="decimal" aria-label="Åpningsbredde i millimeter" placeholder="895">mm</span></label>
-            <label>Dybde i åpningen<span><input id="k-reveal" inputmode="decimal" aria-label="Dybde i kjøkkenåpningen i millimeter" placeholder="100">mm</span></label>
-            <label>Til første karm<span><input id="k-jamb" inputmode="decimal" aria-label="Fra benkelinjen ved vinduet til første karm i millimeter" placeholder="85">mm</span></label>
+            <label>Åpningsbredde<span><input id="k-opening" inputmode="decimal" aria-label="Åpningsbredde i millimeter" placeholder="{{guide.opening}}">mm</span></label>
+            <label>Dybde i åpningen<span><input id="k-reveal" inputmode="decimal" aria-label="Dybde i kjøkkenåpningen i millimeter" placeholder="{{guide.reveal}}">mm</span></label>
+            <label>Til første karm<span><input id="k-jamb" inputmode="decimal" aria-label="Fra benkelinjen ved vinduet til første karm i millimeter" placeholder="{{guide.jamb}}">mm</span></label>
           </div>
           <div id="k-bays" hidden>
             <label>Nisje<select id="k-bay"><option>Komfyr</option><option>Oppvaskmaskin</option><option>Kjøl og frys</option></select></label>
             <div id="k-recess"></div>
           </div>
-          <div id="k-border" hidden><label><input type="checkbox" id="k-compare" checked> Vis frise · 107,95 mm</label>
+          <div id="k-border" hidden><label><input type="checkbox" id="k-compare" checked> Vis frise · {{mm.plank.width}} mm</label>
             <button id="k-sample" type="button" hidden>Se fire prøverader</button></div>
           <p id="k-advice" class="hint"></p>
           <div class="p-row" id="room-links"><a id="k-other" href="#spisestue-1-akse">Prøv fra spisestua →</a></div>
@@ -173,10 +173,10 @@
       <div class="split">
         <figure>
           <div class="wood">
-            <canvas id="oak" width="1200" height="1080" role="img" aria-label="Fiskebein med en liggende rad langs hver vegg. En planke er 107,95 mm bred."></canvas>
+            <canvas id="oak" width="1200" height="1080" role="img" aria-label="Fiskebein med en liggende rad langs hver vegg. En planke er {{mm.plank.width}} mm bred."></canvas>
             <svg viewBox="0 0 600 540" aria-hidden="true">
               <path d="M27 162V154M27 158H89M89 162V154" stroke="white" stroke-width="2" fill="none"/>
-              <text x="104" y="165" fill="white" font-size="21" font-weight="600">107,95 mm</text>
+              <text x="104" y="165" fill="white" font-size="21" font-weight="600">{{mm.plank.width}} mm</text>
             </svg>
           </div>
           <figcaption>Forslag med én rad kantbord og gjæret hjørne. Fargen er illustrativ. <a href="#spisestue-1-akse">Prøv fra spisestua i 3D.</a></figcaption>
@@ -189,7 +189,7 @@
           <p class="warning"><strong>Stopp før kapping.</strong> 5G-manualen viser ingen frise. Vent på skriftlig løsning. Ikke lim eller skru gulvet fast.</p>
           <details class="contact">
             <summary>Spør BerryAlloc om frisen</summary>
-            <p id="request">Jeg ønsker sammenhengende Palermo 60002246 med V-spissene fra balkongsiden mot stua, sentrert i åpningen mellom spisestua og stua. Kjøkkenet ligger på siden av spisestua. Kan jeg starte ved balkongveggen i spisestua, treffe midten av buen og legge inn på kjøkkenet til siden? Hvilken startvegg og monteringsrekkefølge anbefaler dere? Skapene står, mens komfyr, oppvaskmaskin, kjøleskap og fryser er fjernet. Hvordan legger jeg inn i nisjene og ut på begge sider av åpningen uten å legge baklengs? Kan jeg bruke én rad av de samme A/B-plankene som frise langs vegger og skap, uten å krysse åpningene? Kan dere sende en godkjent detalj for overgangen fra kappet fiskebein til frise, kortskjøter, hjørner og åpninger på <span id="k-ask-width">895</span> mm (kjøkken), <span id="k-ask-wide">1 935</span> mm (bue)? <span id="k-ask-details"></span> Skal det være profil ved metallisten, gjennom buen eller mot den åpne gangen? Hvilke spalter og kappmål gjelder, og hvordan påvirkes garantien?</p>
+            <p id="request">Jeg ønsker sammenhengende Palermo 60002246 med V-spissene fra balkongsiden mot stua, sentrert i åpningen mellom spisestua og stua. Kjøkkenet ligger på siden av spisestua. Kan jeg starte ved balkongveggen i spisestua, treffe midten av buen og legge inn på kjøkkenet til siden? Hvilken startvegg og monteringsrekkefølge anbefaler dere? Skapene står, mens komfyr, oppvaskmaskin, kjøleskap og fryser er fjernet. Hvordan legger jeg inn i nisjene og ut på begge sider av åpningen uten å legge baklengs? Kan jeg bruke én rad av de samme A/B-plankene som frise langs vegger og skap, uten å krysse åpningene? Kan dere sende en godkjent detalj for overgangen fra kappet fiskebein til frise, kortskjøter, hjørner og åpninger på <span id="k-ask-width">{{guide.opening}}</span> mm (kjøkken), <span id="k-ask-wide">{{guide.wide}}</span> mm (bue)? <span id="k-ask-details"></span> Skal det være profil ved metallisten, gjennom buen eller mot den åpne gangen? Hvilke spalter og kappmål gjelder, og hvordan påvirkes garantien?</p>
             <button type="button" id="copy">Kopier spørsmål</button> &nbsp; <a href="https://www.berryalloc.com/nb-no/ta-kontakt-med-oss" target="_blank" rel="noopener">Kontakt BerryAlloc ↗</a>
           </details>
         </div>
@@ -209,20 +209,22 @@
           </table>
           <label class="row">Tillegg for kapp og svinn <select id="waste"><option>0 %</option><option>10 %</option><option selected>15 %</option><option>20 %</option><option>25 %</option></select></label>
           <output id="order" aria-live="polite"></output>
+          <p id="kitchen-net" class="hint"></p>
           <p class="hint">30 planker per eske, 15 A og 15 B. Vi runder opp én gang for hele boligen. Tomt felt bruker modellmålet. Skriv 0 for å ta ut et rom.</p>
         </div>
         <div>
           <h2>Fra tegning til bestilling</h2>
           <details class="contact" id="photo-sizes">
-            <summary>Avlesninger fra målebåndet</summary>
-            <p>Omtrentlige mål fra bildene. Bruk dem som kontrollpunkter før du måler i gulvhøyde.</p>
-            <dl><dt>Lite soverom · vegg til karm mot badet (1303)</dt><dd>80 cm</dd>
-            <dt>Gang · til terskelkanten</dt><dd>109 cm</dd>
+            <summary>Mål fra boligen</summary>
+            <p>Stuevinduet har en karm på {{cm.livingWindow.frame}} cm. Med {{cm.livingWindow.inset}} cm på hver side blir vindusfeltet {{cm.livingWindow.width}} cm. Avstanden fra karmen til sofaveggen er foreløpig anslått til {{cm.livingWindow.corner}} cm.</p>
+            <p>På soverom 2 er det {{cm.bed2Door.side}} cm fra hvert hjørne til ytterkanten av dørlisten. Med {{cm.bed2Door.wall}} cm vegg på tegningen blir døra med lister {{cm.bed2Door.frame}} cm. Kontroller bredden ved gulvet.</p>
+            <p>De øvrige målene er avlest fra bilder. Kontroller dem i gulvhøyde.</p>
+            <dl><dt>Gang · til terskelkanten</dt><dd>{{cm.guide.gangLength}} cm</dd>
             <dt>Gang mot bad · til hjørnet (1307)</dt><dd>66 cm</dd>
             <dt>Bue · spisestue til stue (1309)</dt><dd>193–194 cm</dd>
             <dt>Kjøkkenåpning</dt><dd>89–90 cm</dd>
             <dt>Mellom benkeplatene</dt><dd>100 cm</dd>
-            <dt>Komfyrnisje</dt><dd>61 cm</dd></dl>
+            <dt>Komfyrnisje</dt><dd>{{cm.guide.bays.0.w}} cm</dd></dl>
             <p>Skissen bruker midten av intervallene for åpningene. Overhenget på benkeplatene gjør at målet ved skapbeina kan være større. Kontroller <a href="#kjokken-1">gulvbredden</a> og <a href="#kjokken-8">midtlinjen</a> før prøvelegging.</p>
           </details>
           <label class="task"><input type="checkbox" id="measures"><span><b>Mål rommene på nytt</b>Mål hver side og begge diagonaler. Del L-gangen i to rektangler. Legg til gulv i åpningene én gang og trekk fra faste skap, kjøkkeninnredning og andre faste konstruksjoner. Før nettoarealene i tabellen.</span></label>
@@ -230,7 +232,7 @@
           <div class="note">
             <label class="row" for="run">Samlet friselengde i meter <input id="run" placeholder="–" inputmode="decimal"></label>
             <output id="border" aria-live="polite"></output>
-            <p class="hint">Ved en sammenhengende overgang til spisestua skal ingen frise krysse åpningen. Mål kun de planlagte kantene. Én planke er ca. 610 × 107,95 mm. Frisen inngår i gulvarealet. Ikke legg den til på nytt.</p>
+            <p class="hint">Ved en sammenhengende overgang til spisestua skal ingen frise krysse åpningen. Mål kun de planlagte kantene. Én planke er {{mm.plank.length}} × {{mm.plank.width}} mm. Frisen inngår i gulvarealet. Ikke legg den til på nytt.</p>
           </div>
           <label class="task"><input type="checkbox" id="waste-check"><span><b>Kontroller svinn og partier</b>15 % er et justerbart anslag. Kontroller mot faktisk kapp, antall hele A/B-planker og reserve til reparasjoner før kjøp. Hold samme parti i hvert sammenhengende felt.</span></label>
           <p class="hint">Arealene kommer fra grunnplanen. Denne beregningen endrer ikke prisene eller Gerflor-valget i budsjettet.</p>
@@ -286,7 +288,7 @@
       <div class="split">
         <figure class="plan">
           <!-- ROOM_PLAN -->
-          <figcaption>Grønn pil viser midtlinjen. Én rad kantbord følger vegger og skap. Begge åpningene holdes fri for tverrfrise. Grunnplanen viser opprinnelige skissetall. Dine egne mål vises i 3D. <a href="#spisestue-1-akse">Se midtlinjen og frisen i 3D.</a></figcaption>
+          <figcaption>Grønn pil viser midtlinjen. Én rad kantbord følger vegger og skap. Åpningene holdes fri for tverrfrise. Mål overgangen til gangen før du kapper. Grunnplanen viser de felles målene for boligen. Dine egne mål vises i 3D. <a href="#spisestue-1-akse">Se midtlinjen og frisen i 3D.</a></figcaption>
         </figure>
         <div>
           <h2>Se gjennom åpningene</h2>

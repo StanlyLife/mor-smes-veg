@@ -175,7 +175,7 @@ function buildTrialScene(m,api,draw) {
   const extent=living?endZ:Math.min(endZ,livingZ+900);
   if (overview || dining || living) livingFloor(extent);
   if (overview) {
-    draw.herringbone(undefined,[-600,Math.min(-800,balcony),livingRight,extent]);
+    draw.herringbone(undefined,[-survey.guide.endDepth,Math.min(-800,balcony),livingRight,extent]);
     if (living) draw.fullFrame();
     else {
       const top=Math.min(-800,balcony);
@@ -283,6 +283,7 @@ function buildTrialScene(m,api,draw) {
     if (living && !close) {
       const z=Math.max(livingZ+90,Math.min(cz,endZ-710));
       if (Math.abs(cx-stripe)<1140) arrow([stripe,26,z-780],[stripe,26,Math.min(endZ-35,z+780)]);
+      if (active.areas.includes(8)) label('Åpent mot entré',[livingLeft,65,livingZ+450],'ink');
       label('Mot buen',[cx+360,74,z-765],'ink');
       label('Mot vinduet',[cx-355,74,z+750],'ink');
     } else if (dining && !close) {

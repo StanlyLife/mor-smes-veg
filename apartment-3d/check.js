@@ -16,7 +16,7 @@ const editorShellIds = [
   'app', 'stage', 'c', 'left', 'leftBody', 'insp',
   'viewSeg', 'v3d', 'vplan', 'vwalk', 'studioLightBtn', 'undoBtn', 'redoBtn',
   'toolSeg', 'tSelect', 'tWall', 'tMeasure',
-  'designsBtn', 'designsMenu', 'viewsBtn', 'viewsMenu', 'toolsBtn', 'toolsMenu',
+  'designsBtn', 'designsMenu', 'shareBtn', 'controlsBtn', 'viewsBtn', 'viewsMenu', 'toolsBtn', 'toolsMenu',
   'menuBtn', 'costsLink', 'purchasesLink', 'guideLink', 'compareBtn', 'compareDivider', 'compareBar',
   'modal', 'lightbox', 'welcomeCard', 'walkpad', 'hint', 'toast',
   'editorPlanBtn', 'editorExperienceBtn', 'editorDrawerBtn', 'editorDrawerClose',
@@ -106,17 +106,19 @@ const stateSrc = fs.readFileSync(path.join(dir, 'src', '03-state.js'), 'utf8');
 for (const r of [...costs.rooms, { id: costs.bathroom.id, name: costs.bathroom.name }]) {
   if (!stateSrc.includes(`'${r.id}'`)) fail(`Room ID ${r.id} (${r.name}) missing from src/03-state.js`);
 }
-// Verify rectangular rooms match reference dimensions in 03-state.js
-const refMatches = [...stateSrc.matchAll(/R\('(r_[a-z0-9]+)'[^)]+ref:\s*\[([0-9.]+),\s*([0-9.]+)\]/g)];
-for (const [, id, wStr, lStr] of refMatches) {
-  const room = costs.rooms.find(x => x.id === id);
-  if (!room || id === 'r_entry') continue; // L-shaped entry has refNote explaining hallway extension
-  const refArea = parseFloat(wStr) * parseFloat(lStr);
-  if (Math.abs(refArea - room.floorArea) > 0.05) {
-    fail(`Area drift for ${id}: 03-state.js ref=${refArea.toFixed(4)} m² vs costs.json=${room.floorArea} m²`);
-  }
+const survey = require('./src/survey.js');
+const validateSurvey = require('./budget/validate-survey.js');
+validateSurvey(costs, survey);
+for (const edit of [d=>d.rooms.pop(),d=>d.rooms[0].openingArea+=.1,d=>d.rooms[1].wallPerimeter+=.01,
+    d=>d.bathroom.assumptions.height+=.01,d=>d.ceilingPanels.rooms[0].length+=.01,
+    d=>d.ceilingPanels.rooms[1].width+=.01,d=>d.assumptions.ceilingHeight+=.1]) {
+  const modified = structuredClone(costs);
+  edit(modified);
+  require('node:assert/strict').throws(()=>validateSurvey(modified,survey),/Måleavvik/);
 }
 ok('3D model room IDs & floor areas reconcile with budget/costs.json');
+
+require('./check-budget.js');
 
 // 4. JS syntax check on src/costs.js and combined planner module
 const syntaxCosts = spawnSync(process.execPath, ['--check', path.join(dir, 'src', 'costs.js')], { encoding: 'utf8' });
@@ -260,14 +262,156 @@ function verifyEditorControls(THREE) {
     return s.slice(a, b);
   };
   const view = { mode: '3d' };
-  const { state, baseline, balcony, faces, friezeData, palermoAxis, palermoUV, palermoBorder, matchesBake } = require('node:vm').runInNewContext([
-    section(core, 'const clamp =', '// ---------- colour'), stateSrc, read('03b-renovated.js'),
+  assert.ok(indexHtml.includes(read('survey.js').trim()), 'Stale opening measurements');
+  const { state, baseline, balcony, faces, friezeData, palermoAxis, palermoUV, palermoBorder, matchesBake,
+    presets, normalize, upgradeLivingWindow, upgradeBedroomDoor, openingRun, polyEdges } = require('node:vm').runInNewContext([
+    section(core, 'const DEG =', '// ---------- colour'), read('survey.js'), stateSrc, read('03b-renovated.js'),
+    section(read('05-interact.js'), 'const OPN =', 'const FAT ='),
+    section(read('06-ui.js'), 'function normalize(s)', 'const SEEDS ='),
     section(scene, 'function bakeLayout', 'function syncBounce'), core.match(/const PALERMO = .*;/)[0],
     section(scene, 'function friezeData', 'function addFrieze'), 'const state = palermoState();',
-    '({state, baseline: budgetState(), balcony: BALC, faces: matchRooms(analyzeWalls(state.walls).rooms, state.rooms), friezeData, palermoAxis, palermoUV, palermoBorder, matchesBake})',
+    '({state, baseline: budgetState(), balcony: BALC, faces: matchRooms(analyzeWalls(state.walls).rooms, state.rooms), friezeData, palermoAxis, palermoUV, palermoBorder, matchesBake,',
+    'presets: [defaultState(), rehabState(), renovatedState()], normalize, upgradeLivingWindow, upgradeBedroomDoor, openingRun, polyEdges})',
   ].join('\n'), { view, CAT: new Proxy({}, { get: () => ({ w: .6, d: .6 }) }), itemDefaults: () => ({}) });
+  // Reopening a design, including a versioned older preset or an unmarked
+  // copy, must not restyle or replace the user's furniture.
+  const saved = [state, baseline, ...presets, {...presets[2], reno: 2}, {...presets[1], rehab: undefined}];
+  for (const design of saved) {
+    const copy = JSON.parse(JSON.stringify(design));
+    copy.items = copy.items.filter(it => it.type !== 'walnut_wall');
+    copy.items.push({id:'custom-chair', type:'chair', x:7.9, z:1.5, rot:13, c1:'#123456'});
+    const before = JSON.stringify(copy);
+    const twice = normalize(JSON.parse(JSON.stringify(normalize(copy))));
+    assert.equal(JSON.stringify(twice), before, 'Saved proposal changed on reload');
+  }
+  ok('Saved furniture, materials and settings survive two reloads in every preset');
+  // Simulate a write interrupted between saving the design and its index.
+  // The data must survive, even if the seed marker is missing as well.
+  {
+    const legacy = structuredClone(presets[1]);
+    delete legacy.surveyVersion;
+    legacy.items.push({type:'chair', id:'user-chair', x:7.6, z:1.7});
+    legacy.walls.find(w=>w.id==='i7').openings[0].w=1.8;
+    const record = JSON.stringify(legacy);
+    const rows = new Map([['msv11c.active','oppussing'], ['msv11c.index','broken'],
+      ['msv11c.d.oppussing',record],['msv11c.d.custom',record]]);
+    let full=false;
+    const localStorage = {
+      get length(){return rows.size;}, key:i=>Array.from(rows.keys())[i], getItem:k=>rows.get(k)??null,
+      setItem(k,v){if (full) throw Error('Quota'); rows.set(k,v);}
+    };
+    const {store,loadInitial,readDesign,saveNow,flushDesign,scheduleSave} = require('node:vm').runInNewContext([
+      section(core, 'const DEG =', '// ---------- colour'), read('survey.js'), stateSrc, read('03b-renovated.js'),
+      section(read('06-ui.js'), 'const LS =', 'function cloudWrite('),
+      'let state = loadInitial(); ({store,loadInitial,readDesign,saveNow,flushDesign,scheduleSave})'
+    ].join('\n'), { localStorage, CAT:new Proxy({},{get:()=>({})}), itemDefaults:()=>({}), FILM:{on:false},
+      setTimeout:()=>1, clearTimeout(){}, addEventListener(){}, document:{addEventListener(){}}, setStatus(){}, toast(){} });
+    assert.equal(store.active,'oppussing');
+    assert.ok(store.designs.some(d=>d.id==='custom'));
+    assert.equal(rows.get('msv11c.d.oppussing'),record);
+    scheduleSave(); flushDesign();
+    assert.equal(store.saveT,0);
+    const reopened = JSON.parse(rows.get('msv11c.d.oppussing'));
+    assert.equal(reopened.items.at(-1).id,'user-chair');
+    assert.equal(reopened.walls.find(w=>w.id==='i7').openings[0].w,survey.openings.o_dopen.w);
+    assert.equal(rows.get('msv11c.beforeSurvey.'+reopened.surveyVersion+'.oppussing'),record);
+    assert.equal(loadInitial().items.at(-1).id,'user-chair');
+    assert.equal(normalize({...reopened,v:999}),null);
+    full=true;
+    assert.equal(saveNow(),false);
+    assert.equal(readDesign('custom'),null);
+    assert.equal(rows.get('msv11c.d.custom'),record);
+    ok('Recovered index, pre-migration copy, page exit, future schemas and unavailable storage');
+  }
   assert.equal(faces.length, 7);
   assert.deepEqual(state.walls, baseline.walls);
+  for (const {room,face} of faces) {
+    const shape = survey.budget[room.id];
+    assert.ok(Math.abs(face.innerArea - shape.area)<1e-6, room.id + ' survey area');
+    const edges = polyEdges(face.inner);
+    const free = edges.flatMap(e=>e.segs).filter(s=>s.type==='opening');
+    if (room.id==='r_entry' || room.id==='r_living') {
+      assert.ok(free.some(s=>Math.abs(s.t1-s.t0-survey.guide.passage/1000)<1e-6));
+    }
+  }
+  const appliance = it => ['oven','dishwasher','fridge','tall_cab'].includes(it.type) && it.z<2.22;
+  assert.ok(!state.items.some(appliance) && baseline.items.filter(appliance).length===4);
+  const kitchen = state.items.filter(it => ['base','sink','counter_open'].includes(it.type) && it.z<2.22);
+  assert.ok(Math.abs(survey.budget.r_kitchen.area-kitchen.reduce((a,i)=>a+i.d*i.w,0)-4.455)<1e-6);
+  const board = presets[2].items.find(it=>it.type==='sideboard_fluted');
+  assert.ok(presets[2].items.filter(it=>it.type==='chair_uph').every(it=>
+    it.x+.28 < board.x-.225 || it.z-.25 > board.z+board.w/2));
+  for (const [id,pos,w] of [['i1',1.32,.72],['i7',1.25,1.8]]) {
+    const wall = s=>s.walls.find(w=>w.id===id);
+    const old = structuredClone(presets[1]);
+    delete old.surveyVersion;
+    Object.assign(wall(old).openings[0],{pos,w});
+    for (const edit of [a=>a.a[1]+=.1, a=>a.openings[0].pos+=.01, a=>a.openings[0].w+=.01,
+        a=>a.openings[0].h+=.05,a=>a.openings.push({...a.openings[0],id:'custom'})]) {
+      const copy = structuredClone(old);
+      edit(wall(copy));
+      const original=JSON.stringify(wall(copy));
+      assert.equal(JSON.stringify(wall(normalize(copy))), original);
+    }
+    assert.deepEqual(wall(normalize(old)),structuredClone(wall(state)));
+    Object.assign(wall(old).openings[0],{pos,w});
+    assert.equal(wall(normalize(old)).openings[0].w,w,'User edit matching legacy width must persist');
+  }
+  ok('All seven room outlines, finished openings, kitchen installation area and protected custom walls');
+  const livingWall = s => s.walls.find(w => w.id === 'e3');
+  const livingLight = s => livingWall(s).openings.find(o => o.id === 'o_lwin');
+  for (const s of [state, baseline, ...presets]) {
+    const wall = livingWall(s), o = livingLight(s);
+    const run = openingRun(wall, o, s.walls);
+    assert.deepEqual([o.w, o.frameInset, o.w + 2 * o.frameInset], [2.95, .15, 3.25]);
+    assert.ok(Math.abs(o.pos - run.min - .08) < 1e-6 && run.max >= o.pos);
+    assert.equal(wall.openings.find(q => q.id === 'o_b2win').w, 1);
+    for (const type of ['curtain','radiator']) {
+      assert.ok(s.items.some(it => it.type === type && it.z > 8 && Math.abs(it.x - (wall.a[0] - o.pos)) < 1e-6), type);
+    }
+  }
+  const win = livingLight(state);
+  assert.ok(Math.abs(costs.rooms.find(r=>r.id==='r_living').wallArea - (17.57*2.4-1.935*2.1-win.w*win.h)) < 1e-6);
+  const legacy = structuredClone(presets[0]);
+  Object.assign(livingLight(legacy), {w:2, pos:1.33, h:1.4});
+  delete livingLight(legacy).frameInset;
+  const curtain = legacy.items.find(it => it.type === 'curtain' && it.x === 7.125);
+  Object.assign(curtain, {x:7.6,w:2.6});
+  const custom = structuredClone(legacy);
+  livingLight(custom).pos = 1.4;
+  upgradeLivingWindow(custom);
+  assert.equal(livingLight(custom).w, 2);
+  upgradeLivingWindow(legacy);
+  assert.deepEqual(livingLight(legacy), {...win, h:1.4});
+  assert.equal(curtain.x, 7.125);
+  const once = structuredClone(legacy);
+  upgradeLivingWindow(legacy);
+  assert.deepEqual(legacy, once);
+  ok('Living room window, frame, furnishings, wall budget and saved plans');
+  const doorWall = s => s.walls.find(w => w.id === 'i4');
+  const smallDoor = s => doorWall(s).openings.find(o => o.id === 'o_b2door');
+  for (const s of [state, baseline, ...presets]) {
+    const door = smallDoor(s), run = openingRun(doorWall(s), door, s.walls);
+    assert.equal(door.w, .8);
+    assert.deepEqual([door.pos-run.min, door.w + 2*door.casingWidth, run.max-door.pos].map(v=>Math.round(v*1000)), [700,880,700]);
+  }
+  const bedEdges=polyEdges(faces.find(f=>f.room.id==='r_bed2').face.inner);
+  const doorEdge=bedEdges.find(e=>e.segs.some(s=>s.type==='casedDoor'));
+  assert.deepEqual(Array.from(doorEdge.segs,s=>Math.round((s.t1-s.t0)*1000)), [700,880,700]);
+  const oldBed = structuredClone(state);
+  Object.assign(smallDoor(oldBed), {pos:1.12,open:25});
+  delete smallDoor(oldBed).casingWidth;
+  for (const change of [s=>smallDoor(s).pos=1.1,s=>smallDoor(s).w=.85,s=>doorWall(s).b[0]+=.1]) {
+    const edited=structuredClone(oldBed);
+    change(edited);
+    const saved=structuredClone(edited);
+    upgradeBedroomDoor(edited);
+    assert.deepEqual(edited,saved);
+  }
+  upgradeBedroomDoor(oldBed);
+  upgradeBedroomDoor(oldBed);
+  assert.deepEqual(smallDoor(oldBed), {...smallDoor(state),open:25});
+  ok('Bedroom 2: 700 mm either side of the trimmed door, plan dimensions and saved edits');
   for (const { room, face } of faces) {
     const bath = room.id === 'r_bath';
     assert.equal(room.floor, bath ? 'mosaic_terra' : 'palermo');
@@ -286,7 +430,7 @@ function verifyEditorControls(THREE) {
   assert.ok(Math.abs(palermoAxis(moved) - axis - .05) < 1e-6, 'Axis should follow the opening');
   for (const [x,z] of [[axis,.008], [3.6,1.22], [axis,4.23], [7.6,8.42]]) {
     const [u,v] = palermoUV(x, z, axis);
-    assert.ok(Math.abs(u - (x - axis + tip)) < 1e-6 && Math.abs(v + z + tip - .008) < 1e-6);
+    assert.ok(Math.abs(u - (x - axis + tip)) < 1e-6 && Math.abs(v + z + tip - .008 - survey.guide.shifts.border.main/1000) < 1e-6);
   }
   // Sample the actual frieze triangles rather than just the room outlines.
   const borders = () => faces.filter(f => f.room.floor === 'palermo').map(f => palermoBorder(f, faces, state.items));
@@ -301,13 +445,20 @@ function verifyEditorControls(THREE) {
     return false;
   });
   const rims = borders();
+  const entryX=(survey.xDining-survey.wall)/1000, livingX=survey.xDining/1000;
+  const lo=survey.zLiving/1000, hi=lo+survey.guide.passage/1000;
+  for (const inset of [.008,.08]) {
+    assert.ok(covered(rims,entryX-inset,lo-.01) && !covered(rims,entryX-inset,lo+.01));
+    assert.ok(covered(rims,livingX+inset,hi+.01) && !covered(rims,livingX+inset,hi-.01));
+  }
   for (const [x,z] of [[.65,1], [.8,.65], [1.2,.05], [1.8,2.17], [5,8.37],
-    [3.6,.91], [3.6,1.53], [4,4.23], [5.7,4.23]]) {
+    [3.6,.73], [3.6,1.53], [3.96,4.23], [5.75,4.23], [2.95,2.17]]) {
     assert.ok(covered(rims,x,z), 'Missing border at '+[x,z]);
   }
   assert.ok(!covered(rims,.1,1), 'Border hidden under the end cabinets');
   assert.ok(!covered(rims,.75,1), 'Border exceeds one board at the end cabinets');
   for (let d = -.16; d <= .16; d += .01) {
+    assert.ok(!covered(rims,3.6+d,4.85), 'Transverse border from entry to living room');
     assert.ok(!covered(rims,3.6+d,1.22), 'Transverse border from kitchen to dining room');
     assert.ok(!covered(rims,axis,4.23+d), 'Transverse border from dining room to living room');
   }
@@ -372,6 +523,8 @@ ok('Palermo guide, room checks, diagram and navigation');
 async function verifyKitchen(THREE) {
   const assert = require('node:assert/strict');
   const vm = require('node:vm');
+  assert.ok(flooring.includes(require('./src/room-plan.js')(fs.readFileSync(path.join(dir,'src/gulvplan.svg'),'utf8'),survey)));
+  assert.ok(!flooring.match(/\{\{(?:cm|mm|guide|livingWindow|bed2Door)\./));
   assert.equal(THREE.REVISION, '160');
   assert.ok(flooring.includes('href="#kjokken-1"') && flooring.includes('./guides/vendor/three-r160.module.min.js'));
   for (const id of ['kjokken', 'k-canvas', 'k-3d', 'k-plan', 'k-reset', 'k-play', 'k-time', 'k-select',
@@ -399,7 +552,7 @@ async function verifyKitchen(THREE) {
   const { pattern, kitchenParts, plankCutData, plankWaste, kitchenTrial, trialAdvice, diningTrial, diningAdvice, smallestTrialPiece,
     roomParts, mainFloorPlan, livingTrial, livingAdvice, extraTrial, extraAdvice, floorCsv, templatePages, floorKey, scoreFloorShift, seekFloorShift,
     startExercise, buildKitchenShell, buildFloorStep, kitchenSteps, kitchenPauses } =
-    vm.runInNewContext([...modules, steps, '({pattern: floorPattern, kitchenParts, plankCutData, plankWaste, kitchenTrial, trialAdvice, diningTrial, diningAdvice, smallestTrialPiece,',
+    vm.runInNewContext([source('survey.js'), ...modules, steps, '({pattern: floorPattern, kitchenParts, plankCutData, plankWaste, kitchenTrial, trialAdvice, diningTrial, diningAdvice, smallestTrialPiece,',
       'roomParts, mainFloorPlan, livingTrial, livingAdvice, extraTrial, extraAdvice, floorCsv, templatePages, floorKey, scoreFloorShift, seekFloorShift,',
       'startExercise, buildKitchenShell, buildFloorStep, kitchenSteps, kitchenPauses})'].join('\n'), { fmt: String, setTimeout });
   assert.equal(kitchenSteps.length, 12);
@@ -412,7 +565,7 @@ async function verifyKitchen(THREE) {
   near(span, (2 * L + W) / Math.SQRT2);
 
   // Use the production input parser, including Norwegian decimals and limits.
-  const parse = vm.runInNewContext('(inputs,checked) => { const $ = () => ({selectedIndex:0,checked});' +
+  const parse = vm.runInNewContext(source('survey.js')+'\n(inputs,checked) => { const $ = () => ({selectedIndex:0,checked});' +
     steps.slice(steps.indexOf('function measure()'), steps.indexOf('function tips(')) +
     'return measure();}', { fmt: String, floorPattern:pattern });
   const measurementIds = ['length', 'width', 'opening', 'jamb', 'wide', 'axis', 'back', 'shift', 'x0', 'x1', 'reveal', 'w0', 'w1', 'w2', 'd0', 'd1', 'd2',
@@ -432,10 +585,14 @@ async function verifyKitchen(THREE) {
   source('gulv-maal.css');
   source('gulv-foto.css');
   const {walkMM,photoDistance,measurementMap,measurementRooms}=vm.runInNewContext([
-    source('gulv-maal.js'),source('gulv-rute.js'),source('gulv-foto.js'),
+    source('survey.js'),source('gulv-maal.js'),source('gulv-rute.js'),source('gulv-foto.js'),
     '({walkMM,photoDistance,measurementMap,measurementRooms})'
   ].join('\n'));
   const route=Array.from(measurementRooms.flatMap(room=>room.fields.map(f=>f.id)));
+  assert.match(measurementMap('livingLength'), /Vindu 295 cm/);
+  assert.equal(measurementMap('bed2Width').match(/>70 cm<\/text>/g).length,2);
+  assert.match(flooring, /70 · 88 · 70 cm/);
+  assert.doesNotMatch(flooring, /1303.*80 cm/);
   assert.equal(route[0],'wide');
   assert.deepEqual(route.slice().sort(),measurementIds.filter(id=>id!=='shift').sort());
   for(const id of route) {
@@ -463,7 +620,9 @@ async function verifyKitchen(THREE) {
     [[0,0],[100,0],[100,50],[0,50],[1,1],[1,1]]
   ]) assert.throws(()=>photoDistance(invalid,297,210));
   ok('Phone measurement walk, 34 diagrams, pasted units and photo perspective');
-  const defaults = read({});
+  assert.equal(read({}).shift, survey.guide.shifts.border.main);
+  assert.equal(read({},false).shift, survey.guide.shifts.plain.main);
+  const defaults = read({shift:0});
   assert.equal(read({shift:'+58'}).shift,58);
   assert.equal(read({shift:'+58'}).changed,false);
   assert.ok(read({shift:'81'}).shiftError);
@@ -474,7 +633,7 @@ async function verifyKitchen(THREE) {
   assert.deepEqual([defaults.width, defaults.opening, defaults.jamb, defaults.wide], [1020, 895, 85, 1935]);
   assert.deepEqual([defaults.axis, defaults.back, defaults.shift, defaults.bays[0].w], [4250, 600, 0, 610]);
   assert.equal(defaults.border, true);
-  const base = read({opening:720, wide:1800, w0:600, jamb:260});
+  const base = read({opening:720, wide:1800, w0:600, jamb:260, shift:0});
   assert.equal(base.border, true);
   assert.equal(read({},false).border, false);
   assert.deepEqual([base.length, base.width, base.jamb, base.opening], [2950, 1020, 260, 720]);
@@ -523,7 +682,8 @@ async function verifyKitchen(THREE) {
     const rectangles = d => [[d, d, l-d, w-d],
       ...bays.map((b, i) => [b.x+d, i ? w-d : d-b.d, b.x+b.w-d, i ? w+b.d-d : d]),
       [l-d, jamb+d, l+m.reveal+d, jamb+opening-d], [l+m.reveal+d, -back+d, l+m.reveal+m.diningWidth-d, z-d],
-      [left+d, z-d, right-d, pass+d], [l+m.reveal+d, pass+d, l+m.reveal+m.livingWidth-d, end-d]];
+      [left+d, z-d, right-d, pass+d], [l+m.reveal+d, pass+d, l+m.reveal+m.livingWidth-d, end-d],
+      [l+m.reveal, pass+d, l+m.reveal+d, pass+Math.min(m.livingLength,m.gangLength-survey.guide.passageOffset)-gap]];
     const expected = rectangles(s);
     for (const [actual,want] of [[outer,rectangles(gap)], [areas,expected]]) {
       assert.equal(actual.length, want.length);
@@ -754,7 +914,7 @@ async function verifyKitchen(THREE) {
       assert.ok(row[1] && !row.join('').match(/NaN|undefined/));
       assert.equal(row[1].split(' + ').length,p.refs?.length || 1);
       assert.equal(row[3],p===marked?'Ja':'Nei');
-      assert.equal(row[4],m.shift.toFixed(2).replace('.',','));
+      assert.equal(row[4],(plan.shift??m.shift).toFixed(2).replace('.',','));
       assert.equal(row[5],m.border?'Ja':'Nei');
       assert.equal(row[7]==='Hel',p.whole);
       if (!p.whole) {
@@ -796,7 +956,7 @@ async function verifyKitchen(THREE) {
     assert.deepEqual(living.parts.map(signature),plan.trials.stue.parts.map(signature));
     near(living.stripe,m.axis);
     for (const [i,p] of plan.trials.stue.parts.entries()) {
-      assert.ok(p.areas.includes(7));
+      assert.ok(p.areas.includes(7) || p.areas.includes(8));
       checkAdvice(livingAdvice(plan.trials.stue,i,m));
     }
     const score=scoreFloorShift(m,m.shift);
@@ -812,7 +972,7 @@ async function verifyKitchen(THREE) {
   for (const m of [defaults,{...surveyed,border:false},read({gangWidth:1390,hallWidth:1390})]) {
     const area=(width,length)=>(width-2*gap)*(length-2*gap);
     for (const [room,prefix,expected] of [
-      ['gang','G-',area(m.gangWidth,m.gangLength)+(m.hallWidth-2*gap)*m.hallLength],
+      ['gang','G-',area(m.gangWidth,m.gangLength)+(m.hallWidth-2*gap)*m.hallLength+gap*(m.gangLength-survey.guide.passageOffset-2*gap)],
       ['soverom1','S1-',area(m.bed1Width,m.bed1Length)],
       ['soverom2','S2-',area(m.bed2Width,m.bed2Length)]
     ]) {
@@ -851,6 +1011,7 @@ async function verifyKitchen(THREE) {
   // browser. Do not create a WebGL renderer or require access to the DOM.
   const viewsWithBorder = [1,4,5,8,10,12];
   function exerciseStep(n, border, sample=false, trial=null, model=defaults) {
+    const windowBoxes=[], doorDims=[];
     const group = new THREE.Group(), animations = [], arrows = [];
     const lesson=model.lesson==null ? null : startExercise[model.lesson];
     let framed=false;
@@ -860,6 +1021,7 @@ async function verifyKitchen(THREE) {
       return obj;
     };
     const dimension = (a,b,text) => {
+      if (trial?.extra==='soverom2' && a[2]===0 && b[2]===0 && a[1]===75) doorDims.push([a[0],b[0]]);
       return {a:new THREE.Vector3(...a), b:new THREE.Vector3(...b), el:{textContent:text}};
     };
     const wood = new THREE.MeshStandardMaterial();
@@ -872,9 +1034,20 @@ async function verifyKitchen(THREE) {
       approach:(...values)=>assert.ok(values.every(Number.isFinite)),
       label:(text,point)=>({a:new THREE.Vector3(...point),el:{textContent:text}}), dimension,
       arrow:(a,b)=>{ const item=dimension(a,b); arrows.push(item); return item; },
-      box:(x,y,z,w,h,d,mat,parent)=>mesh(new THREE.BoxGeometry(w,h,d),mat,parent),
+      box:(x,y,z,w,h,d,mat,parent)=>{
+        if (n===8 && ((w===3250 && h===22) || (w===2950 && d===80))) windowBoxes.push(x);
+        return mesh(new THREE.BoxGeometry(w,h,d),mat,parent);
+      },
       tube:()=>new THREE.Object3D()});
+    if (n===8 && !sample) {
+      const [lo,,hi]=pattern.layout(model).outer[7];
+      const center=Math.max(lo-gap+1625,hi+gap-1705);
+      assert.deepEqual(windowBoxes, hi-lo+2*gap>=3250 ? [center,center] : []);
+    }
     assert.ok(framed);
+    if (trial?.extra==='soverom2' && trial.mode==='axis') {
+      assert.deepEqual(doorDims, trial.width===2280 ? [[0,700],[700,1580],[1580,2280]] : []);
+    }
     if (trial?.mode!=='finished') assert.ok(animations.length, 'Missing animation at step '+n);
     for (const t of [0,.5,...(lesson?.pauses || kitchenPauses[n] || []).map(([,value])=>value),1]) {
       assert.ok(t>=0 && t<=1);
@@ -1046,6 +1219,7 @@ const requiredDist = [
   'guides/vendor/three-LICENSE.txt',
   'src/costs.css',
   'src/costs.js',
+  'src/budget-scenario.js',
   'budget/costs.json',
   'budget/Oppussingsbudsjett.xlsx',
   'guides/forslag3_valnottvegg_byggeguide.md',
@@ -1082,8 +1256,8 @@ const distDir = path.join(dir, 'dist');
 for (const rel of requiredDist) {
   const full = path.join(distDir, rel);
   if (!fs.existsSync(full) || fs.statSync(full).size === 0) fail(`Missing or empty dist/${rel}`);
-  if (rel.startsWith('guides/vendor/') && !fs.readFileSync(full).equals(fs.readFileSync(path.join(dir, rel)))) {
-    fail('Stale bundled guide dependency: ' + rel);
+  if (!fs.readFileSync(full).equals(fs.readFileSync(path.join(dir, rel)))) {
+    fail('Stale dist file: ' + rel);
   }
 }
 if (fs.readFileSync(path.join(distDir, 'index.html'), 'utf8') !== indexHtml) {
@@ -1126,6 +1300,10 @@ ok(`dist/ verified (${requiredDist.length} public assets present)`);
 const three = fs.readFileSync(path.join(distDir, 'guides/vendor/three-r160.module.min.js'));
 import('data:text/javascript;base64,' + three.toString('base64')).then(async THREE => {
   verifyEditorControls(THREE);
+  require('./check-navigation.js')(THREE);
+  await require('./check-share.js')();
   await verifyKitchen(THREE);
+  await require('./check-floor-survey.js')(THREE);
+  ok('Optimized shifts in all trial areas, arch placement, open entry and balcony door');
   console.log('ALL CHECKS PASSED.');
 }).catch(error => fail((error.stack || error.message).replace(/data:text\/javascript;base64,[\w+/=]+/g, 'three-r160.module.min.js')));

@@ -1,7 +1,8 @@
 // The guide uses the six base areas embedded by build.js, independent of the editor.
 const $ = id => document.getElementById(id);
 const chapters = Array.from(document.querySelectorAll('main section'));
-const key = 'msv11c.palermo.60002246.v1';
+const floorPrefix = selectedProjectPrefix();
+const key = floorPrefix + 'palermo.60002246.v1';
 const fmt = (value, decimals = 2) => value.toLocaleString('nb-NO', {
   minimumFractionDigits: decimals, maximumFractionDigits: decimals
 });
@@ -20,6 +21,7 @@ function element(tag, parent, value = '') {
   parent.append(child);
   return child;
 }
+// Keep gross purchasing areas separate from the current appliance-free trial.
 const fields = rooms.map(({id, name, floorArea}) => {
   const tr = element('tr', $('amounts').tBodies[0]);
   element('th', tr, name).scope = 'row';
@@ -59,7 +61,7 @@ function estimateBorder(area) {
   const field = $('run');
   const raw = field.value.trim().replace(',', '.');
   const metres = Number(raw);
-  const size = metres * .10795;
+  const size = metres * survey.plank.width/1000;
   const ok = !raw || (/^\d+(?:\.\d{1,4})?$/.test(raw) && metres <= 999 && size <= area);
   field.setAttribute('aria-invalid', String(!ok));
   const output = $('border');
@@ -84,12 +86,12 @@ function estimate() {
     $('order').textContent = valid ? 'Oppgi areal for minst ett rom.' : 'Skriv et areal fra 0 til 999 m² med opptil fire desimaler.';
     return false;
   }
-  const packArea = 1.97419;
+  const packArea = +(30 * survey.plank.length * survey.plank.width / 1e6).toFixed(5);
   const target = area * (1 + parseInt($('waste').value, 10) / 100);
   const packs = Math.ceil(target / packArea - 1e-10);
   $('order').textContent = `${fmt(target)} m² med svinn`;
   element('strong', $('order'), `${packs} ${packs === 1 ? 'eske' : 'esker'} · ${fmt(packs * packArea)} m²`);
-  element('span', $('order'), `${packs * 15} A + ${packs * 15} B · 1,97419 m² per eske`);
+  element('span', $('order'), `${packs * 15} A + ${packs * 15} B · ${fmt(packArea,5)} m² per eske`);
   return estimateBorder(area);
 }
 
@@ -176,12 +178,9 @@ addEventListener('hashchange', () => showStep(true));
 // The printed plan shows baseline room sizes. Grouping by colour keeps
 // the whole connected floor to a handful of SVG paths.
 function drawConnectedPlan() {
-  const model=floorPattern.layout({
-    length:2950,width:1020,jamb:85,opening:895,wide:1935,border:true,
-    bays:[{x:300,w:610,d:600},{x:900,w:600,d:600},{x:1750,w:1200,d:600}]
-  });
-  const group=$('pg-connected');
-  const paint=(pieces,colors,line)=>{
+  const {guide}=survey;
+  const m={...guide,shift:guide.shifts.border.main,border:true};
+  const paint=(group,pieces,colors,line)=>{
     const layers=colors.map(()=>[]);
     for (const {type,row,col,points} of pieces) {
       const shade=Math.abs(7*row+13*col+(type==='B'?1:0))%colors.length;
@@ -196,8 +195,12 @@ function drawConnectedPlan() {
       group.append(path);
     });
   };
-  paint(model.boards(),['#a57a5d','#956949','#83573e','#966a50'],'#633e2a');
-  paint(model.borders(),['#5d3524','#744530','#663c25'],'#f2cea0');
+  for(const room of ['connected','gang','soverom1','soverom2']) {
+    const group=$('pg-'+room);
+    const model=room==='connected' ? floorPattern.layout(m) : extraGeometry(m,room,roomShift(m,room)).layout;
+    paint(group,model.boards(),['#a57a5d','#956949','#83573e','#966a50'],'#633e2a');
+    paint(group,model.borders(),['#5d3524','#744530','#663c25'],'#f2cea0');
+  }
 }
 drawConnectedPlan();
 if(!location.hash && document.body.dataset.start==='maal') history.replaceState(null,'','#maal');
@@ -211,7 +214,7 @@ function drawCorner() {
   const ctx = $('oak').getContext('2d');
   if (!ctx) return;
   const grain = new Image();
-  const width = 62, length = width * 609.6 / 107.95;
+  const width = 62, length = width * survey.plank.length / survey.plank.width;
   function draw() {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.fillStyle = '#c4b69e';

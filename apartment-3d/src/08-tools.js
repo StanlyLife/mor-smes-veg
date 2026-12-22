@@ -1,7 +1,8 @@
 // ---------- 08-tools.js: Before/After split compare, room camera views, live room budget link, shareable URLs & theme sync ----------
 
 // ---------- 1. Shared theme & ceiling-height calibration sync (with kostnader.html) ----------
-const THEME_KEY = 'msv11c.theme', CALIB_KEY = 'msv11c.calibration', BUDGET_STATE_KEY = 'msv11c.budgetState';
+const THEME_KEY = 'msv11c.theme';
+const plannerKey = key => projectPrefix(activeDesign()) + key;
 function applyPlannerTheme() {
   const saved = LS.get(THEME_KEY);
   if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
@@ -17,14 +18,14 @@ $('#themeBtn')?.addEventListener('click', togglePlannerTheme);
 
 function readCalibration() {
   try {
-    const raw = JSON.parse(LS.get(CALIB_KEY) || 'null');
+    const raw = JSON.parse(LS.get(plannerKey('calibration')) || 'null');
     if (raw && Number.isFinite(raw.ceilH) && raw.ceilH >= 2.0 && raw.ceilH <= 3.4) return raw;
   } catch { }
   return null;
 }
 function syncCalibCeilH(h) {
-  const v = Math.round(clamp(Number(h) || 2.4, 2.0, 3.4) * 100) / 100;
-  LS.set(CALIB_KEY, JSON.stringify({ ceilH: v }));
+  const v = Math.round(clamp(Number(h) || SETTINGS.ceilH, 2.0, 3.4) * 100) / 100;
+  LS.set(plannerKey('calibration'), JSON.stringify({ ceilH: v }));
 }
 // apply shared calibrated ceiling height if previously set in kostnader.html
 {
@@ -36,60 +37,53 @@ function syncCalibCeilH(h) {
 }
 
 // ---------- 2. Live budget link in Room Inspector + Artifact-safe Kostnader modal ----------
-const ROOM_PERIMS_3D = { r_living: 18.64, r_dining: 13.04, r_kitchen: 11.54, r_bed1: 13.80, r_bed2: 10.50, r_entry: 10.62, r_bath: 7.72 };
 let BUDGET_DATA = window.__EMBEDDED_BUDGET || null;
 const nokFmt = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
 const fmtKr = v => nokFmt.format(Math.round(v / 100) * 100);
 const fmtKrRange = (a, b) => Math.abs(a - b) < 1 ? `${fmtKr(a)} kr` : `${fmtKr(a)}–${fmtKr(b)} kr`;
 
-function readBudgetPrefs() {
-  try { return JSON.parse(LS.get(BUDGET_STATE_KEY) || 'null'); } catch { return null; }
+function plannerBudget() {
+  const d = BUDGET_DATA;
+  if (!d || !d.rooms.every(r => Number.isFinite(r.wallPerimeter))) return null;
+  let saved = null;
+  try { saved = JSON.parse(LS.get(plannerKey('budgetState')) || 'null'); } catch { }
+  const sc = readBudgetScenario(d, saved);
+  const cal = readCalibration() || { ceilH: state.settings.ceilH ?? d.assumptions.ceilingHeight };
+  return { d, sc, cal, c: computeScenario(d, sc, cal) };
+}
+
+// Room cards include selected room-specific add-ons. The modal shows only each
+// room's contribution, so an excluded room never adds to its project total.
+function plannerRoomCost(id, { d, sc, cal, c }, preview = false) {
+  const room = c.rooms.find(r => r.id === id);
+  const bath = id === d.bathroom.id;
+  if (!room && !bath) return null;
+  const parts = [];
+  let min = 0, max = 0;
+  const add = (label, cost) => {
+    parts.push(label);
+    min += cost.min;
+    max += cost.max;
+  };
+  if (room?.included) add('Gulv, vegger og tak', room.total);
+  if (bath && sc.bathMode !== 'none') add(sc.bathMode === 'tileOnTile' ? 'Flis på flis' : 'Full våtromsrenovering', c.bathCost);
+  if (id === 'r_kitchen' && sc.includeKitchen) add('IKEA METOD-kjøkken', c.kitchenCost);
+  if (sc.includeCeilingPanels && (bath || id === 'r_entry')) {
+    const panels = d.ceilingPanels.rooms.find(r => r.id === (bath ? 'bathroom' : 'hallway'));
+    add(bath ? 'Spiletak på badet' : 'Spiletak i gangen', panels.cost);
+    if (!bath) {
+      min -= c.ceilingNet.creditMin;
+      max -= c.ceilingNet.creditMax;
+    }
+  }
+  if (preview && room && !room.included && !parts.length) add('Overflater kjøpt separat, utenfor valgt budsjett', room.total);
+  let sub = parts.join(' + ') || 'Utenfor valgt budsjett';
+  if (room && Math.abs(c.deltaH) > 0.005) sub += ' · H=' + fmtM(cal.ceilH);
+  return { min, max, sub };
 }
 function roomBudgetEstimate(roomId) {
-  const d = BUDGET_DATA; if (!d) return null;
-  const prefs = readBudgetPrefs(), cal = readCalibration();
-  const ceilH = cal?.ceilH ?? state?.settings?.ceilH ?? d.assumptions?.ceilingHeight ?? 2.4;
-  const deltaH = ceilH - (d.assumptions?.ceilingHeight ?? 2.4);
-  if (roomId === 'r_bath' && d.bathroom) {
-    const mode = prefs?.bathMode || 'tileOnTile';
-    const base = d.bathroom.scenarios[0].total;
-    const slats = (prefs?.includeCeilingPanels !== false && d.ceilingPanels) ? d.ceilingPanels.rooms.find(r => r.id === 'bathroom')?.cost : null;
-    if (mode === 'none') return { min: slats ? slats.min : 0, max: slats ? slats.max : 0, sub: slats ? 'Kun spiletak (eksisterende fliser beholdes)' : 'Eksisterende bad fra 2019 beholdes (TG3-merknad)' };
-    if (mode === 'fullRehab') {
-      const f = prefs?.bathFullRehab || { min: 260000, max: 380000 };
-      return { min: f.min + (slats ? slats.min : 0), max: f.max + (slats ? slats.max : 0), sub: 'Full rehabilitering av bad (TG3-utbedring)' + (slats ? ' + spiletak' : '') };
-    }
-    const extraMin = prefs?.bathDocExtra?.min || 0, extraMax = prefs?.bathDocExtra?.max || 0;
-    return { min: base.min + extraMin + (slats ? slats.min : 0), max: base.max + extraMax + (slats ? slats.max : 0), sub: 'Flis på flis' + (slats ? ' + Deco HDPS spiletak' : '') };
-  }
-  const r = d.rooms?.find(x => x.id === roomId); if (!r) return null;
-  const a = d.assumptions, diy = prefs?.diy || {};
-  const wallArea = Math.max(0.5, r.wallArea + (ROOM_PERIMS_3D[roomId] || 0) * deltaH);
-  const fMin = r.floor.materials + (diy.floor ? 0 : r.floorArea * a.floorInstallation.min);
-  const fMax = r.floor.materials + (diy.floor ? 0 : r.floorArea * a.floorInstallation.max);
-  const wMat = wallArea * a.wallMaterialPerM2;
-  const wMin = wMat + (diy.wallsInstall ? 0 : wallArea * a.wallInstallation.min) + (diy.wallsFill ? 0 : wallArea * a.wallFilling.min);
-  const wMax = wMat + (diy.wallsInstall ? 0 : wallArea * a.wallInstallation.max) + (diy.wallsFill ? 0 : wallArea * a.wallFilling.max);
-  const cMin = diy.ceiling ? 0 : r.floorArea * a.ceilingFilling.min;
-  const cMax = diy.ceiling ? 0 : r.floorArea * a.ceilingFilling.max;
-  let min = fMin + wMin + cMin, max = fMax + wMax + cMax;
-  const parts = ['Gulv, vegger og tak'];
-  if (roomId === 'r_kitchen' && prefs?.includeKitchen !== false && d.kitchen) {
-    const k = d.kitchen.total, demo = d.kitchen.items.find(x => x.id === 'demolition');
-    min += k.min - (diy.kitchenDemo && demo ? demo.labourMin : 0);
-    max += k.max - (diy.kitchenDemo && demo ? demo.labourMax : 0);
-    parts.push('+ IKEA METOD-kjøkken');
-  }
-  if (roomId === 'r_entry' && prefs?.includeCeilingPanels !== false && d.ceilingPanels) {
-    const h = d.ceilingPanels.rooms.find(x => x.id === 'hallway')?.cost;
-    const cr = d.ceilingPanels.replacementCredit;
-    if (h) {
-      min += h.min - (diy.ceiling ? 0 : cr.min);
-      max += h.max - (diy.ceiling ? 0 : cr.max);
-      parts.push('+ spiletak i gang');
-    }
-  }
-  return { min, max, sub: parts.join(' ') + (Math.abs(deltaH) > 0.005 ? ` · H=${ceilH.toFixed(2)} m` : '') };
+  const budget = plannerBudget();
+  return budget && plannerRoomCost(roomId, budget, true);
 }
 function isArtifactMode() {
   return Boolean(window.claude?.use) || !['http:', 'https:'].includes(location.protocol);
@@ -101,21 +95,21 @@ function roomCostHtml(r) {
   return `<div class="sec room-budget"><h4>Oppussingsbudsjett</h4><div class="cost-card"><div class="cost-card-row"><b>${fmtKrRange(est.min, est.max)}</b><a id="rm-cost-link" href="${href}">Se budsjett ↗</a></div><small>${esc(est.sub)} · inkl. mva., uten reserve${spec}</small></div></div>`;
 }
 function openCostsModal(focusRoomId) {
-  const d = BUDGET_DATA;
-  if (!d) { toast('Du finner budsjettet i nettversjonen på kostnader.html'); return; }
-  const rows = d.rooms.map(r => {
-    const e = roomBudgetEstimate(r.id);
-    return `<tr${r.id === focusRoomId ? ' style="background:var(--accent-soft)"' : ''}><td>${esc(r.name)}</td><td class="n">${fmtA(r.floorArea)}</td><td class="n">${fmtKrRange(e.min, e.max)}</td></tr>`;
+  const budget = plannerBudget();
+  if (!budget) { toast('Du finner budsjettet i nettversjonen på kostnader.html'); return; }
+  const { d, c, sc } = budget;
+  const rows = [...c.rooms, d.bathroom].map(r => {
+    const e = plannerRoomCost(r.id, budget);
+    if (!e.max && r.id !== focusRoomId) return '';
+    return `<tr${r.id === focusRoomId ? ' style="background:var(--accent-soft)"' : ''}><td>${esc(r.name)}<br><small>${esc(e.sub)}</small></td><td class="n">${fmtA(r.floorArea)}</td><td class="n">${fmtKrRange(e.min, e.max)}</td></tr>`;
   }).join('');
-  const bath = roomBudgetEstimate('r_bath');
-  const tot = d.ceilingPanels?.projectTotals?.[1] || d.kitchen?.projectTotal || d.totals.total;
-  const body = `<p>Alle anslag er i kroner inkludert mva. før 15 % reserve. På <code>kostnader.html</code> kan du tilpasse budsjettet, lage en forespørsel og laste ned Excel-filen.</p>
+  const body = `<p>Alle anslag inkluderer mva. Rommene viser valgte arbeider før tillegg og reserve. Gulvprisen er basert på Gerflor. På <code>kostnader.html</code> kan du tilpasse budsjettet, lage en forespørsel og laste ned Excel-filen.</p>
     <div class="tiles">
-      <div class="tile"><span>Overflater i seks tørre rom</span><b>${fmtKrRange(d.totals.total.min, d.totals.total.max)}</b><small>${fmtA(d.rooms.reduce((sum, r) => sum + r.floorArea, 0))} gulv · ${fmtA(d.rooms.reduce((sum, r) => sum + r.wallArea, 0))} vegger</small></div>
-      <div class="tile"><span>Nytt IKEA-kjøkken</span><b>${fmtKrRange(d.kitchen.total.min, d.kitchen.total.max)}</b><small>METOD, spesialfronter og hvitevarer</small></div>
-      <div class="tile"><span>Hele boligen med bad og spiletak</span><b>${fmtKrRange(tot.min, tot.max)}</b><small>Grunnlag fra Excel (${d.asOf})</small></div>
+      <div class="tile"><span>Overflater i valgte rom</span><b>${fmtKrRange(c.surfaces.total.min, c.surfaces.total.max)}</b><small>${fmtA(c.surfaces.activeFloorArea)} gulv · ${fmtA(c.surfaces.activeWallArea)} vegger</small></div>
+      <div class="tile"><span>Tillegg utenfor Excel</span><b>${fmtKrRange(c.extrasTotal.min, c.extrasTotal.max)}</b></div>
+      <div class="tile"><span>Valgt prosjekttotal</span><b>${fmtKrRange(c.grandTotal.min, c.grandTotal.max)}</b><small>${sc.includeReserve ? 'Med reserve' : 'Før reserve'}</small></div>
     </div>
-    <div class="tablewrap"><table class="data"><thead><tr><th>Rom</th><th class="n">Gulv</th><th class="n">Anslag</th></tr></thead><tbody>${rows}<tr${focusRoomId === 'r_bath' ? ' style="background:var(--accent-soft)"' : ''}><td>Bad</td><td class="n">${fmtA(d.bathroom.floorArea)}</td><td class="n">${fmtKrRange(bath.min, bath.max)}</td></tr></tbody></table></div>`;
+    <div class="tablewrap"><table class="data"><thead><tr><th>Rom</th><th class="n">Gulv</th><th class="n">Anslag</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   openModal('Oppussingskostnader', `Budsjettoversikt · Oppdatert ${d.asOf}`, body);
 }
 function handleCostsNav(e, roomId) {
@@ -388,7 +382,6 @@ function closeWelcome(remember = true) {
   wc.hidden = true;
   if (remember) LS.set(ONBOARD_KEY, '1');
 }
-$('#helpBtn')?.addEventListener('click', openWelcome);
 $('#welcomeClose')?.addEventListener('click', () => closeWelcome(true));
 $('#welcomeGo')?.addEventListener('click', () => closeWelcome(true));
 $('#welcomeCard')?.addEventListener('click', e => { if (e.target === $('#welcomeCard')) closeWelcome(true); });
@@ -407,68 +400,10 @@ addEventListener('keydown', e => {
 
 syncToolsDot();
 
-// ---------- 5. Zero-backend Shareable Design Links (#design=...) ----------
-function bytesToB64Url(bytes) {
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-function b64UrlToBytes(str) {
-  const pad = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
-  const bin = atob(pad), out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-async function encodeDesignPayload(obj) {
-  const raw = new TextEncoder().encode(JSON.stringify(obj));
-  if (typeof CompressionStream === 'function') {
-    const cs = new CompressionStream('deflate-raw');
-    const w = cs.writable.getWriter(); w.write(raw); w.close();
-    const buf = await new Response(cs.readable).arrayBuffer();
-    return 'z.' + bytesToB64Url(new Uint8Array(buf));
-  }
-  return 'p.' + bytesToB64Url(raw);
-}
-async function decodeDesignPayload(token) {
-  const isZip = token.startsWith('z.');
-  const bytes = b64UrlToBytes(token.slice(2));
-  if (isZip && typeof DecompressionStream === 'function') {
-    const ds = new DecompressionStream('deflate-raw');
-    const w = ds.writable.getWriter(); w.write(bytes); w.close();
-    const txt = await new Response(ds.readable).text();
-    return JSON.parse(txt);
-  }
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-async function copyShareLink() {
-  try {
-    const token = await encodeDesignPayload({ v: 1, name: activeDesign()?.name || 'Shared design', state });
-    const url = new URL(location.href);
-    url.hash = 'design=' + token;
-    const str = url.toString();
-    await navigator.clipboard.writeText(str);
-    toast(`Share link copied (${(str.length / 1024).toFixed(1)} KB)`);
-  } catch {
-    toast('Could not copy link automatically');
-  }
-}
-async function tryLoadSharedHash() {
-  const m = location.hash.match(/#design=([zp]\.[A-Za-z0-9_-]+)/);
-  if (!m) return;
-  try {
-    const data = await decodeDesignPayload(m[1]);
-    const s = normalize(data.state || data);
-    if (!s) return;
-    newDesign((data.name || 'Shared design') + ' (shared)', s);
-    history.replaceState(null, '', location.pathname + location.search);
-    toast(`Opened shared design “${data.name || 'Shared'}”`);
-  } catch {
-    toast('Shared design link could not be decoded');
-  }
-}
-
 // ---------- 6. Startup deep links (?room=...) & cross-tab sync ----------
 applyPlannerTheme();
+$('#shareBtn').onclick = openSharing;
+addEventListener('hashchange', tryLoadSharedHash);
 tryLoadSharedHash();
 {
   const roomParam = new URLSearchParams(location.search).get('room');
@@ -485,7 +420,7 @@ tryLoadSharedHash();
 }
 addEventListener('storage', e => {
   if (e.key === THEME_KEY) { applyPlannerTheme(); themeChanged(); }
-  if (e.key === CALIB_KEY) {
+  if (e.key === plannerKey('calibration')) {
     const cal = readCalibration();
     if (cal && Math.abs(cal.ceilH - state.settings.ceilH) > 0.005) {
       state.settings.ceilH = cal.ceilH;
@@ -495,7 +430,7 @@ addEventListener('storage', e => {
       toast(`Takhøyden er oppdatert til ${fmtM(cal.ceilH)}`);
     }
   }
-  if (e.key === BUDGET_STATE_KEY && view.sel?.kind === 'room') renderInspector();
+  if (e.key === plannerKey('budgetState') && view.sel?.kind === 'room') renderInspector();
 });
 
 // Expose tools for console & automated testing

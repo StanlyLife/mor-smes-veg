@@ -6,8 +6,16 @@
     {
       "id": "r_living",
       "name": "Stue",
+      "dimensions": [
+        [
+          5.18,
+          4.14
+        ]
+      ],
       "floorArea": 21.4452,
-      "wallArea": 35.668,
+      "wallPerimeter": 17.57,
+      "openingArea": 7.8985,
+      "wallArea": 34.2695,
       "floor": {
         "materials": 14814.715036,
         "labourMin": 10722.6,
@@ -17,15 +25,15 @@
         "purchasedArea": 24.732412
       },
       "walls": {
-        "materials": 3566.8,
-        "labourMin": 12483.8,
-        "labourMax": 23184.2,
-        "min": 16050.6,
-        "max": 26751,
-        "installationMin": 7133.6,
-        "installationMax": 14267.2,
-        "fillingMin": 5350.2,
-        "fillingMax": 8917
+        "materials": 3426.95,
+        "labourMin": 11994.325,
+        "labourMax": 22275.175,
+        "min": 15421.275,
+        "max": 25702.125,
+        "installationMin": 6853.9,
+        "installationMax": 13707.8,
+        "fillingMin": 5140.425,
+        "fillingMax": 8567.375
       },
       "ceiling": {
         "materials": 0,
@@ -35,18 +43,26 @@
         "max": 10722.6
       },
       "total": {
-        "materials": 18381.515036,
-        "labourMin": 30712.22,
-        "labourMax": 51062.96,
-        "min": 49093.735036,
-        "max": 69444.475036
+        "materials": 18241.665036,
+        "labourMin": 30222.745,
+        "labourMax": 50153.935,
+        "min": 48464.410036,
+        "max": 68395.600036
       }
     },
     {
       "id": "r_dining",
       "name": "Spisestue",
+      "dimensions": [
+        [
+          2.34,
+          4.18
+        ]
+      ],
       "floorArea": 9.7812,
-      "wallArea": 21.2436,
+      "wallPerimeter": 13.04,
+      "openingArea": 10.6894,
+      "wallArea": 20.6066,
       "floor": {
         "materials": 6757.022117,
         "labourMin": 4890.6,
@@ -56,15 +72,15 @@
         "purchasedArea": 11.280504
       },
       "walls": {
-        "materials": 2124.36,
-        "labourMin": 7435.26,
-        "labourMax": 13808.34,
-        "min": 9559.62,
-        "max": 15932.7,
-        "installationMin": 4248.72,
-        "installationMax": 8497.44,
-        "fillingMin": 3186.54,
-        "fillingMax": 5310.9
+        "materials": 2060.66,
+        "labourMin": 7212.31,
+        "labourMax": 13394.29,
+        "min": 9272.97,
+        "max": 15454.95,
+        "installationMin": 4121.32,
+        "installationMax": 8242.64,
+        "fillingMin": 3090.99,
+        "fillingMax": 5151.65
       },
       "ceiling": {
         "materials": 0,
@@ -74,18 +90,26 @@
         "max": 4890.6
       },
       "total": {
-        "materials": 8881.382117,
-        "labourMin": 15749.28,
-        "labourMax": 26523.9,
-        "min": 24630.662117,
-        "max": 35405.282117
+        "materials": 8817.682117,
+        "labourMin": 15526.33,
+        "labourMax": 26109.85,
+        "min": 24344.012117,
+        "max": 34927.532117
       }
     },
     {
       "id": "r_kitchen",
       "name": "Kjøkken",
+      "dimensions": [
+        [
+          3.55,
+          2.22
+        ]
+      ],
       "floorArea": 7.881,
-      "wallArea": 24.5166,
+      "wallPerimeter": 11.54,
+      "openingArea": 3.5329,
+      "wallArea": 24.1631,
       "floor": {
         "materials": 5444.331095,
         "labourMin": 3940.5,
@@ -95,15 +119,15 @@
         "purchasedArea": 9.089034
       },
       "walls": {
-        "materials": 2451.66,
-        "labourMin": 8580.81,
-        "labourMax": 15935.79,
-        "min": 11032.47,
-        "max": 18387.45,
-        "installationMin": 4903.32,
-        "installationMax": 9806.64,
-        "fillingMin": 3677.49,
-        "fillingMax": 6129.15
+        "materials": 2416.31,
+        "labourMin": 8457.085,
+        "labourMax": 15706.015,
+        "min": 10873.395,
+        "max": 18122.325,
+        "installationMin": 4832.62,
+        "installationMax": 9665.24,
+        "fillingMin": 3624.465,
+        "fillingMax": 6040.775
       },
       "ceiling": {
         "materials": 0,
@@ -113,17 +137,25 @@
         "max": 3940.5
       },
       "total": {
-        "materials": 7895.991095,
-        "labourMin": 15279.66,
-        "labourMax": 26181.09,
-        "min": 23175.651095,
-        "max": 34077.081095
+        "materials": 7860.641095,
+        "labourMin": 15155.935,
+        "labourMax": 25951.315,
+        "min": 23016.576095,
+        "max": 33811.956095
       }
     },
     {
       "id": "r_bed1",
       "name": "Soverom 1",
+      "dimensions": [
+        [
+          2.72,
+          4.18
+        ]
+      ],
       "floorArea": 11.3696,
+      "wallPerimeter": 13.8,
+      "openingArea": 2.816,
       "wallArea": 30.304,
       "floor": {
         "materials": 7854.316307,
@@ -162,7 +194,15 @@
     {
       "id": "r_bed2",
       "name": "Soverom 2",
+      "dimensions": [
+        [
+          2.28,
+          2.97
+        ]
+      ],
       "floorArea": 6.7716,
+      "wallPerimeter": 10.5,
+      "openingArea": 2.816,
       "wallArea": 22.384,
       "floor": {
         "materials": 4677.938389,
@@ -201,8 +241,20 @@
     {
       "id": "r_entry",
       "name": "Entré og gang",
+      "dimensions": [
+        [
+          2.28,
+          1.09
+        ],
+        [
+          1.39,
+          1.94
+        ]
+      ],
       "floorArea": 5.1818,
-      "wallArea": 17.939,
+      "wallPerimeter": 9.55,
+      "openingArea": 4.861,
+      "wallArea": 18.059,
       "floor": {
         "materials": 3579.677055,
         "labourMin": 2590.9,
@@ -212,15 +264,15 @@
         "purchasedArea": 5.976089
       },
       "walls": {
-        "materials": 1793.9,
-        "labourMin": 6278.65,
-        "labourMax": 11660.35,
-        "min": 8072.55,
-        "max": 13454.25,
-        "installationMin": 3587.8,
-        "installationMax": 7175.6,
-        "fillingMin": 2690.85,
-        "fillingMax": 4484.75
+        "materials": 1805.9,
+        "labourMin": 6320.65,
+        "labourMax": 11738.35,
+        "min": 8126.55,
+        "max": 13544.25,
+        "installationMin": 3611.8,
+        "installationMax": 7223.6,
+        "fillingMin": 2708.85,
+        "fillingMax": 4514.75
       },
       "ceiling": {
         "materials": 0,
@@ -230,11 +282,11 @@
         "max": 2590.9
       },
       "total": {
-        "materials": 5373.577055,
-        "labourMin": 10683.18,
-        "labourMax": 18396.69,
-        "min": 16056.757055,
-        "max": 23770.267055
+        "materials": 5385.577055,
+        "labourMin": 10725.18,
+        "labourMax": 18474.69,
+        "min": 16110.757055,
+        "max": 23860.267055
       }
     }
   ],
@@ -248,15 +300,15 @@
       "purchasedArea": 72
     },
     "walls": {
-      "materials": 15205.52,
-      "labourMin": 53219.32,
-      "labourMax": 98835.88,
-      "min": 68424.84,
-      "max": 114041.4,
-      "installationMin": 30411.04,
-      "installationMax": 60822.08,
-      "fillingMin": 22808.28,
-      "fillingMax": 38013.8
+      "materials": 14978.62,
+      "labourMin": 52425.17,
+      "labourMax": 97361.03,
+      "min": 67403.79,
+      "max": 112339.65,
+      "installationMin": 29957.24,
+      "installationMax": 59914.48,
+      "fillingMin": 22467.93,
+      "fillingMax": 37446.55
     },
     "ceiling": {
       "materials": 0,
@@ -266,11 +318,11 @@
       "max": 31215.2
     },
     "total": {
-      "materials": 58333.52,
-      "labourMin": 106285.16,
-      "labourMax": 179995.4,
-      "min": 164618.68,
-      "max": 238328.92
+      "materials": 58106.62,
+      "labourMin": 105491.01,
+      "labourMax": 178520.55,
+      "min": 163597.63,
+      "max": 236627.17
     }
   },
   "assumptions": {
@@ -302,8 +354,8 @@
   },
   "sources": [
     {
-      "label": "Tilnærmet 3D-modell",
-      "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/03-state.js"
+      "label": "Felles rommål og åpninger",
+      "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/survey.js"
     },
     {
       "label": "Rehabgips, materialpris",
@@ -402,8 +454,8 @@
           "max": 56011.97
         },
         "projectTotal": {
-          "min": 207572.25,
-          "max": 294340.89
+          "min": 206551.2,
+          "max": 292639.14
         }
       },
       {
@@ -435,15 +487,15 @@
           "max": 56011.97
         },
         "projectTotal": {
-          "min": 207572.25,
-          "max": 294340.89
+          "min": 206551.2,
+          "max": 292639.14
         }
       }
     ],
     "sources": [
       {
-        "label": "Tilnærmet 3D-modell",
-        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/03-state.js"
+        "label": "Felles rommål og åpninger",
+        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/survey.js"
       },
       {
         "label": "Flislegger, prisreferanse",
@@ -700,27 +752,27 @@
       "max": 205525
     },
     "projectTotal": {
-      "min": 346743.68,
-      "max": 443853.92
+      "min": 345722.63,
+      "max": 442152.17
     },
     "projectWithBathroom": [
       {
         "bathroomScenarioId": "withoutDocumentation",
         "label": "Uten dokumentasjon",
-        "min": 389697.25,
-        "max": 499865.89
+        "min": 388676.2,
+        "max": 498164.14
       },
       {
         "bathroomScenarioId": "withDocumentation",
         "label": "Med dokumentasjon",
-        "min": 389697.25,
-        "max": 499865.89
+        "min": 388676.2,
+        "max": 498164.14
       }
     ],
     "sources": [
       {
-        "label": "Tilnærmet 3D-modell",
-        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/03-state.js"
+        "label": "Felles rommål og åpninger",
+        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/survey.js"
       },
       {
         "label": "Noremax, U-kjøkken",
@@ -888,26 +940,26 @@
       {
         "id": "withoutBathroom",
         "label": "Uten flislegging på bad",
-        "min": 363770.97,
-        "max": 464268.9
+        "min": 362749.92,
+        "max": 462567.15
       },
       {
         "id": "withoutDocumentation",
         "label": "Med flis på flis på bad – uten dokumentasjon",
-        "min": 406724.54,
-        "max": 520280.87
+        "min": 405703.49,
+        "max": 518579.12
       },
       {
         "id": "withDocumentation",
         "label": "Med flis på flis på bad – med dokumentasjon",
-        "min": 406724.54,
-        "max": 520280.87
+        "min": 405703.49,
+        "max": 518579.12
       }
     ],
     "sources": [
       {
-        "label": "Tilnærmet 3D-modell",
-        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/03-state.js"
+        "label": "Felles rommål og åpninger",
+        "url": "https://github.com/StanlyLife/mor-smes-veg/blob/main/apartment-3d/src/survey.js"
       },
       {
         "label": "Deco, HDPS lys eik",
@@ -927,11 +979,11 @@
       }
     ],
     "notes": [
-      "Spilene legges langs 2,06 m på bad og 1,94 m i gang. Hele paneler: bredde delt på 0,121 m, rundet opp. Ingen ekstra svinnprosent.",
+      "Spilene følger lengden i kolonne B. Del bredden i kolonne C på panelbredden og rund opp. Ingen ekstra svinnprosent.",
       "Mengder er konservative rektangler. Avkapp er ikke delt mellom rommene. Tilpassing og kontrollmål må avklares før bestilling.",
       "Monteringssatsene per m² og elektrotillegget er egne budsjettanslag. Timeprisreferanse fra håndverker brukes bare som kontroll [24].",
       "Elektriker må vurdere downlights, klaringer og eksisterende installasjon. Nye armaturer er ikke inkludert. Ventilasjon skal beholdes.",
-      "Fratrekk for taksparkling gjelder bare gangdelen på 2,6966 m². Resten av entréens tak står fortsatt i overflatebudsjettet.",
+      "Fratrekk for taksparkling gjelder bare gangdelen i rad 183. Resten av entréens tak er fortsatt med i overflatebudsjettet.",
       "Ikke med: nye gipstak, ny membran, større ombygging av himling eller utbedring av eksisterende våtromsavvik.",
       "Badets TG3 ved sluk/avrenning og TG2 bomfliser påvirkes ikke av spiletaket. HDPS-valget gjelder himling, ikke ny membran.",
       "Nettotillegg vises for prosjektets lave og høye beregning. Samme side av intervallet brukes for spiletak og fratrekk.",

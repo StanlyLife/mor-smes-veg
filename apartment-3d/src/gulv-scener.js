@@ -1,7 +1,8 @@
 function buildFloorStep(step, m, api) {
   const {THREE,group,mesh,box,tube,label,arrow,dimension,frame,texture,animate}=api;
   const {L,W,pitch,span,cut,gap,board,clip}=floorPattern;
-  const {length:l,width:w,bays,opening,jamb,reveal=100}=m;
+  const {endDepth,back:unitDepth,balconyDoor,diningWindow}=survey.guide;
+  const {length:l,width:w,bays,opening,jamb,reveal=survey.guide.reveal}=m;
   const layout=floorPattern.layout(m);
   const {center,doorCenter,axis}=layout;
   // Recover the fixed wall faces from the outside of the movement gap.
@@ -9,7 +10,7 @@ function buildFloorStep(step, m, api) {
   const facesOf=i=>layout.outer[i].map((v,k)=>v+(k<2?-gap:gap));
   const [left,balcony,right,archZ]=facesOf(5);
   const [livingLeft,livingZ,livingRight,endZ]=facesOf(7);
-  const arch=m.wide??1800, archMid=(archZ+livingZ)/2, wall=livingZ-archZ;
+  const arch=m.wide??survey.guide.wide, archMid=(archZ+livingZ)/2, wall=livingZ-archZ;
   const plan={left,balcony,right,archZ,livingLeft,livingZ,livingRight,endZ,archMid,wall};
   const mint='#b9edb3', amber='#ffc16a', edge='#473224';
   const mm=n=>fmt(n,Number.isInteger(n)?0:1)+' mm';
@@ -96,7 +97,7 @@ function buildFloorStep(step, m, api) {
         // Bake a soft daylight falloff into the overview. No extra lights,
         // textures or shadow passes, even for hundreds of small cuts.
         const light=complete ? .94+.52*Math.exp(-Math.max(0,z-balcony)/1260)+
-          .52*Math.exp(-Math.max(0,endZ-z)/1420)*Math.exp(-Math.abs(x-livingRight+1510)/2400) : 1;
+          .52*Math.exp(-Math.max(0,endZ-z)/1420)*Math.exp(-Math.abs(x-livingRight+livingWindow.center)/2400) : 1;
         colors.push(tone.r*light,tone.g*light,tone.b*light);
         grain(uv,seed,type==='A'?u:L-v,type==='A'?v:u);
         if (i>=2) idx.push(start,start+i,start+i-1);
@@ -151,8 +152,8 @@ function buildFloorStep(step, m, api) {
   }
   function room(overview=false) {
     buildKitchenShell({...api,...m,phase:overview?'overview':'layout',doorCenter,doorWidth:opening});
-    const scale=l+780,depth=w+Math.max(600,bays[0].d)+Math.max(600,bays[1].d,bays[2].d)+160;
-    frame([(l-580)/2,overview?445:0,center],scale*1.14,depth*.83+scale*.21+(overview?730:30),overview?47:62,overview?-18:-12);
+    const scale=l+endDepth+180,depth=w+Math.max(unitDepth,bays[0].d)+Math.max(unitDepth,bays[1].d,bays[2].d)+160;
+    frame([(l-endDepth+20)/2,overview?445:0,center],scale*1.14,depth*.83+scale*.21+(overview?730:30),overview?47:62,overview?-18:-12);
   }
   function measure(a,b,n,start,end,color='mint',fraction=.5) {
     const d=dimension(a,b,n,color);
@@ -167,12 +168,12 @@ function buildFloorStep(step, m, api) {
   }
   const finished=m.trial?.mode==='finished';
   // Low wall sections leave the doors, jambs and cut lines visible from above.
-  function windowSection(x,z,width,panes,sign) {
+  function windowSection(x,z,width,panes,sign,frame=width) {
     const pane=width/panes, y=finished?210:98;
     const glass=new THREE.MeshStandardMaterial({color:'#aecfd5',roughness:.28,metalness:.19});
     box(x,-104,z,width,104+y,80,'#d6c8b5');
     box(x,y,z,width,11,79,'#655f58');
-    box(x,y+11,z,width,22,65,'#fbf3de');
+    box(x,y+11,frame>width?z-sign*17:z,frame,22,frame>width?119:65,'#fbf3de');
     for (let i=0;i<=panes;i++) {
       const jamb=x-width/2+i*pane;
       box(jamb,y+33,z,43,finished?235:65,66,'#efe8dc');
@@ -204,21 +205,33 @@ function buildFloorStep(step, m, api) {
     const width=right-left, side=finished?392:135;
     box(cx,-104,cz,width,103,depth,'#c5bba8');
     box(right+40,-104,cz,80,side+104,depth,'#e2d8c5');
-    const glass=width*.79;
-    for (const sign of [-1,1]) {
-      const post=(width-glass)/2+80;
-      box(cx+sign*(glass+post)/2,-104,balcony-40,post,side+104,80,'#e7dfd1');
+    // The door and window are separate openings, located relative to
+    // the inner corner on the kitchen side. A custom narrow room may not
+    // fit the window. Do not resize or move either opening to fill it.
+    let from=left-80;
+    for (const opening of [balconyDoor,diningWindow]) {
+      const x=left+opening.center, span=opening.width;
+      if (x+span/2>right) continue;
+      const to=x-span/2;
+      if (to>from) box((from+to)/2,-104,balcony-40,to-from,side+104,80,'#e7dfd1');
+      if (opening===balconyDoor) {
+        box(x,-104,balcony-40,span,104,80,'#d6c8b5');
+        box(x,0,balcony-16,span,13,32,'#a8936d');
+        const doorHeight=finished?430:168;
+        for (const sign of [-1,1]) box(x+sign*(span-36)/2,0,balcony-40,36,doorHeight,66,'#efe8dc');
+        box(x,13,balcony-40,span-72,doorHeight-13,20,'#aecfd5');
+        box(x,doorHeight,balcony-40,span,12,66,'#efe8dc');
+      } else windowSection(x,balcony-40,span,1,-1);
+      from=x+span/2;
     }
-    windowSection(cx,balcony-40,glass,2,-1);
-    // Balcony threshold stays outside the measured floor.
-    box(cx-glass/4,1,balcony-16,glass/2-42,13,32,'#a8936d');
-    const kitchenEnd=w+Math.max(bays[1].d,bays[2].d,600)+80;
+    if (from<right+80) box((from+right+80)/2,-104,balcony-40,right+80-from,side+104,80,'#e7dfd1');
+    const kitchenEnd=w+Math.max(bays[1].d,bays[2].d,unitDepth)+80;
     if (kitchenEnd<end) box(left-reveal/2,-104,(end+kitchenEnd)/2,reveal,side+104,end-kitchenEnd,'#ede3d4');
-    const kitchenStart=-Math.max(bays[0].d,600)-80;
+    const kitchenStart=-Math.max(bays[0].d,unitDepth)-80;
     if (kitchenStart>balcony) box(left-reveal/2,-104,(kitchenStart+balcony)/2,reveal,side+104,kitchenStart-balcony,'#ede3d4');
     if (finished) {
       shadowPad(cx,cz,width+140,depth+115);
-      shadowPad((l-580)/2,w/2,l+740,w+1450);
+      shadowPad((l-endDepth+20)/2,w/2,l+endDepth+140,w+1450);
       box(right-7,8,cz,14,69,depth,'#fff0d8');
       if (kitchenEnd<end) box(left+7,8,(end+kitchenEnd)/2,14,69,end-kitchenEnd,'#fff0d8');
     }
@@ -234,15 +247,24 @@ function buildFloorStep(step, m, api) {
       box(x,0,archMid,30,h+8,wall+8,'#fff1dc');
     }
     for (const [x,sign] of [[livingLeft,-1],[livingRight,1]]) {
-      box(x+sign*40,-104,cz,80,h+104,depth,'#e2d8c5');
-      if (finished) box(x-sign*7,8,cz,14,69,depth,'#fff0d8');
+      const start=sign<0 ? layout.outer[8][3]+gap : livingZ;
+      if (start>=end) continue;
+      box(x+sign*40,-104,(start+end)/2,80,h+104,end-start,'#e2d8c5');
+      if (finished) box(x-sign*7,8,(start+end)/2,14,69,end-start,'#fff0d8');
     }
     if (end===endZ) {
-      const glass=width*.46, center=livingRight-width*.32;
-      for (const [a,b] of [[livingLeft-80,center-glass/2],[center+glass/2,livingRight+80]]) {
-        box((a+b)/2,-104,end+40,b-a,h+104,80,'#ede3d4');
+      // Keep the actual size in the model. In a narrower custom test room
+      // move the frame inwards first and omit it if it cannot fit.
+      const glass=livingWindow.width;
+      const center=Math.max(livingLeft+livingWindow.frame/2,livingRight-livingWindow.center);
+      if (width < livingWindow.frame) {
+        box(cx,-104,end+40,width+160,h+104,80,'#ede3d4');
+      } else {
+        for (const [a,b] of [[livingLeft-80,center-glass/2],[center+glass/2,livingRight+80]]) {
+          box((a+b)/2,-104,end+40,b-a,h+104,80,'#ede3d4');
+        }
+        windowSection(center,end+40,glass,3,1,livingWindow.frame);
       }
-      windowSection(center,end+40,glass,3,1);
       if (finished) {
         shadowPad(cx,cz,width+150,depth+120);
         box(cx,8,end-7,width,69,14,'#fff0d8');
@@ -250,7 +272,7 @@ function buildFloorStep(step, m, api) {
     }
   }
   function fullFrame() {
-    const x0=-680,z0=Math.min(balcony-80,-Math.max(600,bays[0].d)-80);
+    const x0=-endDepth-80,z0=Math.min(balcony-80,-Math.max(unitDepth,bays[0].d)-80);
     const dx=livingRight+80-x0,dz=endZ+80-z0;
     const cx=x0+dx/2, cz=z0+dz/2;
     frame([cx,100,cz],dx*1.12,dz*.99+dx*.10,finished?56:65,finished?-8:-5);
@@ -278,7 +300,7 @@ function buildFloorStep(step, m, api) {
   }
   if (step===1) {
     room(true);
-    herringbone(kitchen,[-600,-800,left,w+760]);
+    herringbone(kitchen,[-endDepth,-800,left,w+760]);
     const crossX=(bays[1].x+bays[1].w+bays[2].x)/2;
     measure([0,85,w*.68],[l,85,w*.68],mm(l),0,.46,'mint',.25);
     measure([crossX,84,0],[crossX,84,w],mm(w),.5,1,'amber');
@@ -293,7 +315,7 @@ function buildFloorStep(step, m, api) {
     for (const z of [jamb,jamb+opening]) {
       box(l+reveal/2,0,z+(z===jamb?-21:21),reveal,close?340:152,42,'#fff2d9');
     }
-    const crop=[-600,-Math.max(800,m.back??600),right,end];
+    const crop=[-endDepth,-Math.max(800,m.back??unitDepth),right,end];
     herringbone(undefined,crop);
     const side=gap+(m.border?W:0);
     if (close) {
@@ -315,7 +337,7 @@ function buildFloorStep(step, m, api) {
     room();
     const i=m.bay, {x,w:bw,d}=bays[i], direction=i?1:-1;
     const z0=i?w:0, z=z0+d*.5*direction;
-    herringbone(kitchen,[-600,-800,left,w+760]);
+    herringbone(kitchen,[-endDepth,-800,left,w+760]);
     const pad=box(x+bw/2,7,z,bw-6,4,d-6,new THREE.MeshBasicMaterial({color:amber,transparent:true,opacity:.3}));
     measure([x,30,z],[x+bw,30,z],mm(bw),0,.42);
     measure([x+bw*.93,31,z0],[x+bw*.93,31,z0+d*direction],mm(d),.44,.82,'amber');
@@ -349,7 +371,7 @@ function buildFloorStep(step, m, api) {
   }
   if (step===10) {
     room();
-    herringbone(kitchen,[-600,-800,left,w+760],true);
+    herringbone(kitchen,[-endDepth,-800,left,w+760],true);
     const stripe=axis-Math.round((axis-l/2)/floorPattern.period)*floorPattern.period;
     lineOfTips(stripe,68,w-68);
     label('Vindusside',[stripe,120,-295],'ink');

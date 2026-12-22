@@ -3,7 +3,7 @@
 const kitchenSteps = [
   ['Mål mellom skapene',
     'La skapene stå. Ta av de løse sokkelfrontene. Mål fra endeskapene til åpningen mot spisestua. Mål så mellom faste skapbein ved begge ender og på midten. Kontroller begge diagonaler.',
-    'Bildene viser ca. 1 000 mm mellom benkeplatene. Skissen bruker 1 020 mm ved gulvet. Mål mellom faste skapbein før spalter. Mål hvert innhakk på stedet før du kapper.', 'mengder'],
+    'Bildene viser ca. 1 000 mm mellom benkeplatene. Skissen bruker '+survey.guide.width+' mm ved gulvet. Mål mellom faste skapbein før spalter. Mål hvert innhakk på stedet før du kapper.', 'mengder'],
   ['Kontroller undergulvet',
     'La eskene ligge flatt og lukket i minst 48 timer ved 18–25 °C. Kontroller restfukt. Legg rettholten på 1 m i flere retninger, også i de tomme nisjene. Skyv målekilen inn i den største glippen og les av ved kanten.',
     'Eksemplet viser 3 mm over 1 m, grensen i norsk anvisning. Kontroller også maks. 1 mm over 20 cm. Avrett ved behov, la gulvet tørke og mål igjen. Støvsug. Unngå ekstra skum.', 'undergulv'],
@@ -55,7 +55,7 @@ const kitchenPauses = {
 function initKitchenGuide() {
   const root = $('kjokken'), rail = $('k-rail'), menu = $('k-select'), stage = $('k-stage');
   const fallback = '3D er utilgjengelig. Følg teksten og figurene i sjekklisten. Åpne guiden i en nettleser med WebGL via planleggeren for å vise 3D.';
-  const ns = 'msv11c.palermo.kjokken.v1';
+  const ns = floorPrefix + 'palermo.kjokken.v1';
   let sample = false, step = 0, viewer, loading, visible = false, values = {};
   try { values = JSON.parse(localStorage.getItem(ns)) || {}; } catch { storageUnavailable(); }
   const hash = i => '#kjokken-' + i;
@@ -100,7 +100,9 @@ function initKitchenGuide() {
   function saveInputs(m){
     // Keep the last valid dimensions of a room while editing another one.
     for(const [id,el] of Object.entries(inputs)){
-      if(id==='shift' ? !m.shiftError : !m.errors[inputGroups[id]||'main']) values[id]=el.value;
+      if (id==='shift') {
+        if (!m.shiftError) values[shiftKey(el.dataset.room)]=el.value;
+      } else if(!m.errors[inputGroups[id]||'main']) values[id]=el.value;
     }
     try {localStorage.setItem(ns,JSON.stringify({...values,border:m.border}));}
     catch {storageUnavailable();}
@@ -114,7 +116,7 @@ function initKitchenGuide() {
       const el = element('input',wrap);
       el.inputMode = 'decimal';
       el.id = 'k-' + k + i;
-      el.placeholder = k==='w' ? ['610','600','1 200'][i] : k==='d' ? '600' : i?'900':'300';
+      el.placeholder = fmt(survey.guide.bays[i][k],0);
       el.setAttribute('aria-label',name + ', ' + title.toLowerCase() + ' i millimeter');
       wrap.append('mm');
       label.dataset.bay = i;
@@ -129,10 +131,21 @@ function initKitchenGuide() {
       draw(step===10,true);
     });
   }
+  // Keep a separate phase for each disconnected trial. Older saved
+  // "shift" still belongs to the three rooms sharing the arch axis.
+  const shiftKey=group=>group && group!=='main'?'shift_'+group:'shift';
+  function useShiftFor(group='main') {
+    const el=inputs.shift;
+    if (el.dataset.room===group) return;
+    el.dataset.room=group;
+    const saved=values[shiftKey(group)];
+    el.value=typeof saved==='string'?saved:'';
+  }
   function measure() {
     return measureFields(inputs);
   }
   function measureFields(inputs) {
+    const defaults=survey.guide;
     let error = '', changed = false;
     const read = (id, def, min, max) => {
       const input = inputs[id];
@@ -144,38 +157,39 @@ function initKitchenGuide() {
       if (!ok && !error) error = input.getAttribute('aria-label').replace(' i millimeter','') + ' må være ' + min + '–' + max + ' mm i denne skissen.';
       return ok ? n : def;
     };
-    const length = read('length',2950,2830,3550), width = read('width',1020,960,1500);
-    const opening = read('opening',895,400,width), reveal=read('reveal',100,40,450);
-    const offset=Math.max(0,width-opening-40);
+    const length = read('length',defaults.length,2830,3550), width = read('width',defaults.width,960,1500);
+    const opening = read('opening',defaults.opening,400,width), reveal=read('reveal',defaults.reveal,40,450);
+    const offset=Math.max(0,width-opening-defaults.farJamb);
     const jamb = read('jamb',offset,0,width-opening);
     inputs.jamb.placeholder = fmt(offset,0);
-    const wide=read('wide',1935,1000,3500);
-    const diningWidth=read('diningWidth',2340,1500,5000), diningLength=read('diningLength',4180,3550,7000);
-    const wall=read('wall',100,40,500), archLeft=read('archLeft',null,0,diningWidth);
-    const livingWidth=read('livingWidth',5180,2700,8500), livingLength=read('livingLength',4140,1800,8000);
+    const wide=read('wide',defaults.wide,1000,3500);
+    const diningWidth=read('diningWidth',defaults.diningWidth,1500,5000), diningLength=read('diningLength',defaults.diningLength,3550,7000);
+    const wall=read('wall',defaults.wall,40,500), archLeft=read('archLeft',null,0,diningWidth);
+    const livingWidth=read('livingWidth',defaults.livingWidth,2700,8500), livingLength=read('livingLength',defaults.livingLength,1800,8000);
     const farWidth=read('farWidth',null,1000,6000),farLength=read('farLength',null,1500,8000);
     const diag1=read('diag1',null,1500,10000),diag2=read('diag2',null,1500,10000);
     const mainError=error;
     error='';
-    const gangWidth=read('gangWidth',2280,700,4500),gangLength=read('gangLength',1090,500,5000);
-    const hallWidth=read('hallWidth',Math.min(1390,gangWidth),500,gangWidth),hallLength=read('hallLength',1940,400,5000);
-    inputs.hallWidth.placeholder=fmt(Math.min(1390,gangWidth),0);
+    const gangWidth=read('gangWidth',defaults.gangWidth,700,4500),gangLength=read('gangLength',defaults.gangLength,500,5000);
+    const hallWidth=read('hallWidth',Math.min(defaults.hallWidth,gangWidth),500,gangWidth),hallLength=read('hallLength',defaults.hallLength,400,5000);
+    inputs.hallWidth.placeholder=fmt(Math.min(defaults.hallWidth,gangWidth),0);
     const gangError=error;error='';
-    const bed1Width=read('bed1Width',2720,1200,6000),bed1Length=read('bed1Length',4180,1200,7500);
+    const bed1Width=read('bed1Width',defaults.bed1Width,1200,6000),bed1Length=read('bed1Length',defaults.bed1Length,1200,7500);
     const bed1Error=error;error='';
-    const bed2Width=read('bed2Width',2280,1200,6000),bed2Length=read('bed2Length',2970,1200,7500);
+    const bed2Width=read('bed2Width',defaults.bed2Width,1200,6000),bed2Length=read('bed2Length',defaults.bed2Length,1200,7500);
     const bed2Error=error;error=mainError;
-    const origin=length+reveal+(archLeft===null?diningWidth/2+30:archLeft+wide/2);
+    const origin=length+reveal+(archLeft===null?diningWidth/2+defaults.axisOffset:archLeft+wide/2);
     const axis=read('axis',origin,3500,5500);
     inputs.axis.placeholder=fmt(origin,Number.isInteger(origin)?0:1);
-    const back=read('back',600,300,1200);
+    const back=read('back',defaults.back,300,1200);
     if (!error && (axis-wide/2<=length+reveal || axis+wide/2>=length+reveal+Math.min(diningWidth,livingWidth))) {
       error='Buen må ligge innenfor spisestua. Kontroller lengden, bredden på buen og målet til midtlinjen.';
       inputs.axis.setAttribute('aria-invalid','true');
     }
     const bays = [0,1,2].map(i => {
-      const w = read('w'+i,[610,600,1200][i],i===2?800:400,i===2?1500:800);
-      return { x:i===2?length-w:read('x'+i,i===0?300:900,10,length-w-100), w, d:read('d'+i,600,300,750) };
+      const bay=defaults.bays[i];
+      const w = read('w'+i,bay.w,i===2?800:400,i===2?1500:800);
+      return { x:i===2?length-w:read('x'+i,bay.x,10,length-w-100), w, d:read('d'+i,bay.d,300,750) };
     });
     if (bays[1].x+bays[1].w+100 > bays[2].x) {
       error = 'For lite plass til skapet mellom oppvaskmaskin og kjøl/frys. Sjekk lengde og nisjebredder.';
@@ -183,10 +197,12 @@ function initKitchenGuide() {
     }
     const errors={main:error,gang:gangError,soverom1:bed1Error,soverom2:bed2Error};
     error='';
-    const shift=read('shift',0,-76,76),shiftError=error;
+    const border=$('k-compare').checked, group=inputs.shift.dataset?.room||'main';
+    const defaultShift=defaults.shifts[border?'border':'plain'][group];
+    const shift=read('shift',defaultShift,-76,76),shiftError=error;
     return {length,width,opening,jamb,bays,axis,wide,back,shift,shiftError,errors,error:shiftError||errors.main||gangError||bed1Error||bed2Error,changed,wall,reveal,archZ:diningLength-back,
       diningWidth,diningLength,farWidth,farLength,diag1,diag2,archLeft,livingWidth,livingLength,
-      gangWidth,gangLength,hallWidth,hallLength,bed1Width,bed1Length,bed2Width,bed2Length,bay:$('k-bay').selectedIndex,border:$('k-compare').checked};
+      gangWidth,gangLength,hallWidth,hallLength,bed1Width,bed1Length,bed2Width,bed2Length,bay:$('k-bay').selectedIndex,border,defaultShift,roomShifts:{[group]:shift}};
   }
   function tips(step,m) {
     const note = kitchenSteps[step-1][2];
@@ -242,7 +258,7 @@ function initKitchenGuide() {
       if (model?.key!==geometry) {
         if(extra){
           const single=extraTrial(m,room);
-          model={parts:single.parts,trials:{[room]:single},extra:room};
+          model={parts:single.parts,trials:{[room]:single},extra:room,shift:single.shift};
         } else model=mainFloorPlan(m);
         model.key=geometry;
       }
@@ -338,7 +354,7 @@ function initKitchenGuide() {
       element('p',talk,'Avstanden er '+count+' hele mønsterbredder. Kontrollmål gjentakelsen med løse V-er. I skissen er kjøkkenlinjen '+trialMM(stripe)+' fra endeskapene.');
     } else {
       for(const t of info.notes) element('p',talk,t);
-      if (first && !overview && m.border) element('p',talk,'Teip innerkanten av frisen 115,95 mm fra faste kanter. Det gir 8 mm klaring og ett bord på 107,95 mm.');
+      if (first && !overview && m.border) element('p',talk,'Teip innerkanten av frisen '+fmt(floorPattern.gap+floorPattern.W)+' mm fra faste kanter. Det gir '+trialMM(floorPattern.gap)+' klaring og ett bord på '+trialMM(floorPattern.W)+'.');
       if (!active.whole && !overview) {
         const [x,y]=active.shape.mark;
         const mark=[x && trialMM(x)+' mot høyre', y && trialMM(y)+' ned'].filter(Boolean).join(' og ');
@@ -347,7 +363,11 @@ function initKitchenGuide() {
       }
     }
     $('k-stop').textContent=m.border ? 'Kun prøvelegging. Få startvegg, låseretning og friseskjøt bekreftet før du kapper eller låser.' : 'Prøvelegging. Bekreft startvegg og låseretning før du kapper eller låser.';
-    $('k-sub').textContent=(m.changed?'Egne mål og anslag':'Foreløpige mål')+' · Løs prøve'+(m.border?' med frise':' uten frise')+(m.shift?' · '+(m.shift>0?'+':'')+trialMM(m.shift):'');
+    $('k-sub').textContent=(m.changed?'Egne mål og anslag':'Foreløpige mål')+' · Løs prøve'+(m.border?' med frise':' uten frise')+(m.shift?' · '+(m.shift>0?'+':'')+trialMM(m.shift):'')+(preview?' · Forhåndsvisning':'');
+    if (overview) {
+      const delicate=model.parts.filter(p=>p.delicate).length;
+      if (delicate) $('k-stop').textContent=delicate+' deler har små kapp eller korte kanter i prøvefeltet. Sjekk dem før du velger forskyvning. '+$('k-stop').textContent;
+    }
     if(m.skew>.05 && !extra) $('k-stop').textContent='Målene avviker med opptil '+trialMM(m.skew)+' fra rettvinklet skisse. Bruk mal. '+$('k-stop').textContent;
     $('p-template').hidden=$('p-print-tip').hidden=$('k-cut-help').hidden=active.whole;
     $('p-template').onclick=()=>printTemplate(active,m,floorRooms[room]);
@@ -376,13 +396,16 @@ function initKitchenGuide() {
     next.href=overview?partHash(0):!last?partHash(partIndex+1):following?floorURL(following,0,'axis',preview):'#kontroll';
   }
   function printGuide(m) {
+    const exposed=(m.length*m.width+m.bays.reduce((sum,bay)=>sum+bay.w*bay.d,0))/1e6;
+    $('kitchen-net').textContent=m.errors.main ? 'Kontroller kjøkkenmålene i 3D.' :
+      'Kjøkkenet har ca. '+fmt(exposed,3)+' m² fri flate i prøvefeltet med skapene på plass og hvitevarene ute, før spalter og uten døråpningen. Tabellen bruker hele rommet. Fyll inn eget nettoareal når du har kontrollmålt under soklene.';
     $('k-ask-details').textContent=m.errors.main?'Kontrollmål mangler. ':'Foreløpig spisestue er '+trialMM(m.diningWidth)+' × '+trialMM(m.diningLength)+', med '+trialMM(m.wall)+' dyp bue. ';
     $('k-ask-wide').textContent=trialNum(m.wide);
     $('k-ask-width').textContent=fmt(m.opening,Number.isInteger(m.opening)?0:2);
     const area = $('k-print');
     area.replaceChildren();
     element('h1',area,'Prøvelegging · Palermo 60002246');
-    if(!m.errors.main) element('p',area,$('k-ask-details').textContent+'Stue '+trialMM(m.livingWidth)+' × '+trialMM(m.livingLength)+'. Forskyvning '+trialMM(m.shift)+'.');
+    if(!m.errors.main && !extra) element('p',area,$('k-ask-details').textContent+'Stue '+trialMM(m.livingWidth)+' × '+trialMM(m.livingLength)+'. Forskyvning '+trialMM(m.shift)+'.');
     if (!m.errors.main) element('p',area,'Prøv først i spisestua. Merk midten av buen, ca. '+trialMM(m.wide/2)+' fra hver side. Før linjen parallelt med langveggene til balkongveggen. Prøvelegg fra balkongsiden mot stua og sjekk samtidig overgangen til kjøkkenet.');
     element('p',area,m.errors.main || `Skisse før spalter, inkl. eventuelle egne mål. ${mm(m.length)} × ${mm(m.width)}. Åpning ${mm(m.opening)}, dybde ${mm(m.reveal)}, første karm ${mm(m.jamb)}. ${m.bays.map((b,i)=>bayName[i]+' '+mm(b.w)+' × '+mm(b.d)).join(' · ')}. Kontrollmål på stedet.`);
     kitchenSteps.forEach(([title,copy,note],i) => {
@@ -401,25 +424,26 @@ function initKitchenGuide() {
     $('m-alert').hidden=!m.error;
     $('m-alert').textContent=m.error;
     m.sample = step===8 && sample;
-    if (preview) m.shift=57;
+    if (preview) m.shift=m.defaultShift;
     surveyStatus(m,room,inputs);
     const training=lesson!==null;
     if (training) {m.lesson=lesson;m.error='';}
     if(!m.error && !training && step!==10){
       $('k-title').textContent=sample?'Prøv fire par':kitchenSteps[step-1][0];
     }
-    const compare=visible && step===10 && !extra && !m.error && ['axis','finished'].includes(mode);
+    const compare=visible && step===10 && !m.error && ['axis','finished'].includes(mode);
     $('d-offset').hidden=!compare;
     $('d-base').hidden=!preview;
-    findShift(compare?m:null);
+    findShift(compare?m:null,extra?room:null);
     if (step===12 && visible) {
-      $('k-sub').textContent=preview?'Løs prøve · +57 mm mot stua':'BerryAlloc Palermo · Fiskebein, 60002246';
+      $('k-sub').textContent=preview?'Forhåndsvisning · '+trialMM(m.shift):'BerryAlloc Palermo · Fiskebein, 60002246';
       $('d-link').href=$('k-other').href=showOffset('#spisestue-1-akse');
       $('k-start').href=showOffset('#kjokken-10-1');
       $('k-link').href=showOffset('#kjokken-12');
       if (location.hash!==$('k-link').hash) history.replaceState(null,'',$('k-link').hash);
     }
-    inputs.shift.placeholder=preview?'57':'0';
+    inputs.shift.placeholder=String(m.defaultShift);
+    $('k-shift-note').textContent='−76 til +76 mm langs V-spissene. '+(extra?'Gjelder bare '+floorRooms[room].toLowerCase()+'.':'Gjelder spisestue, stue og kjøkken.');
     inputs.shift.closest('label').hidden=preview;
     $('m-clear-test').hidden=!preview;
     printGuide(m);
@@ -502,7 +526,11 @@ function initKitchenGuide() {
     dining=room==='spisestue'; living=room==='stue';extra=!!surveyFields[room];
     const path=training?'#kjokken-7':room==='kjokken'?current:current.replace('#'+room,'#kjokken-10');
     const route=path.match(/^#kjokken-(\d+)(?:-(\d+)(?:-(kapp|akse|naer|ferdig))?)?(-test)?$/);
-    preview=!!route?.[4] && (route[1]==='10'||route[1]==='12') && Number(inputs.shift.value.replace(',','.'))!==57;
+    useShiftFor(extra?room:'main');
+    // Older -test links preview the current plan's default, without
+    // changing a manual setting or copying it to disconnected rooms.
+    const activeShift=measure();
+    preview=!extra && !!route?.[4] && (route[1]==='10'||route[1]==='12') && activeShift.shift!==activeShift.defaultShift;
     const requested=Number(route?.[1]);
     partIndex=Math.max(0,Number(route?.[2]||1)-1);
     mode=({kapp:'bench',akse:'axis',naer:'close',ferdig:'finished'})[route?.[3]]||'room';
@@ -598,9 +626,12 @@ function initKitchenGuide() {
     const saved=localStorage.getItem(ns+'.resume');
     const {url:previous,geometry}=saved?.startsWith('{')?JSON.parse(saved):{};
     const match=previous?.match(/^#(kjokken-10|spisestue|stue|gang|soverom[12])-\d+(?:-kapp|-naer)?(-test)?$/);
+    const savedRoom=surveyFields[match?.[1]]?match[1]:null;
+    if (savedRoom) useShiftFor(savedRoom);
     const current=measure();
-    if(match?.[2]) current.shift=57;
-    if(match && geometry===floorKey(current,surveyFields[match[1]]?match[1]:null)) {
+    if (savedRoom) useShiftFor();
+    if(match?.[2] && !savedRoom) current.shift=current.defaultShift;
+    if(match && geometry===floorKey(current,savedRoom)) {
       if(!location.hash) history.replaceState(null,'',previous);
       returnURL=previous;
     }

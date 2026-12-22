@@ -18,6 +18,31 @@ node apartment-3d/check.js   # verifies Excel sync, budget invariants, 3D room r
 
 Vercel runs all three steps automatically via `vercel.json`.
 
+## Sharing projects across computers
+
+Choose **Del** in the planner or **Mine forslag → Del prosjekt**. The current design is included, even before autosave. Select **Alle … forslag** to send every design in the same project. Saved floor measurements, trial pieces, checklists, budget settings and ceiling calibration are included by default. Contractor quotes and contact details require a separate opt-in. Device preferences, photos and older backup files stay local.
+
+Use **Kopier lenke** and open the complete link on the second computer. Check the summary, then choose **Åpne som kopi**. All imported designs get new IDs and a separate set of budget and guide records. Open the guides again after switching projects. The recipient can continue editing and send a new snapshot back. Each link captures one point in time.
+
+The data is in the URL fragment after `#prosjekt=`. The web server does not receive the fragment. Anyone with the link can read the data. Links cannot be revoked. For apps that truncate long links, use **Last ned prosjektfil** and **Del → Åpne lenke eller fil → Velg prosjektfil**. This dialog also accepts pasted URLs and older `#design=` links.
+
+On a hosted site the link targets the current page. A loopback or file URL normally targets the public Vercel site, which needs the same build. To test before publishing, serve the generated `dist/` on loopback and run `node apartment-3d/serve-share.js` after building. On the sender, keep using the same local origin where your designs are saved. Open **Del** again. It reads the temporary Wi-Fi address from `dist/src/share-site.json`. Only the public build is served on the private interface, under a random path on port 8778. Use a trusted network and keep the Mac awake. Stop with Ctrl+C. Restart after rebuilding. Past links can still be pasted into **Del → Åpne lenke eller fil** on an updated copy of the app.
+
+## Shared measurements
+
+Edit [src/survey.js](src/survey.js) for the apartment's baseline dimensions in millimetres. The editor, floor guide, printable plan and Blender read the same room outlines, openings and fixed cabinet footprints. The budget reads a checked export of this survey. After a measurement change, close Excel and run the following from the repository root before rebuilding the pages.
+
+```sh
+python3 apartment-3d/budget/sync-workbook.py --apply-survey
+python3 apartment-3d/budget/sync-workbook.py --check
+```
+
+See [budget/README.md](budget/README.md) for the recalculation runtime. Rebuild the lighting maps below if the shell or fixed cabinetry changes. Rebuild the site and run the checks above. The checks report any new recommended dry-fit offsets after a dimension change.
+
+The baseline describes the whole room. For example, the budget allows for the full 7.881 m² kitchen. The installation study uses the 4.455 m² footprint clear of fixed cabinets, including empty appliance bays, before edge gaps. The entrance is 1,090 mm deep with a 1,070 mm clear passage on the plan.
+
+Saved designs and trial measurements are separate overrides. Opening a design only migrates recognised, unedited legacy openings. When that changes walls or furniture, **Mine forslag → Last ned kopi fra før nye mål** downloads the pre-migration file from this browser. Use **Nytt fra Palermo** to see the empty kitchen bays without changing the furniture saved in older designs.
+
 ## Innkjøp
 
 The [shopping list](./innkjop.html) records the 18 December 2026 BAUHAUS Uddevalla purchase in SEK. It is separate from the estimated NOK budget. Edit `src/innkjop.json` and rebuild. Each row holds the quantity, unit price in öre before discount, any discount for the entire row, and candidate BAUHAUS product links. Identical lines are combined only at the same unit price. Search works with Norwegian names and Swedish receipt text. No card or order identifiers are included.
@@ -32,13 +57,13 @@ Start in **Byggeguider → Leggeguide · Palermo** or [open the dining room](./g
 
 Use **Rommål** for millimetre dimensions at floor level. The opposite sides and diagonals check the rectangular approximation. The planned arch position follows the left offset unless a distance from the end cabinets to the centre line overrides it. Blank fields use drawing or photo estimates where available, including 1,935 mm at the arch, 895 mm at the kitchen opening and 610 mm at the cooker bay. The 1,000 mm worktop gap leaves the clear width at floor level unknown. The [kitchen guide](./gulvguide.html#kjokken-1) keeps the original cabinets and omits the cooker, dishwasher, fridge and freezer. Measure cabinet runs in step 1, the opening, depth and first jamb in [step 4](./gulvguide.html#kjokken-4), recesses in step 5 and the axis in step 8.
 
-The guide compares 153 longitudinal placements at 1 mm intervals without moving the V-tip axis sideways. It checks five positions within ±2 mm of each candidate and weighs small pieces, offcuts before reuse and balance. The suggestion is a dry-fit comparison. Apply it explicitly to change the saved position. Legacy links ending in `-test` preview +57 mm without overwriting the saved shift.
+The guide compares 153 longitudinal placements at 1 mm intervals per independent trial field without moving the V-tip axis sideways. Dining, living and kitchen share one position. The entrance and bedrooms have their own positions. It checks five positions within ±2 mm of each candidate and weighs small pieces, offcuts before reuse and balance. The suggestion is a dry-fit comparison. Apply it explicitly to change the saved position. Legacy links ending in `-test` preview the default position without overwriting the saved shift.
 
 **Første kapp** opens a 3D bench with the blank, cut lines and a yellow mark on the retained piece. The [default first dining cut](./gulvguide.html#spisestue-9-kapp) can change with the dimensions. Print a paper trial template on A4 at 100%, check the 100 mm reference with a ruler and match registration lines before testing the fit. Planks crossing an opening share one ID and one check mark. The CSV lists each piece once. Checks and resume state depend on the geometry, placement and border option.
 
 The [11 standard 5G exercises](./gulvguide.html#ovelse-1) illustrate an unbordered start from A1, B2 and A3 through four rows and the starter cut. Room numbers describe the dry fit. The guide does not verify lock clearance, the starting wall or the order of installation across openings. Get a written joint detail and laying sequence from BerryAlloc before cutting or locking the proposed border. [Questions for BerryAlloc](./gulvguide.html#ramme) include the site dimensions.
 
-The eight chapters cover Zenn Click Comfort 55 Herringbone 60002246 in six dry rooms. Run `node build.js` to assemble the guide and baseline areas from `budget/costs.json`. Serve over HTTP. Three.js r160 and its MIT license ship in `guides/vendor/`. The guide renders on demand, respects reduced motion and keeps text available without WebGL. The generated oak is illustrative. Measurements and progress stay in this browser, separately from the budget and 3D editor.
+The eight chapters cover Zenn Click Comfort 55 Herringbone 60002246 in six dry rooms. Run `node build.js` to assemble the guide and baseline areas from `src/survey.js`. Serve over HTTP. Three.js r160 and its MIT license ship in `guides/vendor/`. The guide renders on demand, respects reduced motion and keeps text available without WebGL. The generated oak is illustrative. Measurements and progress stay in this browser, separately from the budget and 3D editor.
 
 ## Palermo and Blender assets
 
@@ -48,10 +73,11 @@ The exported models and daylight map are checked in. To regenerate them from the
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python apartment-3d/blender/build_hero_assets.py
+blender --background --factory-startup --python-exit-code 1 --python apartment-3d/blender/build_env_and_lightmaps.py -- --maps-only
 blender --background --factory-startup --python-exit-code 1 --python apartment-3d/blender/build_indirect.py
 ```
 
-The first command exports 13 Draco-compressed models, including the sectional, bed, olive tree and curtains. The second bakes window light into `lightmaps/daylight.webp` with Cycles. Keep the wall order and openings in `build_env_and_lightmaps.py` aligned with the baseline plan when changing the shell. The planner drops the baked map when the wall layout, openings or ceiling no longer match. Lamps and sun direction are controlled in the browser. In the high-quality walkthrough, a single reflection target serves the largest visible mirror in the current room while the camera is still.
+The first command exports 13 Draco-compressed models, including the sectional, bed, olive tree and curtains. The second bakes occlusion into the floor and ceiling maps. The third bakes window light into `lightmaps/daylight.webp` with Cycles. The scripts use Node on PATH or the NODE environment variable to read the shared survey. The planner drops the baked map when the wall layout, openings or ceiling no longer match. Lamps and sun direction are controlled in the browser. In the high-quality walkthrough, a single reflection target serves the largest visible mirror in the current room while the camera is still.
 
 ## 3D performance
 
@@ -61,7 +87,9 @@ To compare machines, open [the local benchmark](http://localhost:8765/apartment-
 
 ## 3D Planner features
 
-- **Move around.** Drag to orbit in 3D. Use the hand button, hold Space or drag with the right mouse button to pan. Scroll or pinch to zoom. In Plan, drag to pan. In `Gå inn`, drag to look around, tap the floor to walk there, or move with the thumbstick or WASD. Q and E turn the camera.
+- **Kontroller** in the header or `?` opens an illustrated guide to 3D, Plan, Gå inn and furniture. Choose Styreflate (default) or Mus. The browser remembers that choice locally.
+- **Move around in 3D and Plan.** Swipe with two fingers or use WASD to pan. Hold Shift with WASD for faster movement. Pinch toward the pointer to zoom. In 3D, drag on empty space or hold Shift and swipe to orbit and tilt. Comma and period rotate the camera even with a selected object. In Plan, drag to pan. Use +/− to zoom and 0 to fit the view. Mouse mode uses the scroll wheel for zoom. The hand, Space-drag and right-drag still pan in 3D. The wall tool is now T and measuring is M.
+- **Walk through rooms.** In Gå inn, tap the floor, use the thumbstick or walk with WASD. Drag to look around. Two-finger scrolling moves forward and back or turns sideways. Q and E turn the camera. In Opplev, Escape restores the previous editing view.
 - **Arrange furniture.** Select a piece before dragging it. Use `Flytt`, `Dupliser` or `Bytt` to preview the result. Tap the floor, adjust with the arrows (1 cm, or 10 cm with Shift), and confirm with the primary button or Enter. R turns right 90°, Shift+R turns left and Q/E turn by 15°. Escape cancels the preview. A confirmed replacement retains the position and orientation unless adjusted, and can be undone in one step.
 - **Design presets** include `Palermo · Mørk eik`, `As listed`, `Planlagt oppussing (budsjett)` (Gerflor herringbone vinyl, rehab walls, Genesis Dove 60×60 + Terra Chiaro 5×5 bathroom, Deco HDPS light-oak `spiletak` in bathroom + hallway, and IKEA METOD + Noremax + SÄLJAN U-kitchen), `Oppussing`, and `Renovated`.
 - **Furniture catalog & filtering:** 87 catalog pieces (24 JYSK Norway, 40 IKEA Norway, 22 Studio and the Gear4music SDP-2 digital piano), plus built-in fixtures with distinct 3D geometry (curved bouclé cloud sofa, U-shaped sectional, oak daybed, POÄNG bentwood, Wishbone Y-chair, cantilever leather, fluted pillar & X-trestle tables, arched & MILSBO glass vitrines, String wall shelving, curved fluted TV console, built-in media wall, nesting & pebble coffee tables, arched lamp, linear 3-globe & layered pendants, indoor olive tree, leaning arch mirror). Compact sticky filter bar with single-line Room & Type strips, collapsible Brand / Shape & Style / Width / Sort drawer, removable active filter chips, Norwegian search, and 1-click expandable 3-column gallery mode (`↔`).
@@ -70,7 +98,7 @@ To compare machines, open [the local benchmark](http://localhost:8765/apartment-
 - **Before / After Compare (`B`):** Real-time 3D split-screen wipe slider or full-screen peek against `As listed` or any preset/saved design from any 3D or Walk angle.
 - **Plan clearances:** Architectural 2D 90° door-swing arcs in Plan view with live furniture clash detection.
 - **Camera views:** Curated room viewpoints (`Kameravinkel`) matching the apartment's key sightlines and listing angles.
-- **Shareable links:** Zero-backend compressed URL sharing (`Copy share link` in the Designs menu) so designs can be shared directly on Vercel without manual JSON import/export.
+- **Project sharing** uses compressed links and portable files. See [Sharing projects across computers](#sharing-projects-across-computers).
 - **Live room budget & calibration sync:** Room Inspector displays live room cost estimates linked directly to `kostnader.html`, and light/dark theme + measured ceiling height stay synced across both pages.
 
 ## Renovation budget (`kostnader.html`)

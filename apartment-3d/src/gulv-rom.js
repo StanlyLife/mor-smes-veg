@@ -27,9 +27,13 @@ function mainFloorPlan(m) {
 }
 function livingAdvice(trial,index,m) {
   const p=trial.parts[index], [x,z]=p.shape.floorMark;
-  const fromWall=z-m.archZ-m.wall;
-  const towards=x<m.axis?'venstre':'høyre';
-  const notes=['Se mot balkongen. Sett det gule hjørnet '+trialMM(Math.abs(x-m.axis))+' til '+towards+' for linjen gjennom buen og '+trialMM(Math.abs(fromWall))+(fromWall<0?' inn i buen':' inn i stua')+' fra veggen med buen.'];
+  const intoArch=z-m.archZ;
+  const depth=intoArch<0 ? trialMM(-intoArch)+' inn i spisestua fra buens spisestueside' :
+    intoArch<m.wall ? trialMM(intoArch)+' inn i buen fra spisestuesiden' :
+    trialMM(intoArch-m.wall)+' inn i stua fra buens stueside';
+  const lateral=Math.abs(x-m.axis)<.001?'på midtlinjen':trialMM(Math.abs(x-m.axis))+' til '+(x<m.axis?'venstre':'høyre')+' for midtlinjen';
+  const notes=['Se mot balkongen. Sett det gule hjørnet '+lateral+', '+depth+'.'];
+  if (p.areas.includes(8)) notes.push('Her er det åpent mot entréen. Malen stopper ved romgrensen. Prøv overgangen fra begge sider før du kapper.');
   if(p.type==='F') notes.push('Prøv med en løs mal. Kontroller hjørnet og avklar avslutningen mot gangen før du kapper frisen.');
   else if(p.areas.includes(6)) notes.push('Samme del fortsetter gjennom buen. Legg malen én gang og sjekk begge karmene.');
   else notes.push('Følg V-spissene fra buen med laser. Kontroller radiatorrør og fri bevegelse langs faste kanter.');
@@ -46,16 +50,23 @@ function floorURL(room,index,mode,preview) {
 }
 // Room geometry, frieze choice and placement determine which saved marks
 // can be shown together. Changing a control never destroys prior marks.
+function roomShift(m,extra) {
+  const defaults=survey.guide.shifts[m.border?'border':'plain'];
+  return extra ? m.roomShifts?.[extra] ?? defaults[extra] : m.shift ?? defaults.main;
+}
 function floorKey(m,extra) {
-  const data=[m.shift,m.border];
+  const data=[roomShift(m,extra),m.border];
+  // Include the passage in the key only where it changes the cuts. Earlier
+  // marks stay in local storage and cannot apply to a different piece.
+  if (!extra || extra==='gang') data.push(m.gangLength,survey.guide.passageOffset);
   if(extra) {
-    const fields=extra==='gang'?['gangWidth','gangLength','hallWidth','hallLength']:extra==='soverom1'?['bed1Width','bed1Length']:['bed2Width','bed2Length'];
+    const fields=extra==='gang'?['gangWidth','hallWidth','hallLength']:extra==='soverom1'?['bed1Width','bed1Length']:['bed2Width','bed2Length'];
     return JSON.stringify([extra,...data,...fields.map(key=>m[key])]);
   }
   return JSON.stringify([...data,m.length,m.width,m.jamb,m.opening,m.bays,m.back,m.axis,m.wide,m.diningWidth,m.diningLength,m.livingWidth,m.livingLength,m.wall,m.reveal]);
 }
 function trialChecks() {
-  const cache=new Map(), prefix='msv11c.palermo.prove.v2.';
+  const cache=new Map(), prefix=floorPrefix + 'palermo.prove.v2.';
   let active, plan, selected, target;
   function refresh(){
     const count=plan.parts.reduce((n,p)=>n+Number(selected.has(p.id)),0);
@@ -108,7 +119,7 @@ function floorCsv(plan,m) {
   for(const p of plan.parts) {
     const refs=p.refs?.map(r=>floorRooms[r.room]) || [floorRooms[plan.extra]];
     const cuts=p.shape.segments.map(([a,b])=>point(a)+' til '+point(b)).join(' | ');
-    rows.push([p.id,refs.join(' + '),p.type==='F'?'Frise':p.type,plan.marked.has(p.id)?'Ja':'Nei',decimal(m.shift),m.border?'Ja':'Nei',point(p.shape.mark),cuts||'Hel',p.delicate?'Sjekk liten bit':'']);
+    rows.push([p.id,refs.join(' + '),p.type==='F'?'Frise':p.type,plan.marked.has(p.id)?'Ja':'Nei',decimal(roomShift(m,plan.extra)),m.border?'Ja':'Nei',point(p.shape.mark),cuts||'Hel',p.delicate?'Sjekk liten bit':'']);
   }
   return '\uFEFF'+rows.map(row=>row.map(text=>'"'+text.replaceAll('"','""')+'"').join(';')).join('\r\n');
 }

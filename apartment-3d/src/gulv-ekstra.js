@@ -1,34 +1,51 @@
 // Independent outlines for loose trials. The survey does not yet locate
 // these thresholds relative to the continuous kitchen/dining/living grid.
-function extraTrial(m,room) {
+function extraGeometry(m,room,shift) {
   const hall=room==='gang', large=room==='soverom1';
-  const width=hall ? m.gangWidth??2280 : large ? m.bed1Width??2720 : m.bed2Width??2280;
-  const arm=hall ? m.hallWidth??1390 : width, bend=hall ? m.hallLength??1940 : 0;
-  const length=hall ? bend+(m.gangLength??1090) : large ? m.bed1Length??4180 : m.bed2Length??2970;
-  const stripe=width-arm/2;
+  const dims={...survey.guide,...m};
+  const width=hall ? dims.gangWidth : large ? dims.bed1Width : dims.bed2Width;
+  const arm=hall ? dims.hallWidth : width, bend=hall ? dims.hallLength : 0;
+  const length=hall ? bend+dims.gangLength : large ? dims.bed1Length : dims.bed2Length;
+  const stripe=width-arm/2, passageStart=bend+survey.guide.passageOffset;
   const local={
-    axis:stripe, anchor:floorPattern.gap+(m.shift??0),
+    axis:stripe, anchor:floorPattern.gap+shift,
     rectangles(s) {
       // Move the internal split with the inside corner. The matching edges
       // are merged by roomParts so there is no artificial cut at the bend.
-      return width===arm ? [[s,s,width-s,length-s]] : [
+      const fields=width===arm ? [[s,s,width-s,length-s]] : [
         [width-arm+s,s,width-s,bend+s],
         [s,bend+s,width-s,length-s]
       ];
+      if(hall) fields.push([width-s,passageStart+floorPattern.gap,width,length-s]);
+      return fields;
     },
-    contour([[left,top,right,bottom],foot]) {
-      return foot ? [[left,top],[right,top],[right,foot[3]],[foot[0],foot[3]],[foot[0],bottom],[left,bottom]]
-        : [[left,top],[right,top],[right,bottom],[left,bottom]];
+    contour(fields) {
+      const [left,top,right,bottom]=fields[0];
+      const points=[[left,top],[right,top]];
+      if (hall) {
+        const opening=fields.at(-1);
+        points.push([right,opening[1]],[opening[2],opening[1]],[opening[2],opening[3]]);
+      } else points.push([right,bottom]);
+      if (width!==arm) points.push([fields[1][0],fields[1][3]],[fields[1][0],bottom]);
+      points.push([left,bottom]);
+      return points;
     }
   };
   const layout=floorPattern.layout({width,opening:arm,jamb:width-arm,border:m.border},local);
+  const outline=[[width-arm,0],[width,0],[width,length],[0,length]];
+  if (width!==arm) outline.push([0,bend],[width-arm,bend]);
+  return {layout,stripe,width,length,arm,bend,outline,passageStart,shift};
+}
+function extraTrial(m,room) {
+  const shift=roomShift(m,room);
+  const geometry=extraGeometry(m,room,shift), {layout}=geometry;
   const parts=prepareTrialParts(roomParts(layout,'all'));
-  const prefix=hall?'G-':large?'S1-':'S2-';
+  const prefix=room==='gang'?'G-':room==='soverom1'?'S1-':'S2-';
   for (const p of parts) p.zone=p.type==='F'?2:p.whole?0:1;
   parts.sort((p,q)=>p.zone-q.zone || p.row-q.row || Math.abs(p.col)-Math.abs(q.col) ||
     p.col-q.col || p.type.localeCompare(q.type));
   parts.forEach((p,i)=>{p.id=prefix+p.type+(i+1);});
-  return {layout,parts,stripe,start:[],extra:room,width,length,arm,bend,outline:local.contour(local.rectangles(0))};
+  return {...geometry,parts,start:[],extra:room};
 }
 
 function extraAdvice(trial,index,m) {
@@ -37,22 +54,26 @@ function extraAdvice(trial,index,m) {
   const wall=hall?'kortveggen mot kjøkkenet':large?'vinduet':'dørveggen mot gangen';
   const check=hall?'Bilde 1307 viser ca. 66 cm til hjørnet mot badet. Mål omrisset på gulvet og stopp på tørr side av terskelen.':
     large?'Mål begge diagonalene og merk døråpningen mot spisestua før du prøver kantene.':
-    'Bilde 1303 viser ca. 80 cm fra veggen til karmen mot badet. Kontroller plasseringen ved gulvet.';
+    'Mål '+bed2Door.side/10+' cm fra hvert hjørne til ytterkanten av dørlisten. '+
+    (width===bed2Door.wall?'Tegningen gir '+bed2Door.frame/10+' cm med lister. ':'Kontroller dørbredden mot det nye veggmålet. ')+
+    'Mål terskelen før du kapper.';
   const separate='Eget prøvefelt. Døråpninger og overganger må måles før mønsteret kan kobles til resten av boligen.';
   if (mode==='axis' || mode==='finished') {
     const dims=hall?'Gangen er '+trialMM(arm)+' × '+trialMM(bend)+', og entreen er '+trialMM(width)+' × '+trialMM(length-bend)+'.':
       'Rommet er '+trialMM(width)+' × '+trialMM(length)+' i skissen.';
     const axis='Se mot '+wall+'. Mål '+trialMM(arm/2)+' fra høyre vegg og merk en parallell linje for V-spissene.';
     const notes=[separate,check];
+    if (hall) notes.push('Hold åpningen på '+trialMM(length-trial.passageStart)+' mot stua fri for tverrfrise. Kontroller målet ved gulvet.');
     if (m.border) notes.push('Frisen viser ønsket uttrykk. Avklar skjøten med BerryAlloc før du kapper.');
     return mode==='axis'?{title:'Merk midtlinjen',action:axis,notes:[dims,...notes]}:
       {title:hall?'Entré og gang':large?'Soverom 1':'Soverom 2',action:dims,notes};
   }
   const {floorMark:[x,z],along:[u,v]}=p.shape;
   const orientation=[u>.1?'mot høyre':u<-.1?'mot venstre':'',v>.1?'mot deg':v<-.1?'fra deg':''].filter(Boolean).join(' og ');
-  const mark='Se mot '+wall+'. Mål '+trialMM(z)+' fra øvre høyre hjørne langs høyre vegg. Mål så '+trialMM(width-x)+' til venstre og sett gul prikk.';
+  const mark='Se mot '+wall+'. Mål '+trialMM(z)+' fra øvre høyre hjørne langs høyre vegglinje. Mål så '+trialMM(width-x)+' til venstre og sett gul prikk.';
   const notes=[mark,'Vend høyre ende av '+(p.whole?'planken':'malen')+' '+orientation+' med dekorsiden opp.'];
   if (index===0) notes.push(separate);
+  if (hall && p.areas.includes(trial.layout.outer.length-1)) notes.push('Åpent mot stua. Malen stopper ved romgrensen. Kontroller møtet med stuefeltet før du kapper.');
   if (index===0 || p.areas.length>1 || !p.whole && !large &&
     p.polygons.some(poly=>poly.some(([x,z])=>hall ? z<=bend+116 && x<=width-arm+116 : z<=116))) notes.push(check);
   if (p.type==='F') notes.push('Kontroller hjørnene på papp. Vent med kapping til BerryAlloc har bekreftet friseskjøten.');
@@ -74,7 +95,8 @@ function buildExtraRoom(m,api,draw) {
   api.approach?.(finished?-13:-5,finished?12:-9,close?.17:.08);
   if (bend) box(w-arm/2,-91,bend/2,arm,90,bend,'#beb5a3');
   box(w/2,-91,(bend+h)/2,w,90,h-bend,'#beb5a3');
-  // Low cutaway. Do not imply exact door locations in the unsurveyed outline.
+  // The threshold is a reference only. Keep it out of the floor cuts.
+  const door=extra==='soverom2' && w===bed2Door.wall;
   for (const [i,[x,z]] of outline.entries()) {
     const [u,v]=outline[(i+1)%outline.length], dx=Math.sign(u-x), dz=Math.sign(v-z);
     const height=close?13:finished?155:65;
@@ -82,6 +104,21 @@ function buildExtraRoom(m,api,draw) {
     const a=outline[(i+2)%outline.length];
     const pad=dx*(a[1]-v)-dz*(a[0]-u)>0?68:-Math.min(68,Math.hypot(u-x,v-z));
     if (Math.hypot(u-x,v-z)+pad<=0) continue;
+    if (bend && i===1) {
+      const depth=m.trial.passageStart;
+      box(w+34,-90,depth/2,68,90+height,depth,'#ede3d4');
+      if (!close) label('Åpent mot stua',[w,18,(depth+h)/2],'ink');
+      continue;
+    }
+    if (door && i===0) {
+      const {side,trim,opening}=bed2Door, jamb=side+trim;
+      box(jamb/2,-90,-34,jamb,90+height,68,'#ede3d4');
+      box(w-(jamb-pad)/2,-90,-34,jamb+pad,90+height,68,'#ede3d4');
+      for (const edge of [side+trim/2,w-side-trim/2])
+        box(edge,-90,-34,trim,98+height,84,'#fff9ec');
+      box(w/2,-90,-34,opening,92,68,'#9f876b');
+      continue;
+    }
     box((x+u+dx*pad)/2+dz*34,-90,(z+v+dz*pad)/2-dx*34,
       Math.abs(u-x)+Math.abs(dx)*pad+Math.abs(dz)*68,90+height,
       Math.abs(v-z)+Math.abs(dz)*pad+Math.abs(dx)*68,'#ede3d4');
@@ -122,7 +159,12 @@ function buildExtraRoom(m,api,draw) {
   }
   if (finished) return;
   if (axis) {
-    dimension([w-arm,65,0],[w,65,0],trialMM(arm),'amber');
+    if (door) {
+      const side=bed2Door.side;
+      for (const [a,b] of [[0,side],[side,w-side],[w-side,w]])
+        dimension([a,75,0],[b,75,0],a===side?bed2Door.frame/10+' cm inkl. lister':side/10+' cm',a===side?'amber':'mint').offset=[0,16];
+      dimension([0,65,h],[w,65,h],trialMM(w),'amber');
+    } else dimension([w-arm,65,0],[w,65,0],trialMM(arm),'amber');
     dimension([w,65,0],[w,65,bend||h],trialMM(bend||h),'amber').offset=[-34,0];
     if (bend) {
       dimension([0,65,h],[w,65,h],trialMM(w),'amber');

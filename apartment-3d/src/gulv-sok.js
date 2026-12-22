@@ -17,12 +17,13 @@ function floorEndRuns(areas) {
   return ends;
 }
 
-function scoreFloorShift(m,shift) {
-  const layout = floorPattern.layout({...m,shift});
+function scoreFloorShift(m,shift,extra) {
+  const layout = extra ? extraGeometry(m,extra,shift).layout : floorPattern.layout({...m,shift});
   // Merge before scoring. A board crossing a threshold needs only one blank.
-  const parts = roomParts(layout,'all'), ends = floorEndRuns(layout.areas);
+  const parts = roomParts(layout,'all'), ends = extra ? [] : floorEndRuns(layout.areas);
   const {L,W} = floorPattern;
-  let short=W, smallCount=0, cuts=0, kept=0;
+  let short=W, smallCount=0, tinyEdges=0, cuts=0, kept=0;
+  const tiny=([x,z],[a,b])=>(x-a)**2+(z-b)**2<5**2;
   for (const p of parts) {
     kept+=p.areaMM2;
     if (p.whole) continue;
@@ -52,7 +53,12 @@ function scoreFloorShift(m,shift) {
       }
     }
     const extent=Math.min(hi-lo,bottom-top);
-    if (extent<25) smallCount++; // inspection flag, not a product limit
+    // Fragments at a clipping boundary can have tiny artificial sides.
+    // Only measure the actual outline of the joined part in that case.
+    if (extent<25) smallCount++; // inspection flags, not product limits
+    const polygon=p.polygons[0];
+    if (p.polygons.length===1 ? polygon.some((p,i)=>tiny(p,polygon[(i+1)%polygon.length]))
+      : plankCutData(p).boundary.some(([a,b])=>tiny(a,b))) tinyEdges++;
     short=Math.min(short,extent);
   }
   // Equivalent full-width length (mm) of a cut = retained area / plank width.
@@ -68,10 +74,10 @@ function scoreFloorShift(m,shift) {
   const count=parts.length, area=kept/1e6;
   // m² of offcuts if every retained piece starts with a fresh plank.
   const waste=Math.max(0,(count*L*W-kept)/1e6);
-  return {shift,short,smallCount,cuts,balance,count,area,waste};
+  return {shift,short,smallCount,tinyEdges,cuts,balance,count,area,waste};
 }
 
-async function seekFloorShift(m,progress=()=>{},cancelled=()=>false) {
+async function seekFloorShift(m,progress=()=>{},cancelled=()=>false,extra) {
   const limit=76, margin=2, total=2*limit+1;
   const scores=[], candidates=[];
   progress(0,total);
@@ -85,20 +91,22 @@ async function seekFloorShift(m,progress=()=>{},cancelled=()=>false) {
       if (cancelled()) return null;
       until=Date.now()+7;
     }
-    scores.push(scoreFloorShift(m,s));
+    scores.push(scoreFloorShift(m,s,extra));
     if (scores.length<2*margin+1) continue;
     const candidate=scores[margin];
     // ±2 mm in longitudinal placement only, not errors in room dimensions.
     candidate.nearby=Math.min(...scores.map(x=>x.short));
+    candidate.edgeRisk=Math.max(...scores.map(x=>x.tinyEdges));
     candidates.push(candidate);
     scores.shift();
     progress(candidates.length,total);
   }
   if (cancelled()) return null;
-  // Prioritize the worst nearby cut, comparing whole mm at search resolution.
-  // Within that band avoid tiny pieces, waste and uneven ends. Ignore numeric
-  // noise from polygon clipping before breaking ties.
+  // First avoid pieces under 25 mm. Among choices clear of that warning,
+  // prefer no sub-5 mm edges within the tolerance range, then wider cuts.
   candidates.sort((a,b)=>
+    Math.min(25,Math.floor(b.nearby))-Math.min(25,Math.floor(a.nearby)) ||
+    (a.nearby>=25 ? a.edgeRisk-b.edgeRisk : 0) ||
     Math.floor(b.nearby)-Math.floor(a.nearby) ||
     a.smallCount-b.smallCount ||
     Math.round((a.waste-b.waste)*1e6) ||

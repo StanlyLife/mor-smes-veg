@@ -2,7 +2,7 @@
 // keeps the same ends in either room's trial, even across three areas.
 function roomParts(layout, room) {
   const regions = room==='kitchen' ? [0,1,2,3,4,5] : undefined;
-  const inRoom = room==='kitchen' ? p=>p.area<5 : room==='dining' ? p=>p.area===5 || p.area===6 : room==='living' ? p=>p.area===7 : ()=>true;
+  const inRoom = room==='kitchen' ? p=>p.area<5 : room==='dining' ? p=>p.area===5 || p.area===6 : room==='living' ? p=>p.area>=7 : ()=>true;
   const groups = new Map(), parts = [];
   const epsilon = 1e-5; // mm
   function collect(fragments, border) {

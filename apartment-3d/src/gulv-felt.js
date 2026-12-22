@@ -1,7 +1,7 @@
-// Millimetres, origin at the clear kitchen aisle (600,600 in the plan).
+// Millimetres, origin at the clear kitchen aisle (survey.guide.endDepth, survey.guide.back).
 // +x points into the dining room. The V tips point along +z toward the living room.
 const floorPattern = (() => {
-  const L = 609.6, W = 107.95, gap = 8, q = Math.SQRT1_2;
+  const {length:L, width:W, gap} = survey.plank, q = Math.SQRT1_2;
   const period = 2 * L * q, pitch = 2 * W * q, span = period + W * q;
   const cut = L * q;
   function board(type, col, row) {
@@ -36,28 +36,34 @@ const floorPattern = (() => {
   }
   // Aisle, three appliance bays, kitchen reveal, dining room, wide reveal
   // and living room. Each opening joins its two fields through the wall.
-  function rectangles({length:l, width:w, jamb, opening, bays, axis=l+1300, wide=1800, back=600,
-    diningWidth=2340, diningLength=3580+back, livingWidth=5180, livingLength=4140, wall=100, reveal=100}, s) {
+  function rectangles(m,s) {
+    const {length:l,width:w,jamb,opening,bays,axis,wide,back,
+      diningWidth,diningLength,livingWidth,livingLength,wall,reveal,gangLength} = m;
     const z=diningLength-back, x=l+reveal;
+    // This trial stops at the open boundary. Square-stop the vertical
+    // frieze at the jamb and continue the field all the way to that line.
+    const entryEnd=z+wall+Math.min(livingLength,gangLength-survey.guide.passageOffset);
     return [
       [s,s,l-s,w-s],
       ...bays.map(({x,w:b,d},i) => i ? [x+s,w-s,x+b-s,w+d-s] : [x+s,-d+s,x+b-s,s]),
       [l-s,jamb+s,x+s,jamb+opening-s],
       [x+s,-back+s,x+diningWidth-s,z-s],
       [axis-wide/2+s,z-s,axis+wide/2-s,z+wall+s],
-      [x+s,z+wall+s,x+livingWidth-s,z+wall+livingLength-s]
+      [x+s,z+wall+s,x+livingWidth-s,z+wall+livingLength-s],
+      [x,z+wall+s,x+s,entryEnd-gap]
     ];
   }
   // Clockwise outside contour. Pair corresponding corners at two offsets
   // to illustrate a continuous frieze without crossing either opening.
-  function contour([aisle,cooker,washer,cold,door,dining,passage,living]) {
+  function contour([aisle,cooker,washer,cold,door,dining,passage,living,entry]) {
     const [x0,z0,x1,z1]=aisle;
     const corners = [
       [x0,z0], [cooker[0],z0], [cooker[0],cooker[1]], [cooker[2],cooker[1]], [cooker[2],z0],
       [x1,z0], [x1,door[1]], [dining[0],door[1]],
       [dining[0],dining[1]], [dining[2],dining[1]], [dining[2],dining[3]],
       [passage[2],dining[3]], [passage[2],living[1]],
-      [living[2],living[1]], [living[2],living[3]], [living[0],living[3]], [living[0],living[1]],
+      [living[2],living[1]], [living[2],living[3]], [living[0],living[3]],
+      [living[0],entry[3]], [entry[0],entry[3]], [entry[0],living[1]],
       [passage[0],living[1]], [passage[0],dining[3]], [dining[0],dining[3]],
       [dining[0],door[3]], [x1,door[3]],
       [x1,cold[3]], [cold[0],cold[3]], [cold[0],z1],
@@ -71,14 +77,18 @@ const floorPattern = (() => {
     return [Math.max(a,x),Math.max(b,y),Math.min(c,u),Math.min(d,v)];
   }
   function layout(m, localRoom) {
+    if (!localRoom) {
+      const base=survey.guide;
+      const {length,reveal,diningWidth}={...base,...m};
+      m={...base, ...m, axis:m.axis ?? length+reveal+diningWidth/2+base.axisOffset};
+    }
     const center=m.width/2, doorCenter=m.jamb + m.opening/2;
     const regions=s=>localRoom ? localRoom.rectangles(s) : rectangles(m,s);
     const outer=regions(gap), areas=m.border ? regions(gap+W) : outer;
     const all=outer.map((_,i)=>i);
-    const axis=localRoom?.axis ?? m.axis ?? m.length+1300, anchor=localRoom?.anchor ?? (-(m.back ?? 600)+gap+(m.shift ?? 0));
-    // Anchor to the centre of the dining-to-living opening. All rooms use the same
-    // grid even when toggling the frieze. A board's raw vertices and UVs
-    // are identical on both sides of each logical room boundary.
+    const axis=localRoom?.axis ?? m.axis, anchor=localRoom?.anchor ?? (-m.back+gap+roomShift(m));
+    // The three connected rooms share their grid. A board's raw vertices
+    // and UVs are identical on both sides of each internal opening.
     function boards(indices=all, crop) {
       const pieces = [];
       for (const area of indices) {
@@ -109,6 +119,8 @@ const floorPattern = (() => {
         const next=(row+1)%edge.length;
         const runPoints=[edge[row],edge[next],inner[next],inner[row]];
         const [x,z]=edge[row], dx=Math.sign(edge[next][0]-x), dz=Math.sign(edge[next][1]-z);
+        // An open edge has no offset between its outer and inner lines.
+        if (!dx && !dz || dx && z===inner[row][1] || dz && x===inner[row][0]) continue;
         const along=runPoints.map(([u,v])=>(u-x)*dx+(v-z)*dz);
         const lo=Math.min(...along), hi=Math.max(...along);
         const count=Math.ceil((hi-lo)/L), offset=(hi-lo-count*L)/2;

@@ -2,7 +2,8 @@
 // Only the plan is to scale. The window and near counter are cut down so the
 // floor stays visible when looking across the room from the sink side.
 function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood, tube,
-  doorCenter, doorWidth, bays, reveal=100 }) {
+  doorCenter, doorWidth, bays, reveal=survey.guide.reveal }) {
+  const {endDepth,back:unitDepth}=survey.guide;
   const overview = phase === 'overview', rear = overview ? 910 : 76, near = 68;
   const jambA = doorCenter - doorWidth / 2, jambB = doorCenter + doorWidth / 2;
   const finish = (color, roughness = .75, metalness = 0) =>
@@ -11,20 +12,21 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
   const bronze = finish('#876343', .36, .32), steel = finish('#b5babe', .33, .38);
   const graphite = finish('#303738', .44, .18), trim = finish('#fff8eb');
   const top = overview ? finish('#ded7cc', .35) : finish('#ccc3b3');
-  // Original cabinetry in 03-state.js, shifted 600 mm in both axes.
+  // Original cabinetry relative to the clear aisle.
   // The cooker, dishwasher, fridge and freezer have all been removed.
   const [cooker, washer, cold] = bays;
-  const drawers = cooker.x + cooker.w, rack = drawers + 1000;
+  const [wideUnit,narrowUnit] = survey.cabinets.slice(2,4).map(item=>item.w*1000);
+  const drawers = cooker.x + cooker.w, middle = drawers + wideUnit, rack = middle + narrowUnit;
   // Only draw the surveyed drawer stacks and bottle rack if the measured
   // distance to the end wall still accommodates them and both supports.
   const roomForRack = rack + 184 < L;
   const back = [[0, cooker.x], ...(roomForRack
-    ? [[drawers, drawers + 600], [drawers + 600, rack], [rack, L]]
+    ? [[drawers, middle], [middle, rack], [rack, L]]
     : [[drawers, L]])];
-  const front = [[-600, washer.x], [washer.x + washer.w, cold.x]];
-  // Keep the 600 mm cabinets even where a recess stops short of the wall.
+  const front = [[-endDepth, washer.x], [washer.x + washer.w, cold.x]];
+  // Keep the fixed cabinets even where a recess stops short of the wall.
   // Deeper bays extend the shell on their own side only.
-  const backDepth = Math.max(600, cooker.d), frontDepth = Math.max(600, washer.d, cold.d);
+  const backDepth = Math.max(unitDepth, cooker.d), frontDepth = Math.max(unitDepth, washer.d, cold.d);
   const z0 = -backDepth, z1 = W + frontDepth, cz = (z0 + z1) / 2;
   const fills = [
     [cooker, z0, -cooker.d], [washer, W + washer.d, z1], [cold, W + cold.d, z1]
@@ -42,7 +44,7 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
 
   // Shade only the actual wall and cabinet footprints, so the substrate
   // continues seamlessly through the aisle into all three empty bays.
-  const span = L + 680 + reveal, depth = z1 - z0 + 160, cx = (L - 680 + reveal) / 2;
+  const span = L + endDepth + 80 + reveal, depth = z1 - z0 + 160, cx = (L - endDepth - 80 + reveal) / 2;
   box(cx, -126, cz, span - 18, 32, depth - 18, graphite);
   box(cx, -94, cz, span, 93, depth, finish('#a49f95'));
   const bed = new THREE.PlaneGeometry(span, depth, Math.ceil(span / 40), Math.ceil(depth / 40));
@@ -65,15 +67,16 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
 
   // The rough opening to the dining room is offset from the aisle.
   const wall = overview ? 1280 : 85;
-  const wx = L - 950;
+  const win=survey.openings.o_kwin, glazing=win.w*1000;
+  const wx=L-survey.guide.length+win.pos*1000-survey.exterior/2-endDepth;
   if (overview) {
     box(cx, 0, z0 - 40, span, 919, 80, plaster);
-    for (const [a,b] of [[cx-span/2,wx-750],[wx+750,cx+span/2]]) {
+    for (const [a,b] of [[cx-span/2,wx-glazing/2],[wx+glazing/2,cx+span/2]]) {
       box((a+b)/2, 919, z0-40, b-a, wall-919, 80, plaster);
     }
   } else box(cx, 0, z0 - 40, span, wall, 80, plaster);
-  box(-640, 0, cz + 40, 80, wall, depth - 80, plaster);
-  box((L - 600 + reveal) / 2, 0, z1 + 40, L + 600 + reveal, 84, 80, plaster);
+  box(-endDepth-40, 0, cz + 40, 80, wall, depth - 80, plaster);
+  box((L - endDepth + reveal) / 2, 0, z1 + 40, L + endDepth + reveal, 84, 80, plaster);
   for (const [lo, hi, side] of [[z0, jambA, -1], [jambB, z1, 1]]) {
     const h = overview ? (side < 0 ? rear : 170) : 85;
     box(L + reveal/2, 0, (lo + hi) / 2 + side * 24, reveal, h, hi - lo - 48, plaster);
@@ -82,8 +85,8 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
 
   // Worktops are cut away above all empty bays. The front run is a shallow
   // horizontal section to keep the exposed floor visible from the sink side.
-  box(-300, 0, (W + z0) / 2, 600, rear - 30, W - z0, seam);
-  box(-300, rear - 30, (W + z0) / 2, 600, 30, W - z0, top);
+  box(-endDepth/2, 0, (W + z0) / 2, endDepth, rear - 30, W - z0, seam);
+  box(-endDepth/2, rear - 30, (W + z0) / 2, endDepth, 30, W - z0, top);
   for (const [bay, a, b] of fills) {
     box(bay.x + bay.w / 2, 0, (a + b) / 2, bay.w, near, b - a, plaster);
   }
@@ -116,7 +119,7 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
     box(12, 638, z + Math.sign(W / 2 - z) * (W / 4 - 34), 17, 144, 15, bronze);
   }
   const fronts = [[cooker.x / 2, cooker.x, 1]];
-  if (roomForRack) fronts.push([drawers + 300, 600, 5], [drawers + 800, 400, 3]);
+  if (roomForRack) fronts.push([drawers + wideUnit/2, wideUnit, 5], [middle + narrowUnit/2, narrowUnit, 3]);
   for (const [x, w, n] of fronts) {
     if (w < 100) continue;
     const step = 790 / n;
@@ -132,12 +135,12 @@ function buildKitchenShell({ THREE, group, length: L, width: W, phase, box, wood
   // Window on the east wall with a low sill behind the original open counter.
   // A moved cooker can put its recess under the sill. Cut away the
   // projecting trim there so the full floor remains visible from above.
-  const underWindow = drawers > wx - 760 && cooker.x < wx + 760;
+  const underWindow = drawers > wx - glazing/2 - 10 && cooker.x < wx + glazing/2 + 10;
   const sill = underWindow ? 80 : 115, frameZ = z0 + (underWindow ? -26 : 26);
-  box(wx, 919, z0 + (underWindow ? -40 : 27), 1520, 38, sill, trim);
-  box(wx, 957, z0 + (underWindow ? -40 : 4), 1490, wall - 957, 14, finish('#acc1c4'));
-  for (const dx of [-733, 733]) box(wx + dx, 957, frameZ, 38, wall - 957, 52, trim);
-  box(wx, wall - 29, frameZ, 1500, 30, 52, trim);
+  box(wx, 919, z0 + (underWindow ? -40 : 27), glazing+20, 38, sill, trim);
+  box(wx, 957, z0 + (underWindow ? -40 : 4), glazing-10, wall - 957, 14, finish('#acc1c4'));
+  for (const dx of [17-glazing/2, glazing/2-17]) box(wx + dx, 957, frameZ, 38, wall - 957, 52, trim);
+  box(wx, wall - 29, frameZ, glazing, 30, 52, trim);
 
   // Recessed double sink and curved tap in the cutaway worktop.
   if (washer.x >= 860) {

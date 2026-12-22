@@ -1,73 +1,131 @@
 // ---------- default state: Mor Smes veg 11C as surveyed (Anticimex sketch + photos) ----------
 // Plan coordinates in metres: x to the right, z down the plan. Top of plan (-z) faces east (balcony, lake).
 const SETTINGS = {
-  ceilMode: 'flat', ceilH: 2.4, ceilHigh: 3.3, lowSide: 'east', showRoof: false, roofMat: 'roof_membrane',
-  extFinish: 'clad_cream', skirting: '#C08A58', cornice: true, wallT: 0.1, hour: 10, season: 'autumn',
+  ceilMode: 'flat', ceilH: survey.budget.ceilingHeight, ceilHigh: 3.3, lowSide: 'east', showRoof: false, roofMat: 'roof_membrane',
+  extFinish: 'clad_cream', skirting: '#C08A58', cornice: true, wallT: survey.wall / 1000, hour: 10, season: 'autumn',
   lamps: false, shadows: false, context: true, labels: true, snap: 0.05, balconyFloor: 'deck_dark',
 };
-const BUILDING = { z0: -0.2, z1: 8.62 };
-const BALC = { x0: 3.62, x1: 7.59, z0: -2.2, z1: -0.2 };
+const BUILDING = { z0: -survey.exterior/1000, z1: (survey.zEnd+survey.exterior)/1000 };
+const BALC = { x0: survey.balcony.x/1000, x1: (survey.balcony.x+survey.balcony.width)/1000,
+  z0: -(survey.balcony.depth+survey.exterior)/1000, z1: BUILDING.z0 };
+const livingOpening = survey.openings.o_lwin;
+const livingWindowX = (survey.xEast - livingWindow.center) / 1000;
+const livingCurtainWidth = Math.min(livingWindow.frame, 2 * (livingWindow.center - 105)) / 1000;
+const bedroomOpening = survey.openings.o_b2door;
 
+// Measure the full frame from each inside corner. The living room ends
+// at the bedroom partition, partway along the shared outside wall.
+function openingRun(w, o, walls) {
+  const door = o.type === 'door' && o.casingWidth && w.id === 'i4' && o.id === 'o_b2door';
+  if (!door && !(o.type === 'window' && o.frameInset && w.id === 'e3' && o.id === 'o_lwin')) return null;
+  const { L } = wallFrame(w);
+  const inset = door ? o.casingWidth : o.frameInset;
+  const side = walls.find(wall => wall.id === (door ? 'e4' : 'e2'));
+  const divider = walls.find(wall => wall.id === 'i5');
+  const start = (side?.t || 0) / 2;
+  const end = divider ? Math.min(L, (door ? L : dist(w.a, divider.b)) - divider.t / 2) : L;
+  const width = end - start - 2 * inset;
+  if (width < .3) return null;
+  const min = start + inset + o.w / 2;
+  return { min, max: Math.max(min, end - inset - o.w / 2), width };
+}
+
+function upgradeBedroomDoor(s) {
+  const wall = s.walls.find(w => w.id === 'i4');
+  const door = wall?.openings?.find(o => o.id === 'o_b2door');
+  if (door?.type !== 'door' || door.pos !== 1.12 || door.w !== .8 || door.casingWidth != null ||
+      wall.a[0] !== 1.17 || wall.a[1] !== 5.4 || wall.b[0] !== 3.6 || wall.b[1] !== 5.4 ||
+      wall.t !== .1 || wall.open || wall.openings.length !== 1) return;
+  const {pos,w,casingWidth} = bedroomOpening;
+  Object.assign(door, {pos,w,casingWidth});
+}
+
+function upgradeLivingWindow(s) {
+  const wall = s.walls.find(w => w.id === 'e3');
+  const window = wall?.openings?.find(o => o.id === 'o_lwin');
+  // Do not overwrite a customised opening, a moved wall or a neighbouring cut.
+  if (window?.type !== 'window' || window.w !== 2 || window.pos !== 1.33 || window.frameInset != null ||
+      wall.a[0] !== 8.93 || wall.a[1] !== 8.52 || wall.b[0] !== 1.17 || wall.b[1] !== 8.52 || wall.t !== .2 ||
+      wall.openings.some(o => o !== window && Math.abs(o.pos - livingOpening.pos) < (o.w + livingOpening.w) / 2 + livingOpening.frameInset)) return;
+  const {pos,w,frameInset} = livingOpening;
+  Object.assign(window, {pos,w,frameInset});
+  for (const it of s.items) {
+    if (it.rot !== 180) continue;
+    if (it.type === 'radiator' && it.x === 7.6 && it.z === 8.37 && it.w === 1.8) it.x = livingWindowX;
+    if (it.type !== 'curtain') continue;
+    if (it.x === 7.6 && it.z === 8.36 && it.w === 2.6) Object.assign(it, { x: livingWindowX, w: livingCurtainWidth });
+    if (it.x === 7.62 && it.z === 8.29 && it.w === 2.36 && it.mount === 'pocket')
+      Object.assign(it, { x: livingWindowX, w: livingWindow.frame / 1000 });
+  }
+}
+
+// Migrate only the known old survey values, never a moved wall, added
+// opening, edited width, door type, height or custom center. Do this once.
+function upgradeSurvey(s) {
+  if (s.surveyVersion >= SURVEY_VERSION) return;
+  upgradeLivingWindow(s);
+  upgradeBedroomDoor(s);
+  for (const [id,pos,width] of [['i1',1.32,.72],['i1',1.3,.8],['i7',1.25,1.8]]) {
+    const wall = s.walls.find(w => w.id === id);
+    const ref = survey.walls.find(w => w.id === id);
+    if (!wall || wall.open || wall.openings?.length !== 1 || wall.t !== ref.t ||
+        ![...wall.a,...wall.b].every((v,i) => v === [...ref.a,...ref.b][i])) continue;
+    const old = wall.openings[0], next = ref.openings[0];
+    if (old.id === next.id && old.type === next.type && old.pos === pos && old.w === width &&
+        old.h === next.h && !old.sill) Object.assign(old, {pos:next.pos, w:next.w});
+  }
+  s.surveyVersion = SURVEY_VERSION;
+}
+const SURVEY_VERSION = 1;
 const STATE_VERSION = 3;
 const WALLPAPER_ROOMS = ['r_living', 'r_dining', 'r_bed1', 'r_bed2', 'r_entry']; // old structured wallpaper (listing)
+const kitchenDepth = survey.bounds.r_kitchen.bottom;
+const kitchenCenter = kitchenDepth / 2;
+const sinkLine = (survey.rooms.r_kitchen[0][1] - survey.guide.back/2) / 1000;
+function insideSurveyRoom(it, id) {
+  const b = survey.bounds[id];
+  return it.x >= b.x && it.x <= b.right && it.z >= b.z && it.z <= b.bottom;
+}
+const inKitchen = it => insideSurveyRoom(it,'r_kitchen');
 function defaultState() {
-  const W = (id, a, b, t, openings = [], finish = {}) => ({ id, a, b, t, openings, finish });
-  const O = (id, type, pos, w, h, sill = 0, extra = {}) => Object.assign({ id, type, pos, w, h, sill }, extra);
-  const walls = [
-    // kitchen window: the photos show it running from the narrow drawer column almost to the corner (wider than the sketch symbol)
-    W('e1a', [-0.1, -0.1], [3.6, -0.1], 0.2, [O('o_kwin', 'window', 2.7, 1.5, 1.15, 0.95, { panes: 1 })]),
-    // balcony door: 3.73-4.62 m incl. frame on the sketch, hinged at the kitchen end and drawn opening out onto the balcony (~30°)
-    W('e1b', [3.6, -0.1], [6.05, -0.1], 0.2, [O('o_bdoor', 'balcony', 0.575, 0.89, 2.05, 0, { hinge: 'start', swing: -1, open: 30 }), O('o_dwin', 'window', 1.69, 0.95, 1.45, 0.6, { panes: 1 })], { B: 'clad_yellow' }),
-    W('e1c', [6.05, -0.1], [8.93, -0.1], 0.2, [O('o_b1win', 'window', 1.115, 1.0, 1.2, 0.85, { panes: 2 })], { B: 'clad_yellow' }),
-    W('e2', [8.93, -0.1], [8.93, 8.52], 0.2, [], { B: 'clad_gable' }),
-    W('e3', [8.93, 8.52], [1.17, 8.52], 0.2, [O('o_lwin', 'window', 1.33, 2.0, 1.3, 0.78, { panes: 3 }), O('o_b2win', 'window', 5.96, 1.0, 1.2, 0.85, { panes: 2 })]),
-    W('e4', [1.17, 8.52], [1.17, 4.19], 0.2, [O('o_front', 'front', 3.62, 0.9, 2.05, 0, { hinge: 'end', swing: 1, open: 0 })]),
-    W('e5', [2.11, 4.19], [-0.1, 4.19], 0.14),
-    W('e6', [-0.1, 4.19], [-0.1, -0.1], 0.2),
-    // kitchen-dining opening 0.86-1.58 m from the window wall (sketch); bathroom door 2.91-3.61 m, the sketch position scaled to the 1.80 m deep bathroom
-    W('i1', [3.6, -0.1], [3.6, 4.23], 0.1, [O('o_kdoor', 'opening', 1.32, 0.72, 2.02)]),
-    W('i2', [-0.1, 2.27], [3.6, 2.27], 0.1),
-    W('i3', [2.11, 2.27], [2.11, 4.19], 0.1, [O('o_bath', 'door', 0.99, 0.7, 2.0, 0, { hinge: 'start', swing: 1, open: 40 })]),
-    W('i4', [1.17, 5.40], [3.6, 5.40], 0.1, [O('o_b2door', 'door', 1.12, 0.8, 2.02, 0, { hinge: 'start', swing: 1, open: 80 })]),
-    W('i5', [3.6, 5.40], [3.6, 8.52], 0.1),
-    // the entrance runs straight into the living room through a 1.09 m full-height passage (sketch, photo 31): no wall or door, only the room boundary
-    Object.assign(W('i6', [3.6, 4.23], [3.6, 5.40], 0.1), { open: true }),
-    W('i7', [3.6, 4.23], [6.05, 4.23], 0.1, [O('o_dopen', 'opening', 1.25, 1.8, 2.1)]),
-    W('i8', [6.05, 4.23], [8.93, 4.23], 0.1),
-    // bedroom 1 door shown at 50°: wider than that it would swing into the double bed
-    W('i9', [6.05, -0.1], [6.05, 4.23], 0.12, [O('o_b1door', 'door', 2.93, 0.8, 2.02, 0, { hinge: 'start', swing: -1, open: 50 })]),
-  ];
-  const R = (id, name, anchor, o = {}) => Object.assign({ id, name, anchor, floor: 'oak_honey', wall: 'paint_listing', ceil: 'paint_white', drop: 0, skirt: true }, o);
+  // Each editable design owns a separate copy of the shared measurements.
+  const walls = JSON.parse(JSON.stringify(survey.walls));
+  const R = (id, name, o = {}) => ({
+    id, name, anchor: [...survey.bounds[id].center], floor: 'oak_honey', wall: 'paint_listing', ceil: 'paint_white', drop: 0, skirt: true,
+    ref: [...survey.budget[id].dimensions[0]], ...o
+  });
   const rooms = [
-    R('r_kitchen', 'Kjøkken', [1.8, 1.1], { ref: [3.55, 2.22] }), R('r_dining', 'Spisestue', [4.8, 2.1], { ref: [2.34, 4.18] }), R('r_bed1', 'Soverom 1', [7.4, 2.0], { ref: [2.72, 4.18] }),
-    R('r_living', 'Stue', [6.2, 6.3], { ref: [5.18, 4.14] }), R('r_bed2', 'Soverom 2', [2.4, 7.0], { ref: [2.28, 2.97] }), R('r_entry', 'Entré', [2.6, 4.8], { ref: [2.60, 1.09], refNote: 'The sketch draws the 2.60 m line from the outside of the front door to the open passage into the living room. Inside the walls the entrance is 2.28 m across and 1.09 m deep, and the hallway toward the bathroom is 1.39 m wide and 1.94 m long.' }),
-    R('r_bath', 'Bad', [1.2, 3.5], { floor: 'tile_greige', wall: 'tile_greige', drop: 0.2, skirt: false, ref: [2.06, null], refNote: 'The listing gives 2.06 m wide and 1.32 m for the shower zone (from the pipe shaft to the wall). The whole room is 1.80 m deep.' }),
+    R('r_kitchen','Kjøkken'), R('r_dining','Spisestue'), R('r_bed1','Soverom 1'),
+    R('r_living','Stue'), R('r_bed2','Soverom 2'), R('r_entry','Entré'),
+    R('r_bath','Bad', {floor:'tile_greige',wall:'tile_greige',drop:survey.bathDrop/1000,skirt:false}),
   ];
   for (const r of rooms) if (WALLPAPER_ROOMS.includes(r.id)) r.wall = 'wallpaper_struct';
   const items = [];
   const I = (type, x, z, rot = 0, o = {}) => { const d = CAT[type]; items.push(Object.assign({ id: uid('i'), type, x, z, rot, w: d.w, d: d.d, h: d.h, y: d.y || 0 }, itemDefaults(d), o)); };
   // ---- Kjøkken: U-shape, white routed "cathedral" fronts, marble-look counter, white 15x15 tiles, double sink
-  I('base', 0.3, 1.11, 90, { w: 2.22 });                                            // end run (window wall to sink wall)
-  I('base', 0.75, 0.3, 0, { w: 0.3 }); I('oven', 1.2, 0.3, 0);
-  I('base', 1.8, 0.3, 0, { style: 'drawers', n: 5 }); I('base', 2.3, 0.3, 0, { w: 0.4, style: 'drawers', n: 3 });
-  I('counter_open', 3.025, 0.3, 0, { w: 1.05, unit: 'rack' });                       // extra counter under the window
-  I('sink', 1.05, 1.92, 180, { w: 0.9 }); I('dishwasher', 1.8, 1.92, 180); I('base', 2.225, 1.92, 180, { w: 0.25 });
-  I('fridge', 2.65, 1.895, 180); I('fridge', 3.25, 1.895, 180);
-  I('upper', 2.95, 1.895, 180, { y: 1.88, h: 0.34, w: 1.2, d: 0.6, cornice: true });   // cabinet above the fridges
-  I('upper', 0.175, 0.53, 90, { w: 0.36 }); I('upper', 0.175, 1.11, 90, { w: 0.8, glass: true }); I('upper', 0.175, 1.69, 90, { w: 0.36 });
+  const cabinetOptions = [{},{},{style:'drawers',n:5},{style:'drawers',n:3},{unit:'rack'}];
+  survey.cabinets.forEach(({type,x,z,rot,w,d},i) => I(type,x,z,rot,{w,d,...cabinetOptions[i]}));
+  const {endDepth,back,width,bays} = survey.guide;
+  const bayCenter = i => (endDepth+bays[i].x+bays[i].w/2)/1000;
+  I('oven', bayCenter(0), back/2000, 0);
+  I('dishwasher', bayCenter(1), (back+width+bays[1].d/2)/1000, 180);
+  for (const side of [-1,1]) I('fridge',bayCenter(2)+side*bays[2].w/4000,(back+width+bays[2].d/2-25)/1000,180);
+  I('upper', bayCenter(2), (back+width+bays[2].d/2-25)/1000, 180, { y: 1.88, h: 0.34, w: bays[2].w/1000, d: bays[2].d/1000, cornice: true });   // cabinet above the fridges
+  I('upper', 0.175, 0.53, 90, { w: 0.36 }); I('upper', 0.175, kitchenCenter, 90, { w: 0.8, glass: true }); I('upper', 0.175, 1.69, 90, { w: 0.36 });
   I('upper_open', 0.625, 0.175, 0, { w: 0.55 }); I('hood', 1.2, 0.175, 0); I('spice', 1.61, 0.175, 0);
-  I('upper', 1.125, 2.045, 180, { w: 1.55 }); I('upper_open', 2.1, 2.045, 180, { w: 0.4 });
-  I('backsplash', 0.006, 1.11, 90, { w: 2.22 }); I('backsplash', 1.175, 2.214, 180, { w: 2.35 });
+  I('upper', 1.125, kitchenDepth-.175, 180, { w: 1.55 }); I('upper_open', 2.1, kitchenDepth-.175, 180, { w: 0.4 });
+  I('backsplash', 0.006, kitchenCenter, 90, { w: kitchenDepth }); I('backsplash', 1.175, kitchenDepth-.006, 180, { w: 2.35 });
   I('backsplash', 0.45, 0.006, 0, { w: 0.9 }); I('backsplash', 1.2, 0.006, 0, { w: 0.6, h: 0.51, c1: 'marble_white' }); I('backsplash', 1.63, 0.006, 0, { w: 0.26 });
   I('spots', 1.8, 1.1, 0);
   // ---- Bad (2019): stone-look tiles, mosaic shower floor, wall-hung toilet, driftwood vanity, LED mirror
   // pipe shaft beside the shower; behind the toilet a full-height installation wall runs from the shaft to the hall wall (sketch), toilet centred on it
-  I('box', 0.55, 2.56, 0, { w: 1.1, d: 0.48, h: 2.4, c1: 'tile_greige' }); I('box', 1.58, 2.405, 0, { w: 0.96, d: 0.17, h: 2.4, c1: 'tile_greige' });
+  for (const {x,z,...size} of [survey.builtIns.shaft,survey.builtIns.cistern]) I('box',x,z,0,{...size,c1:'tile_greige'});
   I('toilet', 1.58, 2.75, 0);
   I('shower', 0.42, 3.46, 90, { w: 1.32, d: 0.84 });
   I('vanity', 1.28, 3.89, 180); I('mirror_led', 1.28, 4.11, 180, { w: 0.55 }); I('tall_bath', 1.87, 4.01, 180, { w: 0.34, y: 0.42, h: 1.66 }); // tall cabinet hangs beside the vanity, by the door
   // ---- Entré / gang: white framed sliding wardrobe, black mirror, velvet pouf
-  I('closet', 3.31, 3.26, 270, { w: 1.88, d: 0.48, doors: 2, front: 'frame3' }); I('mirror', 2.6, 2.335, 0);
+  const closet = ({x,z,rot,...size}, options={}) => I('closet',x,z,rot,{...size,...options});
+  closet(survey.builtIns.hall, {doors:2,front:'frame3'}); I('mirror', 2.6, 2.335, 0);
   I('pouf', 2.6, 2.6, 0); I('rug', 1.75, 4.88, 90, { w: 0.6, d: 0.9, pat: 'plain', c1: '#3A3D40' }); I('track', 2.6, 3.4, 90, { w: 0.8 });
   // ---- Spisestue: espresso table for four, beech chairs, striped rug, track light, wall mirror
   I('rug', 4.82, 1.5, 90, { w: 2.3, d: 1.6, pat: 'stripes', c1: '#E6E3DB', c2: '#2F4766' });
@@ -80,12 +138,12 @@ function defaultState() {
   I('sofa_l', 8.355, 5.705, 270, { w: 2.85, side: 'L', cl: 2.1 });
   I('coffee', 7.3, 5.95, 90); I('sideboard', 8.605, 7.85, 270); I('tablelamp', 8.62, 8.05, 270, { y: 0.85, style: 'mushroom', c1: '#C9A04B', c2: '#B38B3E' });
   I('tvbench', 3.85, 6.95, 90); I('tv', 3.86, 6.95, 90);
-  I('footstool', 5.6, 8.1, 0); I('radiator', 7.6, 8.37, 180, { w: 1.8 });
+  I('footstool', 5.6, 8.1, 0); I('radiator', livingWindowX, 8.37, 180, { w: 1.8 });
   I('pendant', 6.6, 6.35, 0, { style: 'drum', h: 0.3, w: 0.45, c1: '#EDE3D0' });
-  I('curtain', 7.6, 8.36, 180, { w: 2.6, c1: '#7A8DA0' });
+  I('curtain', livingWindowX, 8.36, 180, { w: livingCurtainWidth, c1: '#7A8DA0' });
   I('art', 8.81, 5.6, 270, { w: 0.9, h: 0.6, y: 1.3 }); I('shelf', 8.72, 4.75, 270, { w: 0.6, y: 1.55 });
   // ---- Soverom 1: navy bed base, light headboard, black nightstands, grey lamps, full-width white wardrobe
-  I('closet', 7.47, 3.89, 180, { w: 2.72, d: 0.58 });
+  closet(survey.builtIns.bedroom);
   I('rug', 7.25, 1.7, 90, { w: 2.3, d: 1.6, pat: 'shag', c1: '#A9A9AB' });
   I('bed_double', 7.805, 1.7, 270); I('nightstand', 8.645, 0.48, 270); I('nightstand', 8.645, 2.92, 270);
   I('tablelamp', 8.645, 0.48, 270, { y: 0.55 }); I('tablelamp', 8.645, 2.92, 270, { y: 0.55 });
@@ -99,7 +157,7 @@ function defaultState() {
   // ---- Balkong: grill, sage loungers, round rug, flowers
   I('grill', 3.95, -1.5, 90); I('lounger', 6.3, -1.15, 200); I('lounger', 7.05, -0.75, 250); I('side_table', 6.85, -1.55, 0);
   I('rug_round', 6.4, -1.0, 0, { w: 1.5, c1: '#E2D8C6', c2: '#B9A27F' });
-  return { v: STATE_VERSION, settings: { ...SETTINGS }, walls, rooms, items };
+  return { v: STATE_VERSION, surveyVersion: SURVEY_VERSION, settings: { ...SETTINGS }, walls, rooms, items };
 }
 
 // ---------- room detection: faces of the planar wall graph ----------

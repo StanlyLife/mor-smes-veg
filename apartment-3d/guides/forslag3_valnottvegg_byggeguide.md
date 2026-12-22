@@ -1,6 +1,6 @@
 # Komplett bygge- og kjøpsguide: Svevende valnøtt-hotellvegg (Forslag 3)
 
-**Rom:** Soverom 1 (Master) – Mor Smes veg 11C, 2008 Fjerdingby (`4,18 × 2,40 m` sengevegg)  
+**Soverom 1** · Mor Smes veg 11C, 2008 Fjerdingby. Se målene for sengeveggen øverst i byggeguiden i planleggeren.
 **Uttrykk:** *The Thief / Ett Hem* – store, rolige trefelter med 10 mm dype skyggefuger, varmhvit 2850K LED-halo, antikk messing og *Jotun Lady Minerals 1623 Marrakesh* kalkmaling mot mørkebrunt fiskebein.
 
 ![Visualisering av Forslag 3 på Soverom 1 i Mor Smes veg 11C](./images/forslag3_soverom.webp)
@@ -46,7 +46,7 @@ Du bor i et kjempegodt område for smart miksing av butikk og FINN: **Obs Bygg (
 ## 3. Målsatte tekniske monteringstegninger (Blad 1–4)
 
 ### Blad 1: Fasade & målsetting – Versjon A (367 cm) og Versjon B (249 cm)
-Viser nøyaktig symmetri på din **418 × 240 cm** sengevegg. Legg merke til hvorfor **367 cm (Versjon A)** ofte er smartere enn 418 cm helt inn i hjørnene: de **25,6 cm** kalkmalte sidemarginene matcher det **24 cm** toppfeltet, gir fri plass til hotellgardinen ved østvinduet, og gjør at du slipper å skråtilpasse dyre plater mot skjeve 1963-hjørner!
+Tegningen viser to forslag med faste platebredder. Kontrollmål den frie veggen mellom gardinen og garderobeskapet før du velger bredde. Trekk panelbredden fra den frie bredden og del resten på to for å få lik avstand på hver side. Ta høyde for skjeve hjørner og sjekk at skapdørene går fritt.
 
 ![Tegning 1: Fasade og målsetting for Soverom 1 – Versjon A og Versjon B](./images/tegning1_fasade_soverom1.webp)
 

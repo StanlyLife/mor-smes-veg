@@ -24,6 +24,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const uid = p => p + Math.random().toString(36).slice(2, 9);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cm = v => Math.round(v * 100);
+const openingCm = v => Math.round(v * 10000) / 100;
+const segmentM = v => v.toFixed(4).replace(/(\.\d{2}\d*?)0+$/, '$1').replace('.', ',');
 const fmtM = v => v.toFixed(2).replace('.', ',') + ' m';
 const fmtA = v => v.toFixed(1).replace('.', ',') + ' m²';
 function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
@@ -374,7 +376,7 @@ GEN.herring = o => {
 // Palermo 60002246. A rectangular repeat lets width and length stay independent.
 // The guide uses the same two-board lattice. Resample the height field before
 // computing normals so that highlights follow the grain in both directions.
-const PALERMO = { w: .10795, L: .6096, gap: .008, axis: 4.85 };
+const PALERMO = { w: survey.plank.width/1000, L: survey.plank.length/1000, gap: survey.plank.gap/1000, axis: survey.axis/1000 };
 GEN.palermo = o => {
   const { w, L } = PALERMO, S = o.res || TS, rows = 11;
   const raw = GEN.planks({ ...o, rows, pw: w, pl: L, fixed: true, aligned: true, seed: 91, bevel: .0015 });

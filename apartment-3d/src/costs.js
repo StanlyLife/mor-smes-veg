@@ -14,32 +14,13 @@ let lastComputed = null;
 let expandedRooms = new Set();
 let tenderTrade = 'all';
 
-// Exact inner room perimeters (m) reconciled to 03-state.js & Oppussingsbudsjett.xlsx at H=2.40 m
-const ROOM_PERIMETERS = {
-  r_living: 18.64,  // 2 * (5.18 + 4.14)
-  r_dining: 13.04,  // 2 * (2.34 + 4.18)
-  r_kitchen: 11.54, // 2 * (3.55 + 2.22)
-  r_bed1: 13.80,    // 2 * (2.72 + 4.18)
-  r_bed2: 10.50,    // 2 * (2.28 + 2.97)
-  r_entry: 10.62,   // L-shaped entré + gang til bad
-  r_bath: 7.72,     // 2 * (2.06 + 1.80)
-};
-const ROOM_DIMS_LABEL = {
-  r_living: '5,18 × 4,14 m',
-  r_dining: '2,34 × 4,18 m',
-  r_kitchen: '3,55 × 2,22 m',
-  r_bed1: '2,72 × 4,18 m',
-  r_bed2: '2,28 × 2,97 m',
-  r_entry: '2,28 × 1,09 m + gang 1,39 × 1,94 m',
-  r_bath: '2,06 × 1,80 m',
-};
-
+const costPrefix = selectedProjectPrefix();
 const STORAGE = {
   theme: 'msv11c.theme',
   lang: 'msv11c.lang',
-  calibration: 'msv11c.calibration',
-  budget: 'msv11c.budgetState',
-  quotes: 'msv11c.quotes',
+  calibration: costPrefix + 'calibration',
+  budget: costPrefix + 'budgetState',
+  quotes: costPrefix + 'quotes',
 };
 
 const I18N = {
@@ -89,73 +70,6 @@ const I18N = {
   },
 };
 
-function defaultExtras() {
-  return [
-    {
-      id: 'paint',
-      on: false,
-      label: 'Maling og grunning (vegger + tak)',
-      desc: 'Grunning + 2 strøk på sparklede vegger og tak i aktive rom. Materialer skaleres etter areal; haker du av «Male selv» trekkes malerarbeidet fra.',
-      materials: 10000,
-      labourMin: 22000,
-      labourMax: 38000,
-      supportsDiy: true,
-    },
-    {
-      id: 'trim',
-      on: false,
-      label: 'Listverk, gerikter og karmer',
-      desc: 'Fotlister, dør-/vindusgerikter og overgangslister i tørre rom (~75 lm), inkl. montering.',
-      materials: 9500,
-      labourMin: 12000,
-      labourMax: 22000,
-    },
-    {
-      id: 'floorPrep',
-      on: false,
-      label: 'Riving av gammelt gulv og avretting',
-      desc: 'Fjerning av eksisterende laminat, bortkjøring og lokal flytsparkling/oppretting før klikkvinyl.',
-      materials: 4500,
-      labourMin: 10000,
-      labourMax: 20000,
-    },
-    {
-      id: 'electrical',
-      on: false,
-      label: 'Generelt elektroarbeid og el-kontroll',
-      desc: 'Kontroll/utbedring av uautoriserte stikkontakter i stue (2025), ekstra punkter, dimmere og belysning.',
-      materials: 5000,
-      labourMin: 10000,
-      labourMax: 22000,
-    },
-    {
-      id: 'kitchenPipes',
-      on: false,
-      label: 'Utskifting av gamle rør/avløp kjøkken (TG2)',
-      desc: 'Tilstandsrapporten varsler eldre kobberrør og støpejernsavløp. Avsetning dersom rørlegger anbefaler bytte ved kjøkkenmontering.',
-      materials: 6000,
-      labourMin: 14000,
-      labourMax: 28000,
-    },
-  ];
-}
-
-function defaultScenario(data) {
-  const rooms = {};
-  for (const r of (data?.rooms ?? [])) rooms[r.id] = true;
-  return {
-    rooms,
-    diy: { floor: false, wallsInstall: false, wallsFill: false, ceiling: false, kitchenDemo: false, paint: false },
-    includeReserve: false,
-    includeKitchen: true,
-    includeCeilingPanels: true,
-    bathMode: 'tileOnTile', // 'none' | 'tileOnTile' | 'fullRehab'
-    bathDocExtra: { min: 0, max: 0 },
-    bathFullRehab: { min: 260000, max: 380000 },
-    extras: defaultExtras(),
-  };
-}
-
 function defaultQuotes() {
   return [
     { id: 'surfaces', label: 'Tømrer & maler (overflater + ev. listverk/maling)', vendor: '', amount: '', status: 'none' },
@@ -177,55 +91,16 @@ function lsSet(key, val) {
 }
 
 let lang = (() => { try { return localStorage.getItem(STORAGE.lang) === 'en' ? 'en' : 'nb'; } catch { return 'nb'; } })();
-let calibration = { ceilH: 2.4 };
+let calibration = null;
 let scenario = null;
 let quotes = defaultQuotes();
 
 function loadPrefs(data) {
   const savedCal = lsGet(STORAGE.calibration, null);
-  const baseH = data.assumptions?.ceilingHeight ?? 2.4;
+  const baseH = data.assumptions.ceilingHeight;
   calibration = { ceilH: Number.isFinite(savedCal?.ceilH) && savedCal.ceilH >= 2.0 && savedCal.ceilH <= 3.4 ? savedCal.ceilH : baseH };
 
-  const def = defaultScenario(data);
-  const saved = lsGet(STORAGE.budget, null);
-  if (saved && typeof saved === 'object') {
-    const rooms = { ...def.rooms };
-    if (saved.rooms && typeof saved.rooms === 'object') {
-      for (const k of Object.keys(rooms)) if (typeof saved.rooms[k] === 'boolean') rooms[k] = saved.rooms[k];
-    }
-    const extras = def.extras.map(d => {
-      const s = Array.isArray(saved.extras) ? saved.extras.find(x => x.id === d.id) : null;
-      if (!s) return d;
-      return {
-        ...d,
-        on: Boolean(s.on),
-        materials: Number.isFinite(Number(s.materials)) && Number(s.materials) >= 0 ? Number(s.materials) : d.materials,
-        labourMin: Number.isFinite(Number(s.labourMin)) && Number(s.labourMin) >= 0 ? Number(s.labourMin) : d.labourMin,
-        labourMax: Number.isFinite(Number(s.labourMax)) && Number(s.labourMax) >= 0 ? Number(s.labourMax) : d.labourMax,
-      };
-    });
-    scenario = {
-      rooms,
-      diy: { ...def.diy, ...(saved.diy || {}) },
-      includeReserve: Boolean(saved.includeReserve),
-      includeKitchen: saved.includeKitchen !== false,
-      includeCeilingPanels: saved.includeCeilingPanels !== false,
-      bathMode: ['none', 'tileOnTile', 'fullRehab'].includes(saved.bathMode) ? saved.bathMode : 'tileOnTile',
-      bathDocExtra: {
-        min: Number.isFinite(Number(saved.bathDocExtra?.min)) ? Math.max(0, Number(saved.bathDocExtra.min)) : 0,
-        max: Number.isFinite(Number(saved.bathDocExtra?.max)) ? Math.max(0, Number(saved.bathDocExtra.max)) : 0,
-      },
-      bathFullRehab: {
-        min: Number.isFinite(Number(saved.bathFullRehab?.min)) ? Math.max(0, Number(saved.bathFullRehab.min)) : def.bathFullRehab.min,
-        max: Number.isFinite(Number(saved.bathFullRehab?.max)) ? Math.max(0, Number(saved.bathFullRehab.max)) : def.bathFullRehab.max,
-      },
-      extras,
-    };
-    if (scenario.bathDocExtra.max < scenario.bathDocExtra.min) scenario.bathDocExtra.max = scenario.bathDocExtra.min;
-    if (scenario.bathFullRehab.max < scenario.bathFullRehab.min) scenario.bathFullRehab.max = scenario.bathFullRehab.min;
-  } else {
-    scenario = def;
-  }
+  scenario = readBudgetScenario(data, lsGet(STORAGE.budget, null));
 
   const savedQ = lsGet(STORAGE.quotes, null);
   const defQ = defaultQuotes();
@@ -285,7 +160,7 @@ function rangeElement(cost, className = '', currency = false) {
   return node;
 }
 
-// ---------- Strict Excel-to-JSON Validation (unchanged contract) ----------
+// ---------- Excel-to-JSON validation ----------
 function validateCost(cost) {
   assert(cost && typeof cost === 'object');
   for (const key of ['materials', 'labourMin', 'labourMax', 'min', 'max']) {
@@ -307,6 +182,9 @@ function validateBudget(data) {
     roomIds.add(room.id);
     assert(typeof room.name === 'string' && room.name.length > 0);
     assert(Number.isFinite(room.floorArea) && room.floorArea > 0 && Number.isFinite(room.wallArea) && room.wallArea > 0);
+    assert(Number.isFinite(room.wallPerimeter) && room.wallPerimeter > 0);
+    assert(Array.isArray(room.dimensions) && room.dimensions.every(pair => pair.length === 2 && pair.every(n => Number.isFinite(n) && n > 0)));
+    assert(Math.abs(room.dimensions.reduce((sum, [w, l]) => sum + w * l, 0) - room.floorArea) <= .001);
     for (const { key } of categories) validateCost(room[key]);
     for (const key of ['installationMin', 'installationMax', 'fillingMin', 'fillingMax']) {
       assert(Number.isFinite(room.walls[key]) && room.walls[key] >= 0);
@@ -333,20 +211,18 @@ function validateBudget(data) {
     assert(assumptions[key] && Number.isFinite(assumptions[key].min) && Number.isFinite(assumptions[key].max));
     assert(assumptions[key].min >= 0 && assumptions[key].max >= assumptions[key].min);
   }
-  if (assumptions.ceilingHeight !== undefined) assert(Number.isFinite(assumptions.ceilingHeight) && assumptions.ceilingHeight > 0);
-  if (assumptions.floorPackSize !== undefined) {
-    for (const key of ['floorPackSize', 'floorPackCount', 'floorPurchasedArea', 'floorRequiredArea']) {
-      assert(Number.isFinite(assumptions[key]) && assumptions[key] >= 0);
-    }
-    assert(assumptions.floorPackSize > 0 && Number.isInteger(assumptions.floorPackCount));
-    assert(Math.abs(assumptions.floorPurchasedArea - assumptions.floorPackSize * assumptions.floorPackCount) <= .001);
-    assert(Math.abs(assumptions.floorRequiredArea - data.rooms.reduce((sum, room) => sum + room.floorArea, 0) * (1 + assumptions.floorWaste)) <= .001);
-    for (const room of data.rooms) {
-      assert(Number.isFinite(room.floor.purchasedArea) && room.floor.purchasedArea >= 0);
-      assert(Math.abs(room.floor.materials - room.floor.purchasedArea * assumptions.floorMaterialPerM2) <= 1);
-    }
-    assert(Math.abs(data.rooms.reduce((sum, room) => sum + room.floor.purchasedArea, 0) - assumptions.floorPurchasedArea) <= .001);
+  assert(Number.isFinite(assumptions.ceilingHeight) && assumptions.ceilingHeight > 0);
+  for (const key of ['floorPackSize', 'floorPackCount', 'floorPurchasedArea', 'floorRequiredArea']) {
+    assert(Number.isFinite(assumptions[key]) && assumptions[key] >= 0);
   }
+  assert(assumptions.floorPackSize > 0 && Number.isInteger(assumptions.floorPackCount));
+  assert(Math.abs(assumptions.floorPurchasedArea - assumptions.floorPackSize * assumptions.floorPackCount) <= .001);
+  assert(Math.abs(assumptions.floorRequiredArea - data.rooms.reduce((sum, room) => sum + room.floorArea, 0) * (1 + assumptions.floorWaste)) <= .001);
+  for (const room of data.rooms) {
+    assert(Number.isFinite(room.floor.purchasedArea) && room.floor.purchasedArea >= 0);
+    assert(Math.abs(room.floor.materials - room.floor.purchasedArea * assumptions.floorMaterialPerM2) <= 1);
+  }
+  assert(Math.abs(data.rooms.reduce((sum, room) => sum + room.floor.purchasedArea, 0) - assumptions.floorPurchasedArea) <= .001);
   assert(Array.isArray(data.sources) && data.sources.every(source => typeof source.label === 'string' && typeof source.url === 'string'));
   assert(Array.isArray(data.excluded) && data.excluded.every(item => typeof item === 'string'));
   if (data.bathroom) validateBathroom(data.bathroom, data.totals.total);
@@ -396,209 +272,6 @@ function validateCeilingPanels(panels, data) {
 }
 
 // ---------- Interactive Computation Engine ----------
-function computeScenario(data, sc, cal) {
-  const a = data.assumptions;
-  const baseH = a.ceilingHeight ?? 2.4;
-  const deltaH = cal.ceilH - baseH;
-  const activeRooms = data.rooms.filter(r => sc.rooms[r.id] !== false);
-  const activeFloorArea = activeRooms.reduce((s, r) => s + r.floorArea, 0);
-  const floorRequiredArea = activeFloorArea * (1 + a.floorWaste);
-  const packSize = a.floorPackSize || 1.5;
-  const floorPackCount = activeFloorArea > 0 ? Math.ceil((floorRequiredArea - 1e-9) / packSize) : 0;
-  const floorPurchasedArea = floorPackCount * packSize;
-
-  let diySavingsMin = 0;
-  let diySavingsMax = 0;
-
-  const computedRooms = data.rooms.map(r => {
-    const included = sc.rooms[r.id] !== false;
-    const perim = ROOM_PERIMETERS[r.id] || 0;
-    const wallArea = Math.max(0.5, r.wallArea + perim * deltaH);
-    const floorArea = r.floorArea;
-    const purchasedArea = included && activeFloorArea > 0 ? floorPurchasedArea * (floorArea / activeFloorArea) : 0;
-    const floorMat = purchasedArea * a.floorMaterialPerM2;
-    const rawFloorLabMin = floorArea * a.floorInstallation.min;
-    const rawFloorLabMax = floorArea * a.floorInstallation.max;
-    const floorLabMin = sc.diy.floor ? 0 : rawFloorLabMin;
-    const floorLabMax = sc.diy.floor ? 0 : rawFloorLabMax;
-
-    const wallMat = wallArea * a.wallMaterialPerM2;
-    const rawInstMin = wallArea * a.wallInstallation.min;
-    const rawInstMax = wallArea * a.wallInstallation.max;
-    const instMin = sc.diy.wallsInstall ? 0 : rawInstMin;
-    const instMax = sc.diy.wallsInstall ? 0 : rawInstMax;
-    const rawFillMin = wallArea * a.wallFilling.min;
-    const rawFillMax = wallArea * a.wallFilling.max;
-    const fillMin = sc.diy.wallsFill ? 0 : rawFillMin;
-    const fillMax = sc.diy.wallsFill ? 0 : rawFillMax;
-
-    const rawCeilMin = floorArea * a.ceilingFilling.min;
-    const rawCeilMax = floorArea * a.ceilingFilling.max;
-    const ceilMin = sc.diy.ceiling ? 0 : rawCeilMin;
-    const ceilMax = sc.diy.ceiling ? 0 : rawCeilMax;
-
-    if (included) {
-      diySavingsMin += (rawFloorLabMin - floorLabMin) + (rawInstMin - instMin) + (rawFillMin - fillMin) + (rawCeilMin - ceilMin);
-      diySavingsMax += (rawFloorLabMax - floorLabMax) + (rawInstMax - instMax) + (rawFillMax - fillMax) + (rawCeilMax - ceilMax);
-    }
-
-    const floor = {
-      materials: included ? floorMat : r.floor.materials,
-      labourMin: floorLabMin,
-      labourMax: floorLabMax,
-      min: (included ? floorMat : r.floor.materials) + floorLabMin,
-      max: (included ? floorMat : r.floor.materials) + floorLabMax,
-      purchasedArea,
-    };
-    const walls = {
-      materials: wallMat,
-      installationMin: instMin,
-      installationMax: instMax,
-      fillingMin: fillMin,
-      fillingMax: fillMax,
-      labourMin: instMin + fillMin,
-      labourMax: instMax + fillMax,
-      min: wallMat + instMin + fillMin,
-      max: wallMat + instMax + fillMax,
-    };
-    const ceiling = {
-      materials: 0,
-      labourMin: ceilMin,
-      labourMax: ceilMax,
-      min: ceilMin,
-      max: ceilMax,
-    };
-    const total = {
-      materials: floor.materials + walls.materials,
-      labourMin: floor.labourMin + walls.labourMin + ceiling.labourMin,
-      labourMax: floor.labourMax + walls.labourMax + ceiling.labourMax,
-      min: floor.min + walls.min + ceiling.min,
-      max: floor.max + walls.max + ceiling.max,
-    };
-    return { ...r, included, wallArea, floorArea, floor, walls, ceiling, total };
-  });
-
-  const sumCat = key => {
-    const inc = computedRooms.filter(r => r.included);
-    const materials = inc.reduce((s, r) => s + r[key].materials, 0);
-    const labourMin = inc.reduce((s, r) => s + r[key].labourMin, 0);
-    const labourMax = inc.reduce((s, r) => s + r[key].labourMax, 0);
-    return { materials, labourMin, labourMax, min: materials + labourMin, max: materials + labourMax };
-  };
-  const surfaces = {
-    floor: sumCat('floor'),
-    walls: sumCat('walls'),
-    ceiling: sumCat('ceiling'),
-    total: sumCat('total'),
-    activeCount: activeRooms.length,
-    activeFloorArea,
-    activeWallArea: computedRooms.filter(r => r.included).reduce((s, r) => s + r.wallArea, 0),
-    floorPackCount,
-    floorPurchasedArea,
-    floorRequiredArea,
-  };
-
-  // Bathroom
-  const baseBath = data.bathroom.scenarios[0];
-  const docMin = sc.bathDocExtra.min || 0;
-  const docMax = Math.max(docMin, sc.bathDocExtra.max || 0);
-  const tileOnTileTotal = {
-    materials: baseBath.total.materials,
-    labourMin: baseBath.total.labourMin + docMin,
-    labourMax: baseBath.total.labourMax + docMax,
-    min: baseBath.total.min + docMin,
-    max: baseBath.total.max + docMax,
-  };
-  let bathCost = { min: 0, max: 0, materials: 0, labourMin: 0, labourMax: 0 };
-  if (sc.bathMode === 'tileOnTile') bathCost = tileOnTileTotal;
-  else if (sc.bathMode === 'fullRehab') {
-    const mn = sc.bathFullRehab.min, mx = Math.max(mn, sc.bathFullRehab.max);
-    bathCost = { min: mn, max: mx, materials: 0, labourMin: mn, labourMax: mx };
-  }
-
-  // Kitchen
-  const kitchenItems = data.kitchen.items.map(it => {
-    const isDemoDiy = it.id === 'demolition' && sc.diy.kitchenDemo;
-    if (isDemoDiy && sc.includeKitchen) {
-      diySavingsMin += it.labourMin;
-      diySavingsMax += it.labourMax;
-    }
-    const labourMin = isDemoDiy ? 0 : it.labourMin;
-    const labourMax = isDemoDiy ? 0 : it.labourMax;
-    return { ...it, isDemoDiy, labourMin, labourMax, min: it.materials + labourMin, max: it.materials + labourMax };
-  });
-  const kitchenActiveTotal = {
-    materials: kitchenItems.reduce((s, x) => s + x.materials, 0),
-    labourMin: kitchenItems.reduce((s, x) => s + x.labourMin, 0),
-    labourMax: kitchenItems.reduce((s, x) => s + x.labourMax, 0),
-    min: kitchenItems.reduce((s, x) => s + x.min, 0),
-    max: kitchenItems.reduce((s, x) => s + x.max, 0),
-  };
-  const kitchenCost = sc.includeKitchen ? kitchenActiveTotal : { materials: 0, labourMin: 0, labourMax: 0, min: 0, max: 0 };
-
-  // Ceiling panels (spiletak) + replacement credit (only when r_entry is included and not DIY ceiling)
-  const cp = data.ceilingPanels;
-  const entryIncluded = sc.rooms.r_entry !== false;
-  const creditMin = (entryIncluded && !sc.diy.ceiling) ? cp.replacementCredit.min : 0;
-  const creditMax = (entryIncluded && !sc.diy.ceiling) ? cp.replacementCredit.max : 0;
-  const ceilingNet = sc.includeCeilingPanels
-    ? { min: cp.total.min - creditMin, max: cp.total.max - creditMax, creditMin, creditMax, gross: cp.total }
-    : { min: 0, max: 0, creditMin: 0, creditMax: 0, gross: cp.total };
-
-  // Extras (unpriced essentials)
-  const extrasComputed = sc.extras.map(ex => {
-    const paintDiy = ex.id === 'paint' && sc.diy.paint;
-    const lMin = paintDiy ? 0 : ex.labourMin;
-    const lMax = paintDiy ? 0 : ex.labourMax;
-    if (ex.on && paintDiy) {
-      diySavingsMin += ex.labourMin;
-      diySavingsMax += ex.labourMax;
-    }
-    return { ...ex, paintDiy, effLabourMin: lMin, effLabourMax: lMax, min: ex.materials + lMin, max: ex.materials + lMax };
-  });
-  const extrasTotal = {
-    min: extrasComputed.filter(x => x.on).reduce((s, x) => s + x.min, 0),
-    max: extrasComputed.filter(x => x.on).reduce((s, x) => s + x.max, 0),
-  };
-
-  // Subtotal before reserve
-  const subtotalMin = surfaces.total.min + kitchenCost.min + bathCost.min + ceilingNet.min + extrasTotal.min;
-  const subtotalMax = surfaces.total.max + kitchenCost.max + bathCost.max + ceilingNet.max + extrasTotal.max;
-  const reserveRate = a.reserve ?? 0.15;
-  const reserveMin = sc.includeReserve ? subtotalMin * reserveRate : 0;
-  const reserveMax = sc.includeReserve ? subtotalMax * reserveRate : 0;
-  const grandTotal = { min: subtotalMin + reserveMin, max: subtotalMax + reserveMax };
-
-  const isModified = Math.abs(deltaH) > 0.001
-    || Object.values(sc.rooms).some(v => v === false)
-    || Object.values(sc.diy).some(Boolean)
-    || sc.includeReserve
-    || !sc.includeKitchen
-    || !sc.includeCeilingPanels
-    || sc.bathMode !== 'tileOnTile'
-    || docMin > 0 || docMax > 0
-    || sc.extras.some(x => x.on);
-
-  return {
-    rooms: computedRooms,
-    surfaces,
-    tileOnTileTotal,
-    bathCost,
-    kitchenItems,
-    kitchenActiveTotal,
-    kitchenCost,
-    ceilingNet,
-    extras: extrasComputed,
-    extrasTotal,
-    subtotal: { min: subtotalMin, max: subtotalMax },
-    reserve: { rate: reserveRate, min: reserveMin, max: reserveMax },
-    grandTotal,
-    diySavings: { min: diySavingsMin, max: diySavingsMax },
-    isModified,
-    deltaH,
-  };
-}
-
 // ---------- Rendering Helpers ----------
 function costLine(label, value, className = '') {
   const line = el('div', `cost-line ${className}`.trim());
@@ -957,10 +630,10 @@ function renderCeilingPanels(data, c) {
     return row;
   }));
   const credit = panels.replacementCredit;
-  const creditActive = scenario.rooms.r_entry !== false && !scenario.diy.ceiling;
+  const creditActive = scenario.includeCeilingPanels && scenario.rooms.r_entry !== false && !scenario.diy.ceiling;
   $('ceiling-credit').textContent = creditActive
     ? `Erstatter sparkling på ${areaFormat.format(credit.area)} m² i gangen som allerede ligger i rombudsjettet. Fratrekk: ${range(credit, true)}.`
-    : `Fratrekk for taksparkling i gang (0 kr) gjelder ikke når Entré er utelatt eller taksparkling er satt som egeninnsats.`;
+    : `Ingen fratrekk. Spiletak og entré må begge være valgt og taksparkling må være satt til fagarbeid.`;
   $('ceiling-deltas').replaceChildren(
     costLine('Netto tillegg, lavt anslag', signedAmount(panels.total.min - (creditActive ? credit.min : 0))),
     costLine('Netto tillegg, høyt anslag', signedAmount(panels.total.max - (creditActive ? credit.max : 0))),
@@ -1008,7 +681,9 @@ function renderExtras(c) {
     titleWrap.append(st);
     lbl.append(cb, titleWrap);
     head.append(lbl, el('span', 'extra-total', range({ min: ex.min, max: ex.max }, true)));
-    card.append(head, el('p', 'extra-desc', ex.desc));
+    const scope = ex.noRooms ? ' Velg rom for å ta med denne posten.'
+      : ex.id === 'paint' ? ` Valgt areal er ${areaFormat.format(c.paintArea)} m².` : '';
+    card.append(head, el('p', 'extra-desc', ex.desc + scope));
 
     const inputs = el('div', 'extra-inputs');
     for (const [field, name] of [['materials', 'Materiell (kr)'], ['labourMin', 'Arbeid min (kr)'], ['labourMax', 'Arbeid maks (kr)']]) {
@@ -1035,6 +710,10 @@ function renderExtras(c) {
   $('extras-list').replaceChildren(frag);
 }
 
+function reserveLabel(c) {
+  return `${areaFormat.format(c.reserve.rate * 100)} % reserve`;
+}
+
 function renderProjectTotals(data, c) {
   $('project-section').hidden = !data.kitchen;
   if (!data.kitchen) return;
@@ -1046,7 +725,7 @@ function renderProjectTotals(data, c) {
   else if (scenario.bathMode === 'fullRehab') rows.push(['Bad · full våtromsrenovering (TG3)', range(c.bathCost, true)]);
   if (scenario.includeCeilingPanels) rows.push(['Spiletak (netto etter fratrekk taksparkling)', range(c.ceilingNet, true)]);
   if (c.extrasTotal.max > 0) {
-    const n = c.extras.filter(x => x.on).length;
+    const n = c.extras.filter(x => x.on && !x.noRooms).length;
     rows.push([`Tillegg utenfor Excel (${n} ${n === 1 ? 'post' : 'poster'})`, range(c.extrasTotal, true)]);
   }
   if (scenario.includeReserve) {
@@ -1062,11 +741,11 @@ function renderProjectTotals(data, c) {
   }
   if (c.diySavings.max > 0) {
     const sr = el('div', 'pb-row pb-savings');
-    sr.append(el('dt', '', 'Spart ved valgt egeninnsats'), el('dd', '', `−${range(c.diySavings, true)}`));
+    sr.append(el('dt', '', 'Egeninnsats, allerede trukket fra før reserve'), el('dd', '', range(c.diySavings, true)));
     frag.append(sr);
   }
   const gr = el('div', 'pb-row pb-grand');
-  gr.append(el('dt', '', scenario.includeReserve ? 'Estimert total inkl. 15 % reserve' : 'Estimert total (før reserve)'), el('dd', '', range(c.grandTotal, true)));
+  gr.append(el('dt', '', scenario.includeReserve ? `Estimert total inkl. ${reserveLabel(c)}` : 'Estimert total (før reserve)'), el('dd', '', range(c.grandTotal, true)));
   frag.append(gr);
   dl.replaceChildren(frag);
 
@@ -1077,7 +756,7 @@ function renderProjectTotals(data, c) {
         ['Overflater + kjøkken + spiletak + flis på flis på bad', data.ceilingPanels.projectTotals[1]],
       ]
     : [['Overflater + nytt kjøkken', data.kitchen.projectTotal]];
-  $('project-scope').textContent = `Valgt scenario · Inkl. mva. · ${scenario.includeReserve ? 'Inkl. 15 % reserve' : 'Før reserve'}`;
+  $('project-scope').textContent = `Valgt scenario · Inkl. mva. · ${scenario.includeReserve ? `Inkl. ${reserveLabel(c)}` : 'Før reserve'}`;
   $('project-options').replaceChildren(...projects.map(([label, cost]) => {
     const option = el('div', 'project-option');
     const value = el('dd');
@@ -1088,16 +767,16 @@ function renderProjectTotals(data, c) {
 }
 
 function tradeBudgets(c) {
-  const extraSurface = c.extras.filter(x => x.on && ['paint', 'trim', 'floorPrep'].includes(x.id));
-  const extraTech = c.extras.filter(x => x.on && ['electrical', 'kitchenPipes'].includes(x.id));
+  const extraSurface = c.extras.filter(x => x.on && surfaceExtras.includes(x.id));
+  const extraTech = c.extras.filter(x => x.on && technicalExtras.includes(x.id));
   return {
     surfaces: {
-      min: c.surfaces.total.min + extraSurface.reduce((s, x) => s + x.min, 0),
-      max: c.surfaces.total.max + extraSurface.reduce((s, x) => s + x.max, 0),
+      min: c.surfaces.total.min - c.ceilingNet.creditMin + extraSurface.reduce((s, x) => s + x.min, 0),
+      max: c.surfaces.total.max - c.ceilingNet.creditMax + extraSurface.reduce((s, x) => s + x.max, 0),
     },
     bathroom: { min: c.bathCost.min, max: c.bathCost.max },
     kitchen: { min: c.kitchenCost.min, max: c.kitchenCost.max },
-    ceilingPanels: { min: Math.max(0, c.ceilingNet.min), max: Math.max(0, c.ceilingNet.max) },
+    ceilingPanels: { min: c.ceilingNet.min + c.ceilingNet.creditMin, max: c.ceilingNet.max + c.ceilingNet.creditMax },
     technical: {
       min: extraTech.reduce((s, x) => s + x.min, 0),
       max: extraTech.reduce((s, x) => s + x.max, 0),
@@ -1196,7 +875,7 @@ function renderBasis(data) {
   const a = data.assumptions;
   const rateRange = rate => `${amount(rate.min, false)}–${amount(rate.max, false)} kr/m²`;
   const rates = [
-    ['Gulv, innkjøpspris', `${amount(a.floorMaterialPerM2, false)} kr/m²`],
+    ['Gulv, referansepris Gerflor', `${amount(a.floorMaterialPerM2, false)} kr/m²`],
     ['Kapp, gulv', `${areaFormat.format(a.floorWaste * 100)} %`],
     ['Gulv, legging', rateRange(a.floorInstallation)],
     ['Vegger, materialanslag', `${amount(a.wallMaterialPerM2, false)} kr/m²`],
@@ -1213,6 +892,7 @@ function renderBasis(data) {
   $('rates').replaceChildren(...rates.map(([label, value]) => costLine(label, value)));
   const scopes = [
     ...(a.ceilingHeight === undefined ? [] : [`Takhøyde ${areaFormat.format(a.ceilingHeight)} m er antatt i Excel-grunnlaget og må kontrollmåles.`]),
+    'Pris og pakningsstørrelse for gulv er anslag basert på Gerflor. Tilbudsforespørselen gjelder BerryAlloc Palermo. Be om faktisk pakningsstørrelse, kapp og pris før bestilling.',
     'Gulvareal inkluderer fast innredning. Areal rundt kjøkken og skap må kontrollmåles før bestilling.',
     ...(a.floorPackSize === undefined ? [] : ['Gulvmateriell fordeles etter romareal fra ett felles innkjøp, avrundet til hele pakker.']),
     'Riving av eksisterende gulv og større avretting er ikke priset i romtabellen.',
@@ -1228,22 +908,22 @@ function renderBasis(data) {
 function renderSummaryAndControls(data, c) {
   $('hero-range').replaceChildren(rangeElement(c.grandTotal, '', true));
   $('hero-label').textContent = scenario.includeReserve
-    ? 'Valgt prosjekttotal (inkl. 15 % reserve)'
+    ? `Valgt prosjekttotal (inkl. ${reserveLabel(c)})`
     : 'Valgt prosjekttotal (før reserve)';
 
   const badges = [];
-  if (scenario.includeReserve) badges.push(el('span', 'hero-pill warn', `+15 % reserve (${range(c.reserve, true)})`));
-  if (c.diySavings.max > 0) badges.push(el('span', 'hero-pill ok', `Egeninnsats sparer ${range(c.diySavings, true)}`));
+  if (scenario.includeReserve) badges.push(el('span', 'hero-pill warn', `+${reserveLabel(c)} (${range(c.reserve, true)})`));
+  if (c.diySavings.max > 0) badges.push(el('span', 'hero-pill ok', `Spart før reserve med egeninnsats · ${range(c.diySavings, true)}`));
   if (scenario.bathMode === 'fullRehab') badges.push(el('span', 'hero-pill warn', 'Inkl. full våtrom (TG3)'));
   if (Math.abs(c.deltaH) > 0.001) badges.push(el('span', 'hero-pill', `Takhøyde ${areaFormat.format(calibration.ceilH)} m`));
-  const extrasOn = c.extras.filter(x => x.on).length;
+  const extrasOn = c.extras.filter(x => x.on && !x.noRooms).length;
   if (extrasOn > 0) badges.push(el('span', 'hero-pill', `+${extrasOn} tillegg utenfor Excel`));
   $('hero-badges').replaceChildren(...badges);
 
   for (const { key } of categories.slice(0, 3)) {
     $(`${key}-range`).replaceChildren(rangeElement(c.surfaces[key], '', true));
   }
-  $('floor-scope').textContent = `Fiskeben klikkvinyl · ${c.surfaces.floorPackCount} pakker (${areaFormat.format(c.surfaces.floorPurchasedArea)} m²)`;
+  $('floor-scope').textContent = `Anslag med Gerflor · ${c.surfaces.floorPackCount} pakker (${areaFormat.format(c.surfaces.floorPurchasedArea)} m²)`;
   $('walls-scope').textContent = `Rehabplater + sparkling · ${areaFormat.format(c.surfaces.activeWallArea)} m²`;
   $('ceiling-scope').textContent = scenario.diy.ceiling ? 'Taksparkling · egeninnsats' : 'Kun sparkling · arbeid';
   $('total-area').textContent = `${c.surfaces.activeCount} av ${c.rooms.length} rom · ${areaFormat.format(c.surfaces.activeFloorArea)} m² gulv · ${areaFormat.format(c.surfaces.activeWallArea)} m² netto vegg`;
@@ -1265,6 +945,7 @@ function renderSummaryAndControls(data, c) {
   // Sync top config controls
   $('tog-kitchen').setAttribute('aria-pressed', String(scenario.includeKitchen));
   $('tog-ceiling').setAttribute('aria-pressed', String(scenario.includeCeilingPanels));
+  $('tog-reserve').textContent = '+ ' + reserveLabel(c);
   $('tog-reserve').setAttribute('aria-pressed', String(scenario.includeReserve));
   for (const btn of document.querySelectorAll('[data-bath-mode]')) {
     btn.classList.toggle('on', btn.dataset.bathMode === scenario.bathMode);
@@ -1279,14 +960,14 @@ function renderSummaryAndControls(data, c) {
     badge.textContent = `Kalibrert (${c.deltaH > 0 ? '+' : ''}${Math.round(c.deltaH * 100)} cm)`;
     badge.classList.add('custom');
   } else {
-    badge.textContent = 'Antatt 2,40 m';
+    badge.textContent = `Antatt ${data.assumptions.ceilingHeight.toFixed(2).replace('.', ',')} m`;
     badge.classList.remove('custom');
   }
   $('reset-scenario').hidden = !c.isModified;
   $('config-status').textContent = c.isModified
     ? 'Tilpasset scenario aktivt · Lagres lokalt i nettleseren og synkes med 3D-planleggeren.'
     : 'Excel-grunnlag aktivt · Endringer lagres lokalt i nettleseren og synkes med 3D-planleggeren.';
-  $('budget-meta').textContent = `Budsjettanslag · Inkl. mva. · ${scenario.includeReserve ? 'Inkl. 15 % reserve' : 'Før reserve'}`;
+  $('budget-meta').textContent = `Budsjettanslag · Inkl. mva. · ${scenario.includeReserve ? `Inkl. ${reserveLabel(c)}` : 'Før reserve'}`;
 }
 
 function rerender() {
@@ -1300,94 +981,134 @@ function rerender() {
   renderExtras(lastComputed);
   renderProjectTotals(rawData, lastComputed);
   renderQuotes(lastComputed);
+  if (!$('tender-modal').hidden) renderTender();
 }
 
 // ---------- Tender Brief (Anbudsgrunnlag) Generator ----------
+function tenderScope(c, sc) {
+  const trades = {
+    surfaces: c.surfaces.activeCount > 0,
+    bathroom: sc.bathMode !== 'none',
+    kitchen: sc.includeKitchen,
+    ceiling: sc.includeCeilingPanels,
+    technical: c.extras.some(x => x.on && technicalExtras.includes(x.id)),
+  };
+  return { ...trades, all: Object.values(trades).some(Boolean) };
+}
+
 function buildTenderText(trade) {
   const d = rawData, c = lastComputed;
   if (!d || !c) return '';
+  const scope = tenderScope(c, scenario);
+  if (!scope[trade]) return '';
+  const wants = key => scope[key] && (trade === 'all' || trade === key);
+  const extra = key => c.extras.some(x => x.on && x.id === key);
+  const area = v => areaFormat.format(v) + ' m²';
+  const length = v => v.toFixed(2).replace('.', ',') + ' m';
+  const dimensions = ([w, l]) => w.toFixed(2).replace('.', ',') + ' × ' + length(l);
+  const roomDims = r => r.dimensions.map(dimensions).join(' + gang ');
   const lines = [
-    'TILBUDSFORESPØRSEL / ANBUDSGRUNNLAG',
-    'Eiendom: Mor Smes veg 11C, 2008 Fjerdingby (3. etg., selveier, byggeår 1963, BRA-i 69 m²)',
-    `Antatt / kalibrert takhøyde: ${calibration.ceilH.toFixed(2).replace('.', ',')} m (alle mål må kontrollmåles på befaring)`,
-    `Dato: ${new Date().toISOString().slice(0, 10)} · Alle priser bes oppgitt i NOK inkl. mva., spesifisert på materiell og arbeid.`,
-    '',
+    'TILBUDSFORESPØRSEL · MOR SMES VEG 11C',
+    '2008 Fjerdingby, 3. etasje, selveier, byggeår 1963.',
+    `Takhøyden er satt til ${length(calibration.ceilH)}. Kontroller alle mål på befaring.`,
+    `${dateFormat.format(new Date())} · Oppgi priser i kroner inkl. mva. fordelt på materiell og arbeid.`,
   ];
 
-  const addSurfaces = () => {
-    lines.push('=== 1. OVERFLATER (TØMRER / MALER) ===');
-    lines.push('Rom som inngår:');
+  if (wants('surfaces')) {
+    const { rooms, diy } = scenario;
+    lines.push('', 'OVERFLATER');
     for (const r of c.rooms.filter(x => x.included)) {
-      lines.push(`- ${r.name} (${ROOM_DIMS_LABEL[r.id] || ''}): ${areaFormat.format(r.floorArea)} m² gulv/tak · ${areaFormat.format(r.wallArea)} m² netto veggflate`);
+      lines.push(`- ${r.name} (${roomDims(r)}) · ${area(r.floorArea)} gulv og tak · ${area(r.wallArea)} netto vegg`);
     }
-    lines.push(`Sum aktive rom: ${areaFormat.format(c.surfaces.activeFloorArea)} m² gulv · ${areaFormat.format(c.surfaces.activeWallArea)} m² netto vegg.`);
-    lines.push('Ønsket utførelse:');
-    lines.push(`- Gulv: Fiskeben klikkvinyl m/integrert underlag (ref. Gerflor Virtuo 55 Rigid Acoustic Herringbone). Samlet anslått behov inkl. 15 % kapp: ${c.surfaces.floorPackCount} pakker (${areaFormat.format(c.surfaces.floorPurchasedArea)} m²). NB: skal ligge flytende rundt fast kjøkkeninnredning.`);
-    if (scenario.diy.floor) lines.push('  (Gulvlegging planlegges som egeninnsats – ber ev. kun om pris på avretting/forarbeid.)');
-    lines.push('- Vegger: Montering av 6,5 mm rehabgips over eksisterende strukturert tapet, skjøtsparkling og sliping klart til maling.');
-    lines.push('- Tak: Helsparkling av eksisterende betong-/puss-tak i aktive rom (unntatt gang til bad dersom spiletak velges).');
-    const extrasSurf = c.extras.filter(x => x.on && ['paint', 'trim', 'floorPrep'].includes(x.id));
-    if (extrasSurf.length) {
-      lines.push('Ønskede tilleggsposter i samme tilbud:');
-      for (const ex of extrasSurf) lines.push(`- ${ex.label}: ${ex.desc}`);
-    }
-    lines.push('');
-  };
+    lines.push(`Til sammen ${area(c.surfaces.activeFloorArea)} gulv og ${area(c.surfaces.activeWallArea)} netto vegg.`);
+    lines.push('', 'Gulv');
+    lines.push(diy.floor
+      ? 'Vi legger gulvet selv. Gi kun pris på levering av BerryAlloc Palermo 60002246 i fiskebein.'
+      : 'Vi ønsker levering og legging av BerryAlloc Palermo 60002246 i fiskebein.');
+    lines.push('Beregn pakkebehov med kapp og en frise av samme planketype langs faste kanter. Frisen forutsetter skriftlig avklaring fra produsenten.');
+    if (rooms.r_dining && rooms.r_living) lines.push('Sentrer mønsteret i buen mellom spisestue og stue. Hold åpningen fri for frise.');
+    if (rooms.r_kitchen) lines.push('Kontroller netto gulvareal ved faste skap og åpne nisjer på kjøkkenet.');
+    if (extra('floorPrep')) lines.push('Pris riving, bortkjøring og avretting separat.');
 
-  const addBathroom = () => {
-    lines.push('=== 2. BAD (FLISLEGGER / VÅTROM) ===');
-    lines.push(`Mål (foreløpige): ${areaFormat.format(d.bathroom.floorArea)} m² gulv (2,06 × 1,80 m) · ${areaFormat.format(d.bathroom.wallArea)} m² netto vegg (flishøyde 2,20 m minus dør 0,70 × 2,00 m).`);
-    lines.push('Viktig fra tilstandsrapport (Anticimex 11.09.2026):');
-    lines.push('- TG3: Sluk kun i dusjsone; vann utenfor dusj når ikke sluk.');
-    lines.push('- TG2: Bom i enkelte veggfliser, svertesopp i silikon, riss/mangler i gulvfuger, svakt fall til sluk.');
-    lines.push('- Badet ble opplyst pusset opp av fagfolk i 2019.');
+    lines.push('', 'Vegger');
+    lines.push(diy.wallsInstall
+      ? 'Vi monterer platene selv. Gi pris på levering av 6,5 mm rehabgips med festemidler.'
+      : 'Vi ønsker levering og montering av 6,5 mm rehabgips med festemidler over eksisterende tapet.');
+    if (!diy.wallsFill) lines.push('Ta med skjøtsparkling og sliping av veggene til maleklar overflate.');
+    if (!diy.ceiling) {
+      const omitHall = rooms.r_entry && scenario.includeCeilingPanels;
+      lines.push('', 'Tak', 'Vi ønsker pris på arbeid med helsparkling av eksisterende tak.' +
+        (omitHall ? ' Hold gangen med spiletak utenfor.' : ''));
+    }
+    if (extra('paint')) {
+      lines.push('', 'Maling', `Areal for grunning og to strøk er ca. ${area(c.paintArea)}.`,
+        diy.paint ? 'Vi maler selv. Gi kun pris på grunning og maling.' : 'Ta med materiell og malerarbeid.');
+    }
+    if (extra('trim')) lines.push('', 'Listverk', 'Ta med fotlister, gerikter og overgangslister med montering i valgte rom.');
+  }
+
+  if (wants('bathroom')) {
+    const bath = d.bathroom;
+    const { width, depth, height, doorWidth, doorHeight } = bath.assumptions;
+    lines.push('', 'BAD', `Badet måler ${dimensions([width, depth])}, med ${area(bath.floorArea)} gulv.`);
+    lines.push('Tilstandsrapporten fra Anticimex 11.09.2026 oppgir TG3 for slukplassering og avrenning og TG2 for blant annet bom i veggfliser og mangler i gulvfuger. Vurder forholdene på befaring.');
     if (scenario.bathMode === 'fullRehab') {
-      lines.push('Valgt omfang: FULL VÅTROMSRENOVERING (utbedring av TG3, riving, nytt sluk/fall, ny membran, våtromsplater, rør/elektro, flislegging og komplett FDV/våtromsdokumentasjon).');
+      lines.push('Vi ønsker full våtromsrenovering med utbedring av TG3, riving, nytt sluk og fall, membran, våtromsplater, rør, elektro, flislegging og komplett dokumentasjon.');
     } else {
-      lines.push('Valgt omfang: FLIS PÅ FLIS (betinget av faglig godkjenning på befaring).');
-      lines.push('- Referanseflis: Terra Chiaro 5×5 mosaikk på gulv (5 pakker / 4,95 m²) og Genesis Dove 60×60 på vegg (12 pakker / 17,28 m²).');
-      lines.push('- Ber om pris inkl. rengjøring, rubbing, primer, lim, fug, silikon og sluttdokumentasjon/FDV på utført arbeid, samt vurdering på befaring av om flis på flis kan anbefales.');
+      const { floor, walls } = bath.materialQuantities;
+      const packs = q => `${q.packCount} pakker, ${area(q.purchasedArea)}`;
+      lines.push('Vi ønsker flis på flis dersom faglig vurdering på befaring tillater det.');
+      lines.push(`Veggarealet er ${area(bath.wallArea)} ved ${length(height)} flishøyde med fratrekk for dør på ${dimensions([doorWidth, doorHeight])}.`);
+      lines.push(`- Gulv · Terra Chiaro 5×5 mosaikk (${packs(floor)})`,
+        `- Vegger · Genesis Dove 60×60 (${packs(walls)})`);
+      lines.push('Ta med rengjøring, rubbing, primer, lim, fug, silikon og sluttdokumentasjon for utført arbeid. Spesifiser eventuell egen pris for dokumentasjon.');
     }
-    lines.push('');
-  };
+  }
 
-  const addKitchen = () => {
-    lines.push('=== 3. KJØKKEN (MONTERING / RIVING / TILKOPLING) ===');
-    lines.push('Rom: Kjøkken 3,55 × 2,22 m (7,88 m²), eksisterende U-form beholdes.');
-    lines.push('- System: IKEA METOD (ca. 15 skapmoduler) + malte profilerte spesialfronter (ref. Noremax) + 3 × 246 cm laminatbenkeplate (ref. SÄLJAN) + 6 integrerte hvitevarer.');
-    lines.push('- Ber om pris på: kontrollmåling, montering av skrog/benkeplate med hjørneskjøter og tilpasning av spesialfronter, samt ' + (scenario.diy.kitchenDemo ? '(riving utføres som egeninnsats).' : 'riving og bortkjøring av gammelt kjøkken.'));
-    lines.push('- Ber også om rørlegger- og elektrikertilkopling ved eksisterende punkter (inkl. komfyrvakt og lekkasjestopper/Waterguard).');
-    lines.push('');
-  };
+  if (wants('kitchen')) {
+    const room = c.rooms.find(r => r.id === 'r_kitchen');
+    const k = d.kitchen.assumptions;
+    const count = d.kitchen.appliances.reduce((sum, x) => sum + x.quantity, 0);
+    lines.push('', 'KJØKKEN', `Kjøkkenet måler ${roomDims(room)} (${area(room.floorArea)}). Vi beholder U-formen.`);
+    lines.push(`Vi ønsker IKEA METOD med ca. ${k.cabinetModules} skapmoduler og ${count} nye hvitevarer. ${k.frontFinish} og ca. ${length(k.worktopLength)} laminatbenkeplate.`);
+    lines.push('Ta med kontrollmåling, levering, montering av skrog og benkeplate med hjørneskjøter samt tilpasning av spesialfronter.');
+    if (!scenario.diy.kitchenDemo) lines.push('Ta med riving og bortkjøring av gammelt kjøkken.');
+    lines.push('Ta med rørlegger- og elektrikertilkopling ved eksisterende punkter, inkludert komfyrvakt og lekkasjestopper.');
+  }
 
-  const addCeiling = () => {
-    lines.push('=== 4. SPILETAK (BAD OG GANG TIL BAD) ===');
-    lines.push(`Produktreferanse: ${d.ceilingPanels.product.label} (fuktbestandig HDPS, 1,2 × 12,1 × 270 cm).`);
-    lines.push('- Bad: 2,06 × 1,80 m (3,71 m²) → 15 hele paneler (legges langs 2,06 m). Tilpassing av eksisterende downlights + ventilasjon.');
-    lines.push('- Gang til bad: 1,94 × 1,39 m (2,70 m²) → 12 hele paneler (legges langs 1,94 m).');
-    lines.push('- NB: Produktets leveringstid/pris må bekreftes før bestilling. Ber om pris på montering (lim/skjult innfesting) og avslutningslister.');
-    lines.push('');
-  };
+  if (wants('ceiling')) {
+    lines.push('', 'SPILETAK', d.ceilingPanels.product.label);
+    for (const r of d.ceilingPanels.rooms) {
+      lines.push(`- ${r.name} · ${dimensions([r.length, r.width])} (${area(r.area)}) · ${r.panelCount} hele paneler langs ${length(r.length)}`);
+    }
+    lines.push('Bekreft pris og leveringstid. Ta med montering, avslutningslister og tilpasning av downlights og ventilasjon på badet.');
+  }
 
-  const addTechnical = () => {
-    lines.push('=== 5. ELEKTRO & VVS ===');
-    lines.push('- Elektro: Tilkopling nytt kjøkken (induksjonstopp, dampovn, ventilator, oppvaskmaskin, kjøl/frys, komfyrvakt), tilpassing av eksisterende downlights i nytt spiletak på bad, samt kontroll/utbedring av 3 uautoriserte stikkontakter i stue fra 2025 (opplyst i egenerklæring).');
-    lines.push('- VVS: Tilkopling kjøkkenkum/blandebatteri/oppvaskmaskin + lekkasjestopper (Waterguard). Tilstandsrapporten gir TG2 på eldre kobberrør og støpejernsavløp på kjøkken – ber om vurdering på befaring.');
-    lines.push('');
-  };
-
-  if (trade === 'all' || trade === 'surfaces') addSurfaces();
-  if (trade === 'all' || trade === 'bathroom') addBathroom();
-  if (trade === 'all' || trade === 'kitchen') addKitchen();
-  if (trade === 'all' || trade === 'ceiling') addCeiling();
-  if (trade === 'all' || trade === 'technical') addTechnical();
-
-  lines.push('Vennligst oppgi: fastpris eller tydelig prisintervall inkl. mva., forventet oppstart og varighet, samt hvilke forbehold/tillegg som ikke er med.');
+  if (wants('technical')) {
+    lines.push('', [extra('electrical') && 'ELEKTRO', extra('kitchenPipes') && 'VVS'].filter(Boolean).join(' OG '));
+    if (extra('electrical')) lines.push('Gi pris på el-kontroll, utbedring av stikkontakter i stua, tilleggspunkter, dimmere og belysning.');
+    if (extra('kitchenPipes')) lines.push('Vurder de eldre kobberrørene og avløpet på kjøkkenet (TG2) og pris eventuell utskifting separat.');
+  }
+  lines.push('', 'Oppgi fastpris eller prisintervall, forventet oppstart, varighet, forbehold og eventuelle tillegg.');
   return lines.join('\n');
 }
 
+function renderTender() {
+  const scope = tenderScope(lastComputed, scenario);
+  if (!scope[tenderTrade]) tenderTrade = 'all';
+  for (const b of document.querySelectorAll('#tender-trade-seg button')) {
+    const selected = b.dataset.trade === tenderTrade;
+    b.disabled = !scope[b.dataset.trade];
+    b.classList.toggle('on', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  }
+  $('tender-preview').textContent = buildTenderText(tenderTrade) || 'Velg rom eller arbeid i budsjettet for å lage en forespørsel.';
+  $('tender-copy').disabled = $('tender-print').disabled = !scope.all;
+}
+
 function openTenderModal() {
-  $('tender-preview').textContent = buildTenderText(tenderTrade);
+  if (!lastComputed) return;
+  renderTender();
   $('tender-modal').hidden = false;
   $('tender-close').focus();
 }
@@ -1453,7 +1174,7 @@ function wireUI() {
     });
   }
   $('cal-ceilh').addEventListener('change', e => {
-    const v = Math.min(3.4, Math.max(2.0, Number(e.target.value) || 2.4));
+    const v = Math.min(3.4, Math.max(2.0, Number(e.target.value) || rawData.assumptions.ceilingHeight));
     calibration.ceilH = Math.round(v * 100) / 100;
     saveScenario();
     rerender();
@@ -1461,7 +1182,7 @@ function wireUI() {
   });
   $('reset-scenario').addEventListener('click', () => {
     scenario = defaultScenario(rawData);
-    calibration = { ceilH: rawData.assumptions?.ceilingHeight ?? 2.4 };
+    calibration = { ceilH: rawData.assumptions.ceilingHeight };
     saveScenario();
     rerender();
     showToast('Tilbakestilt til Excel-grunnlaget');
@@ -1474,8 +1195,7 @@ function wireUI() {
   for (const btn of document.querySelectorAll('#tender-trade-seg button')) {
     btn.addEventListener('click', () => {
       tenderTrade = btn.dataset.trade;
-      for (const b of document.querySelectorAll('#tender-trade-seg button')) b.classList.toggle('on', b.dataset.trade === tenderTrade);
-      $('tender-preview').textContent = buildTenderText(tenderTrade);
+      renderTender();
     });
   }
   $('tender-copy').addEventListener('click', async () => {

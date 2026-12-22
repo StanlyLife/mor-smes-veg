@@ -12,9 +12,9 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_env_and_lightmaps import WALLS, LM_DIR, MAP_W, MAP_D, clear_scene, setup_cycles
+from build_env_and_lightmaps import WALLS, HEIGHT, LM_DIR, MAP_W, MAP_D, clear_scene, setup_cycles
 
-SIZE, H = 1024, 2.4
+SIZE, H = 1024, HEIGHT
 clear_scene()
 sc = setup_cycles(samples=192)
 sc.cycles.diffuse_bounces = 4

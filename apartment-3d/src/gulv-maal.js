@@ -9,7 +9,7 @@ function walkMM(value) {
 }
 
 function installMeasurementWalk(inputs,activeRoom,review) {
-  const storage='msv11c.walk.v1', key='msv-palermo-v1';
+  const storage=floorPrefix + 'walk.v1', key='msv-palermo-v1';
   const entries=measurementRooms.flatMap(room=>room.fields.map(field=>({...field,room})));
   const sources={manual:'Skrevet inn',measure:'Innlimt',photo:'Fotoanslag'};
   const dialog=$('walk'), field=$('walk-field'), rooms=$('walk-room'), value=$('walk-input');

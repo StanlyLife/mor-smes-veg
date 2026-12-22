@@ -295,11 +295,20 @@ const wire = {
   },
   opening(s) {
     const w = findWall(s.wallId), o = w.openings.find(q => q.id === s.opId), { L } = wallFrame(w);
-    const upd = (e, fn) => { fn(); o.pos = clamp(o.pos, o.w / 2 + 0.02, L - o.w / 2 - 0.02); buildWalls(); refreshSelection(); if (e.type === 'change') { commit(); renderInspector(); } };
+    const upd = (e, fn) => {
+      fn();
+      const run = openingRun(w, o, state.walls);
+      o.pos = clamp(o.pos, run?.min ?? o.w / 2 + .02, run?.max ?? L - o.w / 2 - .02);
+      if (e.type === 'change') { rebuild({ walls: true }); commit(); renderInspector(); }
+      else buildWalls();
+      refreshSelection();
+    };
     const num = (id, fn) => { const el = $(id, insp); if (!el) return; const f = e => upd(e, () => fn(parseFloat(el.value))); el.addEventListener('input', f); el.addEventListener('change', f); };
-    num('#op-w', v => { if (v >= 30) o.w = v / 100; }); num('#op-h', v => { if (v >= 20) o.h = v / 100; }); num('#op-s', v => { if (v >= 0) o.sill = v / 100; });
-    num('#op-pos', v => { o.pos = v / 100 + o.w / 2; }); num('#op-open', v => { o.open = v; });
-    const ty = $('#op-type', insp); ty.addEventListener('change', e => upd(e, () => { o.type = ty.value; Object.assign(o, OPENING_DEFAULTS[ty.value], { pos: o.pos }); }));
+    num('#op-w', v => { if (v >= 30) o.w = Math.min(v / 100, openingRun(w, o, state.walls)?.width ?? Infinity); });
+    num('#op-h', v => { if (v >= 20) o.h = v / 100; }); num('#op-s', v => { if (v >= 0) o.sill = v / 100; });
+    num('#op-pos', v => { if (Number.isFinite(v)) o.pos = +(v / 100 + (openingRun(w, o, state.walls)?.min ?? o.w / 2)).toFixed(4); });
+    num('#op-open', v => { o.open = v; });
+    const ty = $('#op-type', insp); ty.addEventListener('change', e => upd(e, () => { delete o.frameInset; delete o.casingWidth; o.type = ty.value; Object.assign(o, OPENING_DEFAULTS[ty.value], { pos: o.pos }); }));
     for (const id of ['hinge', 'swing', 'panes']) { const el = $('#op-' + id, insp); if (el) el.addEventListener('change', e => upd(e, () => { o[id] = id === 'hinge' ? el.value : parseInt(el.value); })); }
     bindSw(insp, 'op-col', (v, isLive) => { o.color = v; buildWalls(); if (!isLive) commit(); });
     $('#op-wall', insp).onclick = () => select({ kind: 'wall', id: w.id, side: 'A', at: o.pos });
@@ -346,6 +355,8 @@ const wire = {
     $('#rm-clear', insp).onclick = () => { let n = 0; for (const w of state.walls) for (const side of ['A', 'B']) { if (!w.finish?.[side]) continue; const { L, d, n: nn } = wallFrame(w), sg = side === 'A' ? 1 : -1, p = add(add(w.a, mul(d, L / 2)), mul(nn, sg * (w.t / 2 + 0.06))); if (roomAtPt(p[0], p[1])?.id === r.id) { delete w.finish[side]; n++; } } buildWalls(); commit(); toast(n ? `Antall veggflater tilbakestilt: ${n}` : 'Alle veggflater følger allerede rommet'); };
     $('#rm-walk', insp).onclick = () => goToRoom(r.id);
     $('#rm-plan', insp)?.addEventListener('click', () => { if (view.mode !== 'plan') setView('plan'); frameRoom(r.id); });
+    $('#rm-window', insp)?.addEventListener('click', () => select({ kind: 'opening', wallId: 'e3', opId: 'o_lwin' }));
+    $('#rm-door', insp)?.addEventListener('click', () => select({ kind: 'opening', wallId: 'i4', opId: 'o_b2door' }));
     $$('[data-photo]', insp).forEach(b => b.onclick = () => openPhoto(+b.dataset.photo, 'listing'));
     $$('[data-render]', insp).forEach(b => b.onclick = () => openPhoto(+b.dataset.render, 'renders'));
   },
@@ -362,7 +373,7 @@ function wallPanel(w, s) {
   h += `<label class="field"><span>Tykkelse (cm)</span><input type="number" id="wl-t" min="3" max="60" step="1" value="${cm(w.t)}"></label>`;
   const order = s.side === 'B' ? ['B', 'A'] : ['A', 'B'];
   for (const side of order) h += `<div class="sec"><h4>Side mot ${esc(sideRooms(w, side === 'A' ? 1 : -1))}${side === s.side ? ' · valgt' : ''}</h4>${swGrid('wf-' + side, [...wallKeys(), ...matKeys('x')], w.finish?.[side] || null, { def: true, custom: true })}</div>`;
-  h += `<div class="sec"><h4>Dører og vinduer</h4><div class="list">${(w.openings || []).map(o => `<button class="li" data-op="${o.id}"><span class="nm">${OPENING_NAMES[o.type]}</span><span class="val">${cm(o.w)} × ${cm(o.h)}</span></button>`).join('') || '<p class="note">Ingen dører eller vinduer.</p>'}</div>
+  h += `<div class="sec"><h4>Dører og vinduer</h4><div class="list">${(w.openings || []).map(o => `<button class="li" data-op="${o.id}"><span class="nm">${OPENING_NAMES[o.type]}</span><span class="val">${openingCm(o.w)} × ${cm(o.h)}</span></button>`).join('') || '<p class="note">Ingen dører eller vinduer.</p>'}</div>
     <div class="row"><button class="btn" data-add="door">+ Dør</button><button class="btn" data-add="window">+ Vindu</button><button class="btn" data-add="opening">+ Åpning</button></div></div>`;
   h += `<div class="sec"><div class="row"><button class="btn" id="wl-open">Lag åpen passasje</button><button class="btn danger" id="wl-del">Slett vegg</button></div></div></div>`;
   return h;
@@ -375,12 +386,47 @@ function addOpening(w, type, at) {
   if (o.w > L - 0.04) { toast('Veggen er for kort for denne åpningen'); return; }
   w.openings = w.openings || []; w.openings.push(o); rebuild({ walls: true }); commit(); select({ kind: 'opening', wallId: w.id, opId: o.id });
 }
+function livingWindowDetails(w, o) {
+  if (!o?.frameInset) return '';
+  const run = openingRun(w, o, state.walls);
+  if (!run) return '';
+  const inset = openingCm(o.frameInset);
+  const fromCorner = openingCm(o.pos - run.min);
+  const provisional = fromCorner === livingWindow.corner / 10;
+  return `<div class="sec"><h4>Stuevindu</h4><dl class="facts">
+    <dt>Hele karmen</dt><dd>${openingCm(o.w + 2 * o.frameInset)} cm</dd>
+    <dt>Vindusfelt</dt><dd>${openingCm(o.w)} cm</dd>
+    <dt>På hver side</dt><dd>${inset} cm</dd>
+    <dt>Til sofaveggen${provisional ? ' (anslag)' : ''}</dt><dd>${fromCorner} cm</dd>
+  </dl></div>`;
+}
+function bedroomDoorDetails(w, o) {
+  if (!o?.casingWidth) return '';
+  const run = openingRun(w, o, state.walls);
+  if (!run) return '';
+  const outer = o.w + 2 * o.casingWidth;
+  const left = openingCm(o.pos - run.min), right = openingCm(run.max - o.pos);
+  return `<div class="sec"><h4>Dørvegg mot gangen · ${openingCm(run.width + 2 * o.casingWidth)} cm</h4>
+    <dl class="facts">
+      <dt>Venstre hjørne til list</dt><dd>${left} cm</dd>
+      <dt>Dør med lister (anslag)</dt><dd>${openingCm(outer)} cm</dd>
+      <dt>List til høyre hjørne</dt><dd>${right} cm</dd>
+    </dl></div>`;
+}
 function openingPanel(w, o) {
   if (!w || !o) return ''; const { L } = wallFrame(w), isDoor = ['door', 'balcony', 'front'].includes(o.type);
-  let h = head(OPENING_NAMES[o.type], `I en ${fmtM(L)} lang vegg`) + '<div class="pbody">';
+  const bedroom = bedroomDoorDetails(w, o);
+  let h = head(OPENING_NAMES[o.type], bedroom ? 'Soverom 2 · sett mot gangen' : `I en ${fmtM(L)} lang vegg`) + '<div class="pbody">';
+  h += bedroom || livingWindowDetails(w, o);
+  if (o.type === 'opening' && ['o_dopen','o_kdoor'].includes(o.id)) {
+    const base = survey.openings[o.id];
+    h += `<p class="note">Fri bredde mellom karmene. Fotoanslag ${String(openingCm(base.w)).replace('.',',')} cm. Kontroller ved gulvet før du kapper.</p>`;
+  }
   h += `<label class="field"><span>Type</span><select id="op-type">${Object.entries(OPENING_NAMES).map(([k, v]) => `<option value="${k}"${k === o.type ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
-  h += `<div class="grid3"><label class="field"><span>Bredde</span><input type="number" id="op-w" min="30" step="1" value="${cm(o.w)}"></label><label class="field"><span>Høyde</span><input type="number" id="op-h" min="20" step="1" value="${cm(o.h)}"></label><label class="field"><span>Brystning</span><input type="number" id="op-s" min="0" step="1" value="${cm(o.sill || 0)}"></label></div>`;
-  h += `<label class="field"><span>Avstand fra veggenden (cm)</span><input type="range" id="op-pos" min="2" max="${Math.max(2, cm(L - o.w) - 2)}" step="1" value="${cm(o.pos - o.w / 2)}"></label>`;
+  h += `<div class="grid3"><label class="field"><span>${bedroom ? 'Uten lister' : 'Bredde'}</span><input type="number" id="op-w" min="30" step="0.1" value="${openingCm(o.w)}"></label><label class="field"><span>Høyde</span><input type="number" id="op-h" min="20" step="1" value="${cm(o.h)}"></label><label class="field"><span>Brystning</span><input type="number" id="op-s" min="0" step="1" value="${cm(o.sill || 0)}"></label></div>`;
+  const run = openingRun(w, o, state.walls);
+  if (run) h += `<label class="field"><span>${bedroom ? 'Fra venstre hjørne til list' : 'Fra sofavegg til karm'} (cm)</span><input type="number" id="op-pos" min="0" max="${openingCm(run.max - run.min)}" step="0.05" value="${openingCm(o.pos - run.min)}"></label>`;
+  else h += `<label class="field"><span>Avstand fra veggenden (cm)</span><input type="range" id="op-pos" min="2" max="${Math.max(2, cm(L - o.w) - 2)}" step="0.05" value="${openingCm(o.pos - o.w / 2)}"></label>`;
   if (isDoor) h += `<div class="grid2"><label class="field"><span>Hengsler</span><select id="op-hinge"><option value="start"${o.hinge !== 'end' ? ' selected' : ''}>Venstre</option><option value="end"${o.hinge === 'end' ? ' selected' : ''}>Høyre</option></select></label>
     <label class="field"><span>Åpnes mot</span><select id="op-swing"><option value="1"${o.swing !== -1 ? ' selected' : ''}>${esc(sideRooms(w, 1))}</option><option value="-1"${o.swing === -1 ? ' selected' : ''}>${esc(sideRooms(w, -1))}</option></select></label></div>
     <label class="field"><span>Åpningsvinkel</span><input type="range" id="op-open" min="0" max="110" step="5" value="${o.open || 0}"></label>`;
@@ -464,7 +510,17 @@ function roomPanel(r, s) {
     </section>
     <section id="rm-details" role="tabpanel" aria-labelledby="rm-details-tab" hidden>`;
   if (r.id === 'r_bed1') h += `<div class="sec"><h4>Byggeguide (Forslag 3)</h4><a class="item-link" href="./byggeguide.html">Valnøttvegg med kuttplan og tegninger ↗</a></div>`;
-  if (f) h += `<details class="acc" data-room-dimensions><summary>Mål og vegglengder</summary><div class="acc-body">${dimsSection(f.face.inner, r.ref, r.refNote, r)}<button class="btn" id="rm-plan" style="justify-content:center">Mål i plantegningen</button></div></details>`;
+  if (f) h += `<details class="acc" data-room-dimensions><summary>Mål og vegglengder</summary><div class="acc-body">${dimsSection(f.face.inner, survey.budget[r.id]?.dimensions[0] ?? r.ref, r.refNote, r)}<button class="btn" id="rm-plan" style="justify-content:center">Mål i plantegningen</button></div></details>`;
+  if (r.id === 'r_living') {
+    const wall = findWall('e3');
+    const details = livingWindowDetails(wall, wall?.openings?.find(o => o.id === 'o_lwin'));
+    if (details) h += details + '<button class="btn" id="rm-window">Rediger vinduet</button>';
+  }
+  if (r.id === 'r_bed2') {
+    const wall = findWall('i4');
+    const details = bedroomDoorDetails(wall, wall?.openings?.find(o => o.id === 'o_b2door'));
+    if (details) h += details + '<button class="btn" id="rm-door">Rediger døra</button>';
+  }
   const pw = f ? [...new Set(f.face.ws)].filter(w => w && !w.open && (w.openings || []).some(o => o.type === 'window' || o.type === 'balcony')) : [], ip = f ? interiorPoint(f.face.poly) : [0, 0];
   const compass = w => { const m = [(w.a[0] + w.b[0]) / 2 - ip[0], (w.a[1] + w.b[1]) / 2 - ip[1]]; return Math.abs(m[0]) > Math.abs(m[1]) ? (m[0] > 0 ? 'sør' : 'nord') : (m[1] > 0 ? 'vest' : 'øst'); };
   const pocketSel = pw.length || r.pocket ? `<label class="field"><span>Gardinskinne i taket</span><select id="rm-pocket">${[['', 'Ingen'], ...pw.map(w => [w.id, 'Langs vinduene mot ' + compass(w)])].map(([k, v]) => `<option value="${k}"${(r.pocket || '') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : '';
@@ -490,21 +546,25 @@ function roomPanel(r, s) {
 function dimsSection(poly, ref, refNote, room) {
   const edges = polyEdges(poly), xs = poly.map(p => p[0]), zs = poly.map(p => p[1]);
   const W = Math.max(...xs) - Math.min(...xs), L = Math.max(...zs) - Math.min(...zs);
-  let h = `<div class="sec"><h4>Innvendige mål</h4><dl class="facts"><dt>Mål på plantegningen</dt><dd>${W.toFixed(2)} × ${L.toFixed(2)} m</dd>`;
-  if (ref) {
+  let h = `<div class="sec"><h4>Innvendige mål</h4><dl class="facts"><dt>${room?.id === 'r_entry' ? 'Yttermål for L-formen' : 'Mål på plantegningen'}</dt><dd>${W.toFixed(2)} × ${L.toFixed(2)} m</dd>`;
+  if (room?.id === 'r_entry') {
+    const parts = survey.budget.r_entry.dimensions;
+    h += parts.map(([w,l],i) => `<dt>${i ? 'Gang til bad' : 'Entré'} · grunnmål</dt><dd>${w.toFixed(2)} × ${l.toFixed(2)} m</dd>`).join('');
+    h += `<dt>Åpning mot stua · grunnmål</dt><dd>${survey.guide.passage/10} cm</dd>`;
+  } else if (ref) {
     const ok = Math.abs(W - ref[0]) < 0.006 && (ref[1] == null || Math.abs(L - ref[1]) < 0.006);
-    h += `<dt>Mål i annonsen</dt><dd>${ref[0].toFixed(2)}${ref[1] != null ? ' × ' + ref[1].toFixed(2) + ' m' : ' m bredde'} <span class="${ok ? 'ok' : 'warn'}">${ok ? '✓' : '≠'}</span></dd>`;
+    h += `<dt>Grunnmål</dt><dd>${ref[0].toFixed(2)}${ref[1] != null ? ' × ' + ref[1].toFixed(2) + ' m' : ' m bredde'} <span class="${ok ? 'ok' : 'warn'}">${ok ? '✓' : '≠'}</span></dd>`;
   }
   if (room) {
     const cs = poly.map(p => ceilAt(p[0], p[1]) - (room.drop || 0)), lo = Math.min(...cs), hi = Math.max(...cs);
     h += `<dt>Takhøyde</dt><dd>${hi - lo < 0.01 ? lo.toFixed(2) : lo.toFixed(2) + '–' + hi.toFixed(2)} m</dd>`;
   }
   h += `</dl><div>`;
-  for (const e of edges) h += `<div class="dimrow"><span>${e.name}vegg</span><span class="dl">${e.L.toFixed(2)} m</span>${e.segs.length > 1 ? `<span class="dc">${e.segs.map(sg => sg.type === 'wall' ? (sg.t1 - sg.t0).toFixed(2) : `<i>${OPN[sg.type]} ${(sg.t1 - sg.t0).toFixed(2)}</i>`).join(' · ')}</span>` : ''}</div>`;
+  for (const e of edges) h += `<div class="dimrow"><span>${e.name}vegg</span><span class="dl">${e.L.toFixed(2)} m</span>${e.segs.length > 1 ? `<span class="dc">${e.segs.map(sg => sg.type === 'wall' ? segmentM(sg.t1 - sg.t0) : `<i>${OPN[sg.type]} ${segmentM(sg.t1 - sg.t0)}</i>`).join(' · ')}</span>` : ''}</div>`;
   return (h + `</div></div>`).replace(/(\d)\.(\d)/g, '$1,$2');
 }
 function balconyPanel() {
-  return head('Balkong', '3,97 × 2,00 m · Overbygd mot øst') + `<div class="pbody">${dimsSection([[BALC.x0, BALC.z0], [BALC.x1, BALC.z0], [BALC.x1, BALC.z1], [BALC.x0, BALC.z1]], [3.97, 2.0])}<div class="sec"><h4>Balkonggulv</h4>${swGrid('bf', matKeys('d'), state.settings.balconyFloor)}</div></div>`;
+  return head('Balkong', `${fmtM(BALC.x1-BALC.x0)} × ${fmtM(BALC.z1-BALC.z0)} · Overbygd mot øst`) + `<div class="pbody">${dimsSection([[BALC.x0, BALC.z0], [BALC.x1, BALC.z0], [BALC.x1, BALC.z1], [BALC.x0, BALC.z1]])}<div class="sec"><h4>Balkonggulv</h4>${swGrid('bf', matKeys('d'), state.settings.balconyFloor)}</div></div>`;
 }
 function roofPanel() {
   return head('Yttertak', 'Pulttak med membran') + `<div class="pbody"><label class="check"><input type="checkbox" id="rf-show"${state.settings.showRoof ? ' checked' : ''}> Vis yttertak</label><div class="sec"><h4>Taktekking</h4>${swGrid('rfm', matKeys('r'), state.settings.roofMat)}</div></div>`;
@@ -895,7 +955,7 @@ function buildTab() {
   <details class="acc" open><summary>Himling, tak og lister</summary><div class="acc-body">
     <div class="seg" role="group"><button id="b-flat" class="${S.ceilMode === 'flat' ? 'on' : ''}">Flat himling</button><button id="b-vault" class="${S.ceilMode === 'vaulted' ? 'on' : ''}">Åpent til mønet</button></div>
     <label class="field"><span>${S.ceilMode === 'vaulted' ? 'Laveste takhøyde' : 'Takhøyde'}: <b id="b-chv">${S.ceilH.toFixed(2)} m</b></span><input type="range" id="b-ch" min="2.0" max="3.4" step="0.01" value="${S.ceilH}"></label>
-    <div class="cal-note"><span>Delt med budsjettet</span><span class="cal-pill">${Math.abs(S.ceilH - 2.4) > 0.005 ? 'Justert' : 'Antatt 2,40 m'}</span></div>
+    <div class="cal-note"><span>Delt med budsjettet</span><span class="cal-pill">${Math.abs(S.ceilH - SETTINGS.ceilH) > 0.005 ? 'Justert' : 'Antatt ' + fmtM(SETTINGS.ceilH)}</span></div>
     ${S.ceilMode === 'vaulted' ? `<label class="field"><span>Høyeste takhøyde <b id="b-hhv">${S.ceilHigh.toFixed(2)} m</b></span><input type="range" id="b-hh" min="2.5" max="4.5" step="0.01" value="${S.ceilHigh}"></label>` : ''}
     <label class="field"><span>Taket heller mot</span><select id="b-low"><option value="east"${S.lowSide === 'east' ? ' selected' : ''}>Øst (balkong)</option><option value="west"${S.lowSide === 'west' ? ' selected' : ''}>Vest (stue)</option></select></label>
     <label class="check"><input type="checkbox" id="b-roof"${S.showRoof ? ' checked' : ''}> Vis yttertak</label>
@@ -950,7 +1010,7 @@ function listingTab() {
   const F = [['Status', 'Sold (FINN 476645768)'], ['Asking price', '3 250 000 kr'], ['Total incl. debt', '3 632 710 kr'], ['Shared debt', '300 370 kr'], ['Monthly costs', '6 768 kr'], ['Internal area', 'BRA-i 69 m²'], ['Storage', '2 basement rooms, 8 m²'], ['Balcony', '8 m², east, covered'], ['Floor', '3rd (top)'], ['Built', '1963'], ['Energy label', 'D'], ['Heating', 'District heating (since 2023), radiators'], ['Bathroom', 'Renovated 2019'], ['Parking', 'Fixed space']];
   const TG = [['tg3', 'TG3', 'Bathroom: the floor drain sits only inside the shower zone, so water outside the shower cannot reach it.'], ['tg2', 'TG2', 'Bathroom: mould on silicone, hollow tiles, floor cracks, weak fall to drain, threshold upstand not verified.'], ['tg2', 'TG2', 'Kitchen: copper water pipes and cast-iron waste pipes near end of life.'], ['tg2', 'TG2', 'Radiators and pipework: old.'], ['tg2', 'TG2', 'Windows (unknown year, 1986) and doors: worn and old.'], ['tg2', 'TG2', 'Roof not inspected; age of roofing unknown. Balcony deck tiles worn.'], ['hms', 'HMS', 'Balcony railing is under 1.0 m.']];
   return `<div class="sec"><h4>Mor Smes veg 11C, 2008 Fjerdingby</h4><dl class="facts">${F.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>
-    <div class="sec"><h4>Room sizes from the floor plan</h4><dl class="facts"><dt>Stue</dt><dd>5.18 × 4.14 m</dd><dt>Spisestue</dt><dd>2.34 × 4.18 m</dd><dt>Kjøkken</dt><dd>3.55 × 2.22 m</dd><dt>Soverom 1</dt><dd>2.72 × 4.18 m</dd><dt>Soverom 2</dt><dd>2.28 × 2.97 m</dd><dt>Bad</dt><dd>2.06 m bredde</dd><dt>Entré</dt><dd>2.60 × 1.09 m</dd><dt>Balkong</dt><dd>3.97 × 2.00 m</dd></dl></div>
+    <div class="sec"><h4>Innvendige grunnmål</h4><dl class="facts">${state.rooms.filter(r=>survey.budget[r.id]?.dimensions).map(r=>`<dt>${esc(r.name)}</dt><dd>${survey.budget[r.id].dimensions.map(pair=>pair.map(v=>v.toFixed(2).replace('.',',')).join(' × ')).join(' + ')} m</dd>`).join('')}<dt>Balkong</dt><dd>${fmtM(BALC.x1-BALC.x0)} × ${fmtM(BALC.z1-BALC.z0)}</dd></dl></div>
     <div class="sec"><h4>Condition report (Anticimex, Sept 2026)</h4><div class="tg">${TG.map(([c, l, t]) => `<div><span class="pill ${c}">${l}</span><span>${t}</span></div>`).join('')}</div></div>
     ${photosOk ? `<div class="sec"><h4>Photos</h4><div class="photos">${PHOTOS.map((p, i) => `<button data-photo="${i}" aria-label="${esc(p[2])}"><img src="${PHOTO_BASE}${p[0]}.jpg" alt="${esc(p[2])}" loading="lazy"></button>`).join('')}</div></div>` : ''}
     <div class="sec"><h4>Links</h4><p class="note"><a href="https://www.finn.no/realestate/homes/ad.html?finnkode=476645768" target="_blank" rel="noopener">FINN listing</a> · <a href="https://www.krogsveen.no/kjope/boliger-til-salgs/786467d4-52b3-40a7-bb65-fe641826f310" target="_blank" rel="noopener">Krogsveen page</a></p></div>`;
@@ -979,68 +1039,126 @@ addEventListener('keydown', e => {
 const LS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch { } } };
 const PFX = 'msv11c.';
 const store = { db: null, uid: null, designs: [], active: null, status: 'Denne nettleseren', saveT: 0, chain: Promise.resolve() };
-function readIndex() { try { return JSON.parse(LS.get(PFX + 'index') || '[]'); } catch { return []; } }
-function writeIndex() { LS.set(PFX + 'index', JSON.stringify(store.designs)); LS.set(PFX + 'active', store.active); }
+function readIndex() {
+  const designs = new Map(), validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id);
+  try {
+    const rows = JSON.parse(LS.get(PFX + 'index'));
+    if (Array.isArray(rows)) for (const d of rows) {
+      if (validId(d?.id) && typeof d.name === 'string') designs.set(d.id, d);
+    }
+  } catch { /* Recover from the individual records below. */ }
+  // The data and index are independent writes. A full browser or a closed
+  // tab can leave a complete design without its row. Never reseed over it.
+  const prefix = PFX + 'd.';
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(prefix)) continue;
+      const id = key.slice(prefix.length);
+      if (!validId(id) || designs.has(id)) continue;
+      const label = SEEDS.find(([key]) => key === id)?.[1] || id;
+      const project = /^(p[a-f0-9]{24})_/.exec(id)?.[1];
+      designs.set(id, {id, name: label + ' (gjenfunnet)', updatedAt: 0, project});
+    }
+  } catch { /* Storage unavailable. saveNow will show the export warning. */ }
+  return [...designs.values()];
+}
+function writeIndex() { return LS.set(PFX + 'index', JSON.stringify(store.designs)) && LS.set(PFX + 'active', store.active); }
 function activeDesign() { return store.designs.find(d => d.id === store.active); }
 function syncDesignLabel() { const el = $('#activeDesignLabel'); if (el) el.textContent = activeDesign()?.name || 'Designs'; }
 function normalize(s) {
   if (!s || !Array.isArray(s.walls) || !Array.isArray(s.items) || !Array.isArray(s.rooms)) return null;
-  s.settings = { ...SETTINGS, ...(s.settings || {}) }; s.items = s.items.filter(i => CAT[i.type]);
-  upgradeRenovated(s); upgradeRehab(s);
+  // A newer file may contain products this build cannot render. Never
+  // autosave a partial design on top of its only complete copy.
+  if (s.v > STATE_VERSION || s.surveyVersion > SURVEY_VERSION || s.items.some(i => !i || !CAT[i.type])) return null;
+  s.settings = { ...SETTINGS, ...(s.settings || {}) };
+  upgradeSurvey(s); upgradeRehab(s);
+  if (s.v >= STATE_VERSION) return s; // Only older schemas used the original bathroom and door defaults.
   for (const r of s.rooms) if (WALLPAPER_ROOMS.includes(r.id) && r.wall === 'paint_listing') r.wall = 'wallpaper_struct';
   // earlier models had a low cistern box (36 cm, or run to the door wall) with a washer beside it, and hung the tall cabinet over the vanity;
   // the sketch shows a full-height installation wall from the pipe shaft to the hall wall, the toilet centred on it and no washer
   for (const it of s.items) {
     const at = (x, z) => Math.abs(it.x - x) < 0.02 && Math.abs(it.z - z) < 0.02;
-    if (it.type === 'box' && ((at(1.28, 2.405) && Math.abs(it.w - 0.36) < 0.01) || (at(1.58, 2.405) && Math.abs(it.w - 0.96) < 0.01))) Object.assign(it, { x: 1.58, w: 0.96, h: 2.4 });
+    if (it.type === 'box' && ((at(1.28, 2.405) && Math.abs(it.w - 0.36) < 0.01) || (at(1.58, 2.405) && Math.abs(it.w - 0.96) < 0.01))) Object.assign(it, survey.builtIns.cistern);
     else if (it.type === 'toilet' && at(1.28, 2.75)) it.x = 1.58;
     else if (it.type === 'vanity' && at(1.55, 3.89)) it.x = 1.28;
     else if (it.type === 'mirror_led' && at(1.4, 4.11)) it.x = 1.28;
     else if (it.type === 'tall_bath' && at(1.9, 4.01) && Math.abs(it.h - 1.2) < 0.01) Object.assign(it, { x: 1.87, w: 0.34, y: 0.42, h: 1.66 });
   }
-  s.items = s.items.filter(it => !(it.type === 'washer' && Math.abs(it.x - 1.76) < 0.02 && (Math.abs(it.z - 2.62) < 0.02 || Math.abs(it.z - 2.79) < 0.02)));
   // openings re-measured on the sketch (balcony door, kitchen-dining opening, bathroom door); the bedroom 1 door no longer swings into the bed
   const op = (wid, oid) => s.walls.find(w => w.id === wid)?.openings?.find(o => o.id === oid);
-  const bd = op('e1b', 'o_bdoor'); if (bd && Math.abs(bd.pos - 0.59) < 0.005 && Math.abs(bd.w - 0.85) < 0.005) Object.assign(bd, { pos: 0.575, w: 0.89, open: bd.open || 30 });
-  const kd = op('i1', 'o_kdoor'); if (kd && Math.abs(kd.pos - 1.3) < 0.005 && Math.abs(kd.w - 0.8) < 0.005) Object.assign(kd, { pos: 1.32, w: 0.72 });
-  const ba = op('i3', 'o_bath'); if (ba && Math.abs(ba.pos - 1.08) < 0.005) ba.pos = 0.99;
-  const b1 = op('i9', 'o_b1door'); if (b1 && b1.open === 80) b1.open = 50;
+  const bd = op('e1b', 'o_bdoor'); if (bd && Math.abs(bd.pos - 0.59) < 0.005 && Math.abs(bd.w - 0.85) < 0.005) Object.assign(bd, { pos: survey.openings.o_bdoor.pos, w: survey.openings.o_bdoor.w, open: bd.open ?? survey.openings.o_bdoor.open });
+  const ba = op('i3', 'o_bath'); if (ba && Math.abs(ba.pos - 1.08) < 0.005) ba.pos = survey.openings.o_bath.pos;
+  const b1 = op('i9', 'o_b1door'); if (b1 && b1.open === 80) b1.open = survey.openings.o_b1door.open;
   // earlier models put a wall and door between the entrance and the living room; it is an open passage
   const i6 = s.walls.find(w => w.id === 'i6' && (w.openings || []).some(o => o.id === 'o_edoor')); if (i6) { i6.open = true; i6.openings = i6.openings.filter(o => o.id !== 'o_edoor'); }
   const en = s.rooms.find(r => r.id === 'r_entry'); if (en?.refNote) en.refNote = en.refNote.replace('to the living-room doorway', 'to the open passage into the living room');
   return s;
 }
 const SEEDS = [[RENOVATED_ID, 'Renovated', renovatedState], [REHAB_ID, 'Oppussing', rehabState], [BUDGET_ID, 'Planlagt oppussing (budsjett)', budgetState], [PALERMO_ID, PALERMO_NAME, palermoState]];
+const surveyBackupKey = id => PFX + 'beforeSurvey.' + SURVEY_VERSION + '.' + id;
+function readDesign(id) {
+  try {
+    const json = LS.get(PFX + 'd.' + id);
+    const design = normalize(JSON.parse(json));
+    if (!design) return null;
+    const original = JSON.parse(json);
+    if ((original.surveyVersion ?? 0) < SURVEY_VERSION &&
+        (JSON.stringify(original.walls) !== JSON.stringify(design.walls) ||
+         JSON.stringify(original.items) !== JSON.stringify(design.items))) {
+      // A migration must not overwrite the only copy of the old geometry.
+      const key = surveyBackupKey(id);
+      if (LS.get(key) === null && !LS.set(key, json)) {
+        toast('Mangler plass til en sikkerhetskopi. Forslaget er uendret.');
+        return null;
+      }
+    }
+    return design;
+  } catch { return null; }
+}
 function loadInitial() {
   store.designs = readIndex(); store.active = LS.get(PFX + 'active');
-  let s = null;
-  if (store.active) { try { s = normalize(JSON.parse(LS.get(PFX + 'd.' + store.active))); } catch { } }
+  let s = activeDesign() ? readDesign(store.active) : null;
   if (s && (s.v || 1) < STATE_VERSION) { const old = activeDesign(); if (old && !old.name.includes('older model')) old.name += ' (older model)'; s = null; }
   const existing = !!s;
   if (!s) { s = defaultState(); const d = { id: uid('d'), name: 'As listed', updatedAt: Date.now() }; store.designs.unshift(d); store.active = d.id; }
   store.seededIds = [];
   for (const [id, name, fn] of SEEDS) {
-    if (LS.get(PFX + 'seed.' + id) || store.designs.some(d => d.id === id)) continue;
-    if (id === PALERMO_ID && existing) {
-      LS.set(PFX + 'd.' + id, JSON.stringify(fn()));
+    if (LS.get(PFX + 'seed.' + id) || store.designs.some(d => d.id === id) || LS.get(PFX + 'd.' + id) !== null) continue;
+    if (existing) {
+      if (!LS.set(PFX + 'd.' + id, JSON.stringify(fn()))) continue;
       store.designs.push({ id, name, updatedAt: Date.now() });
       store.seededIds.push(id);
       continue;
     }
-    if (store.active) LS.set(PFX + 'd.' + store.active, JSON.stringify(s));
+    if (store.active && !LS.set(PFX + 'd.' + store.active, JSON.stringify(s))) break;
     s = fn(); store.designs.push({ id, name, updatedAt: Date.now() }); store.active = id; store.seeded = name; store.seededIds.push(id);
   }
-  for (const [id] of SEEDS) LS.set(PFX + 'seed.' + id, '1');
+  for (const [id] of SEEDS) if (store.designs.some(d => d.id === id)) LS.set(PFX + 'seed.' + id, '1');
   return s;
 }
 function scheduleSave() {
-  if (FILM.on) return; clearTimeout(store.saveT); store.saveT = setTimeout(saveNow, 900); setStatus('Lagrer…'); }
+  if (FILM.on) return;
+  clearTimeout(store.saveT);
+  store.saveT = setTimeout(saveNow, 900);
+  setStatus('Lagrer…');
+}
+function flushDesign() { if (store.saveT) saveNow(); }
+addEventListener('pagehide', flushDesign);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushDesign(); });
 function saveNow() {
   if (FILM.on) return;
-  const d = activeDesign(); if (!d) return;
+  clearTimeout(store.saveT); store.saveT = 0;
+  const d = activeDesign(); if (!d) return false;
   d.updatedAt = Date.now(); const json = JSON.stringify(state);
-  LS.set(PFX + 'd.' + d.id, json); writeIndex();
-  if (store.db) cloudWrite(d, json); else setStatus('Lagret i denne nettleseren');
+  const local = LS.set(PFX + 'd.' + d.id, json) && writeIndex();
+  if (store.db) cloudWrite(d, json);
+  if (local) setStatus('Lagret i denne nettleseren');
+  else {
+    setStatus('Kunne ikke lagre i nettleseren. Eksporter en kopi.');
+    toast('Lagring i nettleseren feilet. Eksporter en kopi fra Mine forslag.');
+  }
+  return local;
 }
 function cloudWrite(d, json) {
   store.chain = store.chain.then(() => store.db.collection('data/users/' + store.uid).doc('d_' + d.id).set({ name: d.name, updatedAt: d.updatedAt, json }))
@@ -1073,18 +1191,37 @@ async function cloudInit() {
   } catch { }
 }
 function switchDesign(id, quiet) {
-  let s = null; try { s = normalize(JSON.parse(LS.get(PFX + 'd.' + id))); } catch { }
-  if (!s) { toast('Kunne ikke åpne forslaget'); return; }
+  const s = readDesign(id);
+  if (!s) { toast('Kunne ikke åpne forslaget. Den lagrede filen er uendret.'); return false; }
   store.active = id; writeIndex(); state = s; history = []; future = []; lastSnap = JSON.stringify(state); view.sel = null;
   LAMPS_ON.v = !!state.settings.lamps; syncDesignLabel(); afterReplace(); if (typeof compareOnSwitch === 'function') compareOnSwitch(); if (!quiet) toast('Åpnet «' + activeDesign().name + '»');
+  return true;
 }
 function newDesign(name, s) {
-  saveNow(); const d = { id: uid('d'), name, updatedAt: Date.now() }; store.designs.push(d);
-  LS.set(PFX + 'd.' + d.id, JSON.stringify(s)); store.active = d.id; switchDesign(d.id, true); saveNow(); renderDesigns(); toast('Opprettet «' + name + '»');
+  if (!saveNow()) return;
+  const d = { id: uid('d'), name, updatedAt: Date.now() };
+  if (activeDesign()?.project) {
+    d.project = activeDesign().project;
+    d.id = d.project + '_' + d.id;
+  }
+  if (!LS.set(PFX + 'd.' + d.id, JSON.stringify(s))) return toast('Ikke nok plass til et nytt forslag.');
+  store.designs.push(d);
+  if (!switchDesign(d.id, true) || !saveNow()) return false;
+  renderDesigns(); toast('Opprettet «' + name + '»');
+  return true;
 }
 function deleteDesign(id) {
   if (store.designs.length < 2) { toast('Behold minst ett forslag'); return; }
-  store.designs = store.designs.filter(d => d.id !== id); LS.del(PFX + 'd.' + id);
+  const source = store.designs.find(d => d.id === id);
+  if (source?.project && !store.designs.some(d => d !== source && d.project === source.project)) {
+    const prefix = projectPrefix(source);
+    if (prefix !== PFX) {
+      try {
+        for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) LS.del(key);
+      } catch { /* Local storage may have been disabled. */ }
+    }
+  }
+  store.designs = store.designs.filter(d => d.id !== id); LS.del(PFX + 'd.' + id); LS.del(surveyBackupKey(id));
   if (store.db) store.chain = store.chain.then(() => store.db.collection('data/users/' + store.uid).doc('d_' + id).delete()).catch(() => { });
   if (store.active === id) switchDesign(store.designs[0].id, true); writeIndex(); renderDesigns();
 }
@@ -1096,14 +1233,22 @@ function renderDesigns() {
     <div class="list">${ds.map(d => `<div class="design-row${d.id === store.active ? ' on' : ''}"><button class="nm" data-open="${d.id}"><b>${esc(d.name)}</b><br><small>${new Date(d.updatedAt || Date.now()).toLocaleString('nb-NO', { dateStyle: 'medium', timeStyle: 'short' })}</small></button>${d.id === store.active ? '' : `<button class="btn icon-only danger" data-del="${d.id}" aria-label="Slett ${esc(d.name)}">✕</button>`}</div>`).join('')}</div>
     <label class="field"><span>Navn på aktivt forslag</span><input type="text" id="dName" value="${esc(activeDesign()?.name || '')}"></label>
     <div class="row"><button class="btn" id="dDup">Lag kopi</button><button class="btn" id="dNew">Nytt fra annonsen</button><button class="btn" id="dPalermo">Nytt fra Palermo</button><button class="btn" id="dBudget">Nytt fra Budsjett</button><button class="btn" id="dReno">Nytt fra Renovated</button><button class="btn" id="dRehab">Nytt fra Oppussing</button></div>
-    <div class="row"><button class="btn primary" id="dShare">Kopier delingslenke</button><button class="btn" id="dExport">Eksporter fil</button><button class="btn" id="dImport">Importer fil</button><button class="btn" id="dShot">Lagre bilde</button></div>
+    <div class="row"><button class="btn primary" id="dShare">Del prosjekt</button><button class="btn" id="dExport">Eksporter fil</button><button class="btn" id="dImport">Importer fil</button><button class="btn" id="dShot">Lagre bilde</button></div>
     <p class="status" id="dStatus">${esc(store.status)}</p>`;
   $('#dClose').onclick = () => { menu.hidden = true; };
-  $('[data-open]', menu).forEach(b => b.onclick = () => {
+  const previous = LS.get(surveyBackupKey(store.active));
+  if (previous) {
+    const backup = document.createElement('button');
+    backup.className = 'btn';
+    backup.textContent = 'Last ned kopi fra før nye mål';
+    backup.onclick = () => offerFile('mor-smes-veg-11c-for-maalendring.json', previous);
+    $('#dExport').after(backup);
+  }
+  $$('[data-open]', menu).forEach(b => b.onclick = () => {
     menu.hidden = true;
     if (b.dataset.open === store.active) return;
-    saveNow();
-    switchDesign(b.dataset.open);
+    if (!saveNow()) return;
+    if (!switchDesign(b.dataset.open)) return;
     if (view.mode === '3d' && !COMPARE.on) {
       const first = editorRoomFaces()[0];
       if (curTab === 'rooms' && matchMedia('(min-width:861px)').matches && first) editorFocusRoom(first.room.id, { wide: true });
@@ -1118,7 +1263,7 @@ function renderDesigns() {
   $('#dBudget').onclick = () => newDesign('Budsjett ' + (store.designs.length + 1), budgetState());
   $('#dReno').onclick = () => newDesign('Renovated ' + (store.designs.length + 1), renovatedState());
   $('#dRehab').onclick = () => newDesign('Oppussing ' + (store.designs.length + 1), rehabState());
-  $('#dShare').onclick = () => { if (typeof copyShareLink === 'function') copyShareLink(); };
+  $('#dShare').onclick = openSharing;
   $('#dExport').onclick = () => offerFile(`mor-smes-veg-11c-${(activeDesign()?.name || 'design').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify({ app: 'msv11c-planner', v: 1, name: activeDesign()?.name, state }, null, 1));
   $('#dImport').onclick = () => $('#importFile').click();
   $('#dShot').onclick = snapshot;
@@ -1185,7 +1330,11 @@ setTimeout(() => {
     markDirty();
   });
 }, 60);
-{ const p = new Image(); p.onload = () => { photosOk = true; if (curTab === 'listing') renderLeft(); }; p.src = PHOTO_BASE + '01.jpg'; }
-{ const u = $('#underImg'); u.onload = () => { UNDER.ok = true; renderHint(); }; u.src = PHOTO_BASE + '05.jpg'; }
+// The private listing folder is a sibling of apartment-3d. A standalone
+// public build has no such folder and should not request those photos.
+if (location.pathname.includes('/apartment-3d/') || location.protocol === 'file:') {
+  const p = new Image(); p.onload = () => { photosOk = true; if (curTab === 'listing') renderLeft(); }; p.src = PHOTO_BASE + '01.jpg';
+  const u = $('#underImg'); u.onload = () => { UNDER.ok = true; renderHint(); }; u.src = PHOTO_BASE + '05.jpg';
+}
 cloudInit();
 window.__planner = { get state() { return state; }, get camera() { return camera; }, CAT, THREE, newItem, itemObjs, setView, setTool, select, goToRoom, walk, persp, get controls() { return controls; }, markDirty, switchDesign, store, HERO_MODELS, ENV_MAPS, AO_MAPS, updateSun, rebuild };

@@ -66,4 +66,4 @@ function serve(ip) {
 }
 
 if (require.main === module) serve(localIP(process.argv[2]));
-module.exports = { standaloneGuide };
+module.exports = { standaloneGuide, localIP, privateIP };

@@ -2,21 +2,22 @@
 // measurements detect a skew room rather than silently stretching planks.
 const surveyFields={
   main:[
-    ['diningWidth','Bredde ved balkong',2340],['diningLength','Balkong til bue',4180],
-    ['farWidth','Bredde ved buen',null],['farLength','Lengde på motsatt side',null],
-    ['diag1','Diagonal fra venstre',null],['diag2','Diagonal fra høyre',null],
-    ['wall','Dybde i buen',100],['archLeft','Venstre vegg til bue',null],
-    ['livingWidth','Stue, bredde',5180],['livingLength','Stue, lengde',4140]
+    ['diningWidth','Bredde ved balkong'],['diningLength','Balkong til bue'],
+    ['farWidth','Bredde ved buen'],['farLength','Lengde på motsatt side'],
+    ['diag1','Diagonal fra venstre'],['diag2','Diagonal fra høyre'],
+    ['wall','Dybde i buen'],['archLeft','Venstre vegg til bue'],
+    ['livingWidth','Stue, bredde'],['livingLength','Stue, lengde']
   ],
-  gang:[['gangWidth','Entré, bredde',2280],['gangLength','Entré, dybde',1090],['hallWidth','Gang, bredde',1390],['hallLength','Gang, lengde',1940]],
-  soverom1:[['bed1Width','Bredde',2720],['bed1Length','Lengde',4180]],
-  soverom2:[['bed2Width','Bredde',2280],['bed2Length','Lengde',2970]]
+  gang:[['gangWidth','Entré, bredde'],['gangLength','Entré, dybde'],['hallWidth','Gang, bredde'],['hallLength','Gang, lengde']],
+  soverom1:[['bed1Width','Bredde'],['bed1Length','Lengde']],
+  soverom2:[['bed2Width','Bredde'],['bed2Length','Lengde']]
 };
 function createSurvey(){
   for(const [room,fields] of Object.entries(surveyFields)){
     const grid=element('div',$('m-geometry'));
     grid.dataset.room=room; grid.className='datum-grid';
-    for(const [id,caption,value] of fields) {
+    for(const [id,caption] of fields) {
+      const value=survey.guide[id];
       const label=element('label',grid,caption);
       const wrap=element('span',label);
       const input=element('input',wrap);
@@ -48,36 +49,36 @@ function surveyStatus(m,room,inputs) {
 function offsetSearch(apply){
   let current='',version=0,best,run;
   const sign=n=>(n>0?'+':'')+trialMM(n);
-  const compare=(m)=>{
-    const active=scoreFloorShift(m,m.shift);
+  const compare=(m,extra)=>{
+    const active=scoreFloorShift(m,m.shift,extra);
     $('d-current').textContent='Forskyvning '+sign(m.shift);
     $('d-min').textContent='Minste bit '+trialMM(active.short);
-    $('d-score').textContent='Stue, spisestue og kjøkken · '+active.cuts+' deler med kapp, '+active.smallCount+' under 25 mm. Avkapp uten gjenbruk er '+fmt(active.waste)+' m². Delte bord telles én gang.';
+    $('d-score').textContent=(extra?floorRooms[extra]:'Stue, spisestue og kjøkken')+' · '+active.cuts+' deler med kapp, '+active.smallCount+' under 25 mm og '+active.tinyEdges+' med kant under 5 mm. Avkapp uten gjenbruk er '+fmt(active.waste)+' m².'+(extra?' Egen forskyvning i dette rommet.':' Delte bord telles én gang.');
     $('d-apply').hidden=!best || m.shift===best.shift;
     if(!best) return;
     const same=m.shift===best.shift;
-    $('d-result').textContent=(same?'Valgt forslag':sign(best.shift)+(best.shift>0?' mot stua':best.shift<0?' mot balkongen':'')+' gir minst '+trialMM(best.short))+' · Minste bit i fem prøver langs linjen (±2 mm) er '+trialMM(best.nearby)+'.';
+    $('d-result').textContent=(same?'Valgt forslag':sign(best.shift)+(extra?'':best.shift>0?' mot stua':best.shift<0?' mot balkongen':'')+' gir minst '+trialMM(best.short))+' · Minste bit i fem prøver langs linjen (±2 mm) er '+trialMM(best.nearby)+'.';
     $('d-apply').textContent='Bruk '+sign(best.shift);
     $('d-apply').onclick=()=>apply(best.shift);
-    $('d-score').textContent+=' Forslaget gir '+best.cuts+' kappdeler, '+best.smallCount+' under 25 mm og '+fmt(best.waste)+' m² avkapp. Kontrollmål alle vegger og karmer.';
+    $('d-score').textContent+=' Forslaget gir '+best.cuts+' kappdeler, '+best.smallCount+' under 25 mm, '+best.tinyEdges+' med kant under 5 mm og '+fmt(best.waste)+' m² avkapp. Kontrollmål alle vegger og karmer.';
   };
-  return function update(m) {
+  return function update(m,extra) {
     if(!m) {clearTimeout(run); version++;return;}
-    const planKey=floorKey({...m,shift:0});
+    const planKey=floorKey({...m,shift:0,roomShifts:{[extra]:0}},extra);
     const next={...m};
-    if(current===planKey && best) return compare(next);
+    if(current===planKey && best) return compare(next,extra);
     const stamp=++version;
     clearTimeout(run);
     current=planKey;best=null;
-    compare(next);
+    compare(next,extra);
     $('d-result').textContent='Sjekker plasseringene langs midtlinjen …';
     run=setTimeout(async()=>{
       const result=await seekFloorShift(next,(n,count)=>{
         if(stamp===version && n%15===0) $('d-result').textContent='Sammenligner '+n+' av '+count+' plasseringer …';
-      },()=>stamp!==version);
+      },()=>stamp!==version,extra);
       if(stamp!==version || !result) return;
       best=result;
-      compare(next);
+      compare(next,extra);
     },170);
   };
 }

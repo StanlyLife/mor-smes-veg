@@ -3,11 +3,12 @@ const modal = $('#modal');
 let modalReturn = null;
 function openModal(title, sub, body, wire) {
   if (modal.hidden) modalReturn = document.activeElement;
-  modal.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="ihead"><h3 id="modalTitle">${title}${sub ? `<small>${sub}</small>` : ''}</h3><button class="btn icon-only" id="modalClose" aria-label="Close">✕</button></div><div class="pbody" id="modalBody">${body}</div></div>`;
+  resetInputs();
+  modal.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="ihead"><h3 id="modalTitle">${title}${sub ? `<small>${sub}</small>` : ''}</h3><button class="btn icon-only" id="modalClose" aria-label="Lukk">✕</button></div><div class="pbody" id="modalBody">${body}</div></div>`;
   modal.hidden = false;
   $('#modalClose').onclick = closeModal;
-  wire?.($('#modalBody'));
   $('#modalClose').focus();
+  wire?.($('#modalBody'));
 }
 function closeModal() { if (modal.hidden) return; sunRO?.disconnect(); modal.hidden = true; modal.innerHTML = ''; modalReturn?.focus?.(); }
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
@@ -17,8 +18,11 @@ addEventListener('keydown', e => {
   e.stopImmediatePropagation();
   if (!$('#lightbox').hidden) return; // the lightbox on top has already handled its keys
   if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+  if (e.key === 'Enter' && e.target.id === 'shareInput' && !e.isComposing) {
+    e.preventDefault(); $('#shareOpen', modal).click(); return;
+  }
   if (e.key !== 'Tab') return;
-  const f = $$('button, [href], [tabindex]:not([tabindex="-1"])', modal).filter(el => el.offsetParent || el.getBBox);
+  const f = $$('button, input, select, textarea, summary, [href], [tabindex]:not([tabindex="-1"])', modal).filter(el => !el.disabled && el.offsetParent);
   if (!f.length) return;
   const first = f[0], last = f[f.length - 1], inside = modal.contains(document.activeElement);
   if (!inside || (e.shiftKey && document.activeElement === first)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }

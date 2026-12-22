@@ -4,18 +4,21 @@ Blender 5.3.1 Cycles HDRI & Architectural Room AO Lightmap baker for Mor Smes ve
 Generates:
   1. apartment-3d/env/hotel_warm.hdr      (512x256 Cycles equirectangular warm boutique-hotel IBL)
   2. apartment-3d/env/daylight_nordic.hdr (512x256 Cycles equirectangular crisp Nordic daylight IBL)
-  3. apartment-3d/lightmaps/floor_ao.webp (1024x1024 Cycles-baked floor AO matching exact 03-state.js walls)
-  4. apartment-3d/lightmaps/ceil_ao.webp  (1024x1024 Cycles-baked ceiling AO matching exact 03-state.js walls)
+  3. apartment-3d/lightmaps/floor_ao.webp (1024x1024 Cycles-baked floor AO matching survey.js walls)
+  4. apartment-3d/lightmaps/ceil_ao.webp  (1024x1024 Cycles-baked ceiling AO matching survey.js walls)
 
 UV2 mapping in Three.js (world-space planar):
-  u = x / 9.2
-  v = 1.0 - (z / 8.8)   (so Three.js flipY=true maps image top-left -> z=0, bottom-right -> z=8.8)
+  u = x / MAP_W
+  v = 1.0 - (z / MAP_D)
 
 Usage:
   "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --python apartment-3d/blender/build_env_and_lightmaps.py
 """
 import os
 import math
+import sys
+import subprocess
+import json
 import bpy
 import bmesh
 from mathutils import Vector
@@ -25,10 +28,6 @@ ENV_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, '..', 'env'))
 LM_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, '..', 'lightmaps'))
 os.makedirs(ENV_DIR, exist_ok=True)
 os.makedirs(LM_DIR, exist_ok=True)
-
-MAP_W = 9.2
-MAP_D = 8.8
-
 
 def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -154,25 +153,17 @@ def add_wall_segment(bm, x0, z0, x1, z1, t, y_bot, y_top):
     bm.faces.new((b3, b0, t0, t3))
 
 
-# From 03-state.js: a, b, thickness, openings (centre, width, height, sill).
-WALLS = [
-    ([-0.1, -0.1], [3.6, -0.1], 0.2, [(2.7, 1.5, 1.15, 0.95)]),
-    ([3.6, -0.1], [6.05, -0.1], 0.2, [(0.575, 0.89, 2.05, 0), (1.69, 0.95, 1.45, 0.6)]),
-    ([6.05, -0.1], [8.93, -0.1], 0.2, [(1.115, 1.0, 1.2, 0.85)]),
-    ([8.93, -0.1], [8.93, 8.52], 0.2, []),
-    ([8.93, 8.52], [1.17, 8.52], 0.2, [(1.33, 2.0, 1.3, 0.78), (5.96, 1.0, 1.2, 0.85)]),
-    ([1.17, 8.52], [1.17, 4.19], 0.2, [(3.62, 0.9, 2.05, 0)]),
-    ([2.11, 4.19], [-0.1, 4.19], 0.14, []),
-    ([-0.1, 4.19], [-0.1, -0.1], 0.2, []),
-    ([3.6, -0.1], [3.6, 4.23], 0.1, [(1.32, 0.72, 2.02, 0)]),
-    ([-0.1, 2.27], [3.6, 2.27], 0.1, []),
-    ([2.11, 2.27], [2.11, 4.19], 0.1, [(0.99, 0.7, 2.0, 0)]),
-    ([1.17, 5.40], [3.6, 5.40], 0.1, [(1.12, 0.8, 2.02, 0)]),
-    ([3.6, 5.40], [3.6, 8.52], 0.1, []),
-    ([3.6, 4.23], [6.05, 4.23], 0.1, [(1.25, 1.8, 2.1, 0)]),
-    ([6.05, 4.23], [8.93, 4.23], 0.1, []),
-    ([6.05, -0.1], [6.05, 4.23], 0.12, [(2.93, 0.8, 2.02, 0)]),
-]
+# Consume the same ordered walls as the web editor. Virtual boundaries
+# have no mesh and therefore do not occupy a UV chart in build_indirect.
+SURVEY = json.loads(subprocess.check_output(
+    [os.environ.get("NODE", "node"), "-e", "process.stdout.write(JSON.stringify(require('./survey.js')))"],
+    cwd=os.path.join(SCRIPT_DIR, "..", "src"), text=True))
+HEIGHT = SURVEY["budget"]["ceilingHeight"]
+MAP_W = SURVEY["lightmap"]["width"]
+MAP_D = SURVEY["lightmap"]["depth"]
+WALLS = [(w["a"], w["b"], w["t"],
+          [(o["pos"], o["w"], o["h"], o["sill"]) for o in w["openings"]])
+         for w in SURVEY["walls"] if not w.get("open")]
 
 
 def bake_apartment_ao_maps():
@@ -189,7 +180,7 @@ def bake_apartment_ao_maps():
     # Configure AO distance for realistic room-corner falloff (~0.95 m)
     sc.world.light_settings.distance = 0.95
 
-    H = 2.40
+    H = HEIGHT
     bm_arch = bmesh.new()
     for a, b, t, ops in WALLS:
         L = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -224,14 +215,11 @@ def bake_apartment_ao_maps():
     def add_box(x, z, w, d, y0, y1):
         add_wall_segment(bm_arch, x - w / 2, z, x + w / 2, z, d, y0, y1)
 
-    add_box(0.55, 2.56, 1.1, 0.48, 0, H)        # Bath pipe shaft
-    add_box(1.58, 2.405, 0.96, 0.17, 0, H)      # Bath toilet wall
-    add_box(7.47, 3.89, 2.72, 0.58, 0, 2.36)    # Soverom 1 wardrobe
-    add_box(3.31, 3.26, 0.48, 1.88, 0, 2.36)    # Entré wardrobe
-    add_box(0.30, 1.11, 0.60, 2.22, 0, 0.91)    # Kitchen west base
-    add_box(1.90, 0.30, 2.80, 0.60, 0, 0.91)    # Kitchen east base
-    add_box(1.90, 1.92, 2.80, 0.60, 0, 0.91)    # Kitchen south base
-    add_box(2.95, 1.92, 1.20, 0.60, 0, 2.22)    # Kitchen tall columns
+    for item in [*SURVEY["builtIns"].values(), *SURVEY["cabinets"]]:
+        w, d = item["w"], item["d"]
+        if item.get("rot", 0) % 180:
+            w, d = d, w
+        add_box(item["x"], item["z"], w, d, 0, item.get("h", .91))
 
     arch_mesh = bpy.data.meshes.new("ArchShell")
     bm_arch.normal_update()
@@ -311,7 +299,8 @@ def bake_apartment_ao_maps():
 
 if __name__ == "__main__":
     print("Rendering Cycles HDRIs and baking apartment AO maps in Blender 5.3.1 ...")
-    render_hdri("hotel_warm.hdr", mode="warm")
-    render_hdri("daylight_nordic.hdr", mode="daylight")
+    if "--maps-only" not in sys.argv:
+        render_hdri("hotel_warm.hdr", mode="warm")
+        render_hdri("daylight_nordic.hdr", mode="daylight")
     bake_apartment_ao_maps()
     print("ALL_ENV_AND_LIGHTMAPS_OK")

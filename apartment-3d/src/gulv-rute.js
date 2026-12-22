@@ -8,7 +8,8 @@ const measurementRooms = (() => {
     const big = n===1, wall = big ? 'vinduet' : 'dørveggen mot gangen';
     const left = big ? 124 : 116, right = 350-left;
     return {id:'soverom'+n, name:'Soverom '+n, fields:[
-      field('bed'+n+'Width','Bredde','Se mot '+wall+'. Mål fra venstre til høyre hjørne langs hele veggen.', 'bed'+n,[left,34,right,34]),
+      field('bed'+n+'Width','Bredde','Se mot '+wall+'. Mål fra venstre til høyre hjørne langs hele veggen.'+
+        (big?'':' Det er '+bed2Door.side/10+' cm på hver side av døra. Ta med begge listene når du måler døra.'), 'bed'+n,[left,34,right,34]),
       field('bed'+n+'Length','Lengde','Se mot '+wall+'. Følg venstre langvegg fra hjørnet ved denne veggen til motsatt hjørne.','bed'+n,[left,34,left,162])
     ]};
   };
@@ -46,7 +47,7 @@ const measurementRooms = (() => {
     ]},
     {id:'stue',name:'Stue',fields:[
       field('livingWidth','Bredde i stua','Mål fra vegg til vegg parallelt med buen. Ta med hele bredden på stua.','living',[81,96,269,96]),
-      field('livingLength','Lengde i stua','Mål fra stuesiden av buen til veggen under vinduet, langs linjen gjennom midten av buen.','living',[125,36,125,156])
+      field('livingLength','Lengde i stua','Mål langs linjen gjennom midten av buen, fra stuesiden av buen til motsatt vegg i gulvhøyde.','living',[125,36,125,156])
     ]},
     {id:'gang',name:'Entré og gang',fields:[
       field('gangWidth','Bredde i entréen','Mål hele den brede enden av L-en fra vegg til vegg.','hall',[106,161,244,161]),
@@ -104,19 +105,28 @@ function measurementMap(fieldId) {
         label(246,12,'Balkong')+label(247,177,'Stue')+label(104,156,'Kjøkken',muted)+
         `<g transform="translate(13 89) rotate(-90)">${label(0,0,'Endeskap',muted,12)}</g>`;
       break;
-    case 'living':
-      sketch=floor('M81 36H269V156H81Z')+path('M90 26V36H81V156H269V36H160V26')+
-        glass(121,156,118)+guide('M125 36V156')+label(125,12,'Spisestue')+
-        label(177,178,'Vindu')+label(212,66,'Stue',muted);
+    case 'living': {
+      const scale=188/survey.guide.livingWidth, center=269-livingWindow.center*scale;
+      sketch=floor('M81 36H269V156H81Z')+path('M90 26V36H81M81 67V156H269V36H160V26')+label(44,51,'Entré',muted,12)+
+        path(`M${center-livingWindow.frame*scale/2} 151h${livingWindow.frame*scale}`,muted,2)+
+        glass(center-livingWindow.width*scale/2,156,livingWindow.width*scale)+guide('M125 36V156')+label(125,12,'Spisestue')+
+        label(center,178,'Vindu '+livingWindow.width/10+' cm')+label(212,66,'Stue',muted);
       break;
+    }
     case 'hall':
-      sketch=path('M106 111H160V33H244V161H106Z',muted,3,paper)+guide('M160 111H244')+
+      sketch=floor('M106 111H160V33H244V161H106Z')+path('M244 161H106V111H160V33H244V112',muted,3)+label(271,136,'Stue',muted,12)+guide('M160 111H244')+
         label(202,12,'Mot kjøkkenet')+label(200,90,'Gang',muted)+label(203,136,'Entré',muted);
       break;
     default:{
       const big=field.view==='bed1', left=big?124:116, right=350-left;
       sketch=path(`M${left} 34H${right}V162H${left}Z`,muted,3,paper)+(big?glass(143,34,64):'')+
         label(175,12,big?'Vindu':'Dørvegg mot gangen')+label(175,98,big?'Soverom 1':'Soverom 2',muted);
+      if (!big) {
+        const side=(right-left)*bed2Door.side/bed2Door.wall, a=left+side,b=right-side;
+        sketch+=path(`M${a} 35v13M${b} 35v13`,muted,2)+
+          path(`M${a} 47H${b}`,muted,1.5,tint)+
+          label(a-side/2,60,bed2Door.side/10+' cm',ink,11)+label(175,60,'Dør',muted,11)+label(b+side/2,60,bed2Door.side/10+' cm',ink,11);
+      }
     }
   }
   const [x,y,u,v]=field.line;

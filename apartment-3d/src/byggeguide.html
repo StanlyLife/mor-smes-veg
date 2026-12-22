@@ -148,7 +148,7 @@
   <main>
     <div class="hero-meta">
       <span class="badge">Forslag 3 · Soverom 1</span>
-      <span class="badge">4,18 × 2,40 m sengevegg</span>
+      <span class="badge">{{m.guide.bed1Length}} × {{m.ceiling}} m sengevegg</span>
       <span class="badge">Amerikansk valnøtt + 1623 Marrakesh</span>
       <span class="badge">Blad 1–4 inkludert</span>
     </div>
@@ -171,7 +171,8 @@
 
   <script>
     const THEME_KEY = 'msv11c.theme';
-    const CHECK_KEY = 'msv11c.guide.checks.v1';
+    <!-- PROJECT_STORAGE -->
+    const CHECK_KEY = selectedProjectPrefix() + 'guide.checks.v1';
     function toggleTheme() {
       const cur = document.documentElement.getAttribute('data-theme');
       const dark = cur === 'dark' || (!cur && matchMedia('(prefers-color-scheme: dark)').matches);

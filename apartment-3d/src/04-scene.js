@@ -419,7 +419,7 @@ function buildLamps() {
   let n = 0, hasKitchenUpper = false;
   const mirrors = [];
   for (const it of state.items) {
-    if (it.type === 'upper' && it.x < 3.6 && it.z < 2.25) hasKitchenUpper = true;
+    if (it.type === 'upper' && inKitchen(it)) hasKitchenUpper = true;
     const d = CAT[it.type]; if (!itemShown(it)) continue;
     const rad = (it.rot || 0) * DEG, fx = Math.sin(rad), fz = Math.cos(rad);
     const rx = Math.cos(rad), rz = -Math.sin(rad);
@@ -826,7 +826,7 @@ function shadeWall(mesh, w, d, walls, topAt) {
       // Each side has its own chart in the upper half of build_indirect.py's atlas.
       const side = chart + (d[0] * normal.getZ(i) - d[1] * normal.getX(i) < 0 ? 1 : 0);
       uv[i * 2] = .25 * (side % 4) + .006 + .238 * clamp(u / length, 0, 1);
-      uv[i * 2 + 1] = .5 + .0625 * Math.floor(side / 4) + .006 + .0505 * y / 2.4;
+      uv[i * 2 + 1] = .5 + .0625 * Math.floor(side / 4) + .006 + .0505 * y / survey.budget.ceilingHeight;
     }
     const sample = [x + normal.getX(i) * .12, z + normal.getZ(i) * .12];
     let clearance = .5;
@@ -979,7 +979,11 @@ function buildOpening(w, fr, o, roomA, roomB) {
   const white = mat('#F5F4F0', 0.5), W = o.w, H = o.h, S = o.sill || 0;
   const sides = []; if (roomA) sides.push(1); if (roomB) sides.push(-1);
   const sideMatFor = s => { const rm = s > 0 ? roomA : roomB; const h = rm?.colorDrench ? roomPaintHex(rm) : null; return h ? mat(h, 0.42) : white; };
-  const casing = (s, y0, top) => { const cm = sideMatFor(s), z = s * (ht + 0.009); bx(g, 0.07, top - y0 + 0.07, 0.018, -W / 2 - 0.035, y0, z, cm, { r: 0.005 }); bx(g, 0.07, top - y0 + 0.07, 0.018, W / 2 + 0.035, y0, z, cm, { r: 0.005 }); bx(g, W + 0.14, 0.07, 0.018, 0, top, z, cm, { r: 0.005 }); };
+  const casing = (s, y0, top, side = .07) => {
+    const trim = sideMatFor(s), z = s * (ht + .009);
+    for (const sign of [-1, 1]) bx(g, side, top - y0, .018, sign * (W + side) / 2, y0, z, trim, { r: .005 });
+    bx(g, W + 2 * side, .07, .018, 0, top, z, trim, { r: .005 });
+  };
   const lever = (parent, x, y, z, dirx, zs) => { const rose = cy(parent, 0.026, 0.026, 0.01, x, 0, 0, STEEL, 24); rose.rotation.x = Math.PI / 2; rose.position.set(x, y, z); const neck = cy(parent, 0.009, 0.009, 0.04, x, 0, 0, STEEL, 12); neck.rotation.x = Math.PI / 2; neck.position.set(x, y, z + zs * 0.02); const lv = bx(parent, 0.13, 0.017, 0.017, x - dirx * 0.06, y - 0.0085, z + zs * 0.042, STEEL, { r: 0.007 }); return lv; };
   if (o.type === 'window') {
     const fw = 0.055, fd = 0.1, fm = mat(o.color || '#F5F4F0', 0.42), panes = o.panes || 1, inner = sides.length ? sides[0] : 1;
@@ -995,14 +999,18 @@ function buildOpening(w, fr, o, roomA, roomB) {
       if (i === 0 || i === panes - 1) { const hx = px + (i === 0 && panes > 1 ? 1 : -1) * (pw / 2 - sw / 2 - 0.004); const hb = bx(g, 0.022, 0.05, 0.02, hx, S + H / 2 - 0.025, sz + inner * 0.035, fm, { r: 0.006 }); const hl = bx(g, 0.016, 0.11, 0.016, hx, S + H / 2 - 0.12, sz + inner * 0.05, fm, { r: 0.007 }); }
       if (i > 0) bx(g, 0.03, gh, fd * 0.9, -W / 2 + fw + pw * i, S + fw, 0, fm, { r: 0.004 });
     }
-    for (const s of sides) { bx(g, W + 0.12, 0.025, ht + 0.045, 0, S - 0.025, s * (ht + 0.045) / 2, white, { r: 0.008 }); casing(s, S, S + H); }
+    for (const s of sides) {
+      const sillWidth = W + 2 * (o.frameInset ?? .06);
+      bx(g, sillWidth, .025, ht + .045, 0, S - .025, s * (ht + .045) / 2, white, { r: .008 });
+      casing(s, S, S + H, o.frameInset);
+    }
     if (sides.length === 1) { const xs = -sides[0]; bx(g, W + 0.06, 0.012, ht + 0.06, 0, S - 0.035, xs * (ht + 0.06) / 2, mat('#7d8184', 0.4, 0.6), { r: 0.004 }); }
   } else {
     const cs = o.type === 'opening' ? (o.casing === false ? [] : (sides.length ? sides : [1, -1])) : sides;
-    for (const s of cs) casing(s, 0, H);
+    for (const s of cs) casing(s, 0, H, o.casingWidth);
     if (o.type === 'opening') { // lining on the reveal of a cased opening
       const openM = (roomA?.colorDrench ? sideMatFor(1) : roomB?.colorDrench ? sideMatFor(-1) : white);
-      for (const s of [-1, 1]) bx(g, 0.016, H, 2 * ht + 0.004, s * (W / 2 - 0.008), 0, 0, openM, { r: 0.003 }); bx(g, W, 0.016, 2 * ht + 0.004, 0, H - 0.016, 0, openM, { r: 0.003 });
+      for (const s of [-1, 1]) bx(g, 0.016, H, 2 * ht + 0.004, s * (W / 2 + 0.008), 0, 0, openM, { r: 0.003 }); bx(g, W, 0.016, 2 * ht + 0.004, 0, H, 0, openM, { r: 0.003 });
     } else {
       const dir = o.hinge === 'end' ? -1 : 1, sw = o.swing || 1, lw = W - 0.03, lh = H - 0.015, col = o.color || (o.type === 'front' ? '#E7E6E1' : '#F4F3EF');
       for (const s of [-1, 1]) bx(g, 0.03, H, 2 * ht + 0.004, s * (W / 2 - 0.015), 0, 0, white, { r: 0.004 }); bx(g, W, 0.03, 2 * ht + 0.004, 0, H - 0.03, 0, white, { r: 0.004 });
@@ -1030,8 +1038,8 @@ function shapeGeo(poly, yFn, up) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getY(i);
     pos.setXYZ(i, x, yFn(x, z), z);
-    uv1[i * 2] = clamp(x / 9.2, 0, 1);
-    uv1[i * 2 + 1] = clamp(1 - z / 8.8, 0, 1);
+    uv1[i * 2] = clamp(x / survey.lightmap.width, 0, 1);
+    uv1[i * 2 + 1] = clamp(1 - z / survey.lightmap.depth, 0, 1);
   }
   setSurfaceUV(geo, uv1, up);
   if (up) { const idx = geo.index.array; for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } }
@@ -1052,7 +1060,7 @@ const bakedLayout = bakeLayout(defaultState());
 let useBakedLayout = false;
 function matchesBake() {
   return !view.underlay && !view.low && view.mode !== 'plan' && state.settings.ceilMode === 'flat'
-    && state.settings.ceilH === 2.4 && bakeLayout(state) === bakedLayout;
+    && state.settings.ceilH === survey.budget.ceilingHeight && bakeLayout(state) === bakedLayout;
 }
 function syncBounce(evening) {
   const twilight = state.settings.lamps && (state.settings.hour >= 17.5 || state.settings.hour <= 7.5);
@@ -1199,8 +1207,10 @@ function friezeData(outer, passage = new Set()) {
   const inner = offsetPoly(outer, outer.map(() => ({ t: 2 * width })), 1);
   for (const i of passage) {
     const j = (i + 1) % n, shift = mul(norm(sub(outer[j], outer[i])), width);
-    inner[i] = add(outer[i], shift);
-    inner[j] = sub(outer[j], shift);
+    // Keep the perpendicular offset along a straight wall. Only turn the
+    // border into the reveal at a corner. Otherwise it tapers to a point.
+    if (Math.abs(cross(shift,sub(outer[i],outer[(i+n-1)%n])))>1e-8) inner[i] = add(outer[i], shift);
+    if (Math.abs(cross(shift,sub(outer[(j+1)%n],outer[j])))>1e-8) inner[j] = sub(outer[j], shift);
   }
   const pos = [], uv = [], ao = [], indices = [];
   for (let i = 0; i < n; i++) {
@@ -1212,7 +1222,7 @@ function friezeData(outer, passage = new Set()) {
       const [x, z] = point, v = sub(point, a);
       pos.push(x, 0, z);
       uv.push(dot(v, d) + .26, cross(d, v) + (i % 11) * width);
-      ao.push(x / 9.2, 1 - z / 8.8);
+      ao.push(x / survey.lightmap.width, 1 - z / survey.lightmap.depth);
     }
     indices.push(k, k+1, k+2, k, k+2, k+3);
   }
@@ -1226,11 +1236,24 @@ function palermoAxis(walls) {
   }
   return PALERMO.axis;
 }
-function palermoUV(x, z, axis) {
+function palermoUV(x, z, axis, room) {
+  const g = survey.guide, shifts = g.shifts.border;
+  let phase = shifts.main;
+  // The guide treats the threshold to each of these trial areas separately.
+  if (room === 'r_bed1') {
+    axis = (survey.xBed1 + g.bed1Width/2)/1000;
+    phase = shifts.soverom1;
+  } else if (room === 'r_bed2') {
+    axis = (survey.xBed2 + g.bed2Width/2)/1000;
+    phase = survey.zBed2 + shifts.soverom2;
+  } else if (room === 'r_entry') {
+    axis = (survey.xBed2 + g.gangWidth - g.hallWidth/2)/1000;
+    phase = survey.zBath + shifts.gang;
+  }
   // GEN.palermo draws the first A tip at (q,q). Match the kitchen guide's
   // 8 mm datum in every room. CanvasTexture flips the vertical coordinate.
   const q = PALERMO.L * Math.SQRT1_2;
-  return [x - axis + q, PALERMO.gap - z - q];
+  return [x - axis + q, PALERMO.gap + phase/1000 - z - q];
 }
 
 const fixedKitchen = it => ['base', 'sink', 'counter_open', 'tall_cab'].includes(it.type) && !it.y;
@@ -1297,13 +1320,29 @@ function kitchenPerimeter(outer, items) {
 function palermoBorder(f, faces, items) {
   const { face, room } = f;
   const perimeter = room.id === 'r_kitchen' ? kitchenPerimeter(face.inner,items) : face.inner;
-  const outer = [], passage = new Set();
+  const outer = [], passage = new Set(), stops = [];
   for (let i=0; i<perimeter.length; i++) {
     const a=perimeter[i], b=perimeter[(i+1)%perimeter.length];
     const d=norm(sub(b,a)), outward=[d[1],-d[0]], cuts=[];
     outer.push(a);
     for (const w of new Set(face.ws)) {
-      if (w.open || !w.openings?.length) continue;
+      if (w.open) {
+        // Virtual edges already occur as individual wall runs on both faces.
+        // Skip the matching edge only when the other room shares the floor.
+        if (perimeter === face.inner && face.ws[i] === w && faces.some(x =>
+            x !== f && x.room?.floor === 'palermo' && x.face.ws.includes(w))) {
+          const index = outer.length-1;
+          passage.add(index);
+          // The centreline extends into the adjoining walls. Stop at the
+          // same two finished faces as the clear width shown in Plan.
+          const [start,end] = openEnds(w), axis = wallFrame(w).d;
+          const limits = [add(w.a,mul(axis,start)),sub(w.b,mul(axis,end))].map(p=>dot(sub(p,a),d));
+          const lo = Math.max(0,Math.min(...limits)), hi = Math.min(dist(a,b),Math.max(...limits));
+          if (lo < hi) stops.push({index,from:add(a,mul(d,lo)),to:add(a,mul(d,hi))});
+        }
+        continue;
+      }
+      if (!w.openings?.length) continue;
       const frame=wallFrame(w), half=w.t/2;
       if (Math.abs(cross(frame.d,d))>.0001 || Math.abs(dot(sub(w.a,a),outward)-half)>.001) continue;
       for (const o of w.openings) {
@@ -1321,6 +1360,10 @@ function palermoBorder(f, faces, items) {
       passage.add(outer.length-1);
       outer.push(add(v,delta),v);
     }
+  }
+  for (const {index,from,to} of stops) {
+    outer[index]=from;
+    outer[(index+1)%outer.length]=to;
   }
   return friezeData(outer,passage);
 }
@@ -1368,14 +1411,14 @@ function buildFloors() {
     const floor = shapeGeo(f.face.poly, () => 0, true);
     if (r.floor === 'palermo') {
       const { uv, position } = floor.attributes;
-      for (let i=0; i<uv.count; i++) uv.setXY(i, ...palermoUV(position.getX(i), position.getZ(i), axis));
+      for (let i=0; i<uv.count; i++) uv.setXY(i, ...palermoUV(position.getX(i), position.getZ(i), axis, r.id));
     }
     const fm = new THREE.Mesh(floor, aoMat(floorMat(r.floor), 'floor')); fm.receiveShadow = true; fm.userData = { kind: 'floor', roomId: r.id }; groups.floors.add(fm);
     if (r.floor === 'palermo' && !view.underlay) addFrieze(f);
     const cm = aoMat(getMat(r.ceil), 'ceil'), cy = (x, z) => ceilAt(x, z) - (r.drop || 0), ps = pocketSplit(f);
     if (!ps && r.hallCeil && r.id === 'r_entry') {
-      const hallPoly = clipHalf(f.face.poly, [0, -1], -4.21);
-      const entryPoly = clipHalf(f.face.poly, [0, 1], 4.21);
+      const hallPoly = clipHalf(f.face.poly, [0, -1], -survey.zEntry/1000);
+      const entryPoly = clipHalf(f.face.poly, [0, 1], survey.zEntry/1000);
       if (hallPoly) { const hc = new THREE.Mesh(shapeGeo(hallPoly, cy, false), aoMat(getMat(r.hallCeil), 'ceil')); hc.castShadow = hc.receiveShadow = true; hc.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(hc); }
       if (entryPoly) { const ec = new THREE.Mesh(shapeGeo(entryPoly, cy, false), cm); ec.castShadow = ec.receiveShadow = true; ec.userData = { kind: 'ceiling', roomId: r.id }; groups.ceil.add(ec); }
     } else {

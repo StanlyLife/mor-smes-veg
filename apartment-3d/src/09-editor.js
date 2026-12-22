@@ -4,7 +4,7 @@ var EDITOR_UI = {
   mode: 'edit', drawerOpen: !matchMedia('(max-width:860px)').matches, roomId: null, saved: null,
   evening: LS.get('msv11c.studioEvening') !== '0',
   chapterSignature: '', transientSignature: '',
-  overviewPending: !/[?&](?:room|shots|record)(?:=|&|$)/.test(location.search) && !location.hash.startsWith('#design='),
+  overviewPending: !/[?&](?:room|shots|record)(?:=|&|$)/.test(location.search) && !/^#(?:design|prosjekt)=/.test(location.hash),
 };
 
 function editorRoomFaces() {
@@ -502,25 +502,35 @@ function editorResetPlan() {
   ortho.zoom = 1; controls.target.set(4.4, 0, 3.0); controls.apply();
 }
 
-function editorZoom(factor) {
-  if (view.mode === 'plan') {
-    const area = editorCanvasArea();
-    if (area) controls.zoomBy(factor, area.cr.left + (area.x0 + area.x1) / 2, area.cr.top + (area.y0 + area.y1) / 2);
-    else controls.zoomBy(factor);
-  }
-  if (view.mode === '3d') {
-    const offset = persp.position.clone().sub(controls.target);
-    const distance = offset.length(), next = clamp(distance / factor, controls.minDistance, controls.maxDistance);
+function editorZoom(factor, cx, cy) {
+  if (!Number.isFinite(factor) || factor <= 0 || view.mode === 'walk') return;
+  let cr;
+  if (cx === undefined) {
     const area = editorCanvasArea();
     if (area) {
-      const { cr, x0, x1, y0, y1 } = area;
-      const halfHeight = Math.tan(persp.fov * DEG / 2) * (distance - next);
-      const x = ((x0 + x1) / cr.width - 1) * halfHeight * persp.aspect;
-      const y = (1 - (y0 + y1) / cr.height) * halfHeight;
-      controls.target.add(new THREE.Vector3(x, y, 0).applyQuaternion(persp.quaternion));
+      cr = area.cr;
+      cx = cr.left + (area.x0 + area.x1) / 2;
+      cy = cr.top + (area.y0 + area.y1) / 2;
     }
-    offset.setLength(next);
-    persp.position.copy(controls.target).add(offset);
+  }
+  if (view.mode === 'plan') controls.zoomBy(factor,cx,cy);
+  else {
+    const offset = persp.position.clone().sub(controls.target);
+    const distance = offset.length(), next = clamp(distance / factor, controls.minDistance, controls.maxDistance);
+    if (cx !== undefined && next !== distance) {
+      cr ||= canvas.getBoundingClientRect();
+      // Slide along the ground so the floor point under the pinch stays
+      // under it, without changing the orbit pivot height or tilt.
+      const nx = 2 * (cx - cr.left) / cr.width - 1, ny = 1 - 2 * (cy - cr.top) / cr.height;
+      const tanY = Math.tan(persp.fov * DEG / 2);
+      const ray = new THREE.Vector3(nx * tanY * persp.aspect, ny * tanY, -1).applyQuaternion(persp.quaternion);
+      const shift = offset.clone().multiplyScalar(1 - next / distance);
+      if (ray.y < -.08) {
+        shift.addScaledVector(ray, -shift.y / ray.y);
+        controls.target.add(shift);
+      }
+    }
+    persp.position.copy(controls.target).add(offset.setLength(next));
     controls.update();
   }
   markDirty();
@@ -612,7 +622,7 @@ addEventListener('keydown', e => {
   }
   if (EDITOR_UI.mode !== 'experience' || typing()) return;
   const key = e.key.toLocaleLowerCase(), modifier = e.ctrlKey || e.metaKey;
-  if (['delete', 'backspace'].includes(key) || (modifier && ['d', 'z', 'y'].includes(key)) || (!modifier && ['v', 'm', 'l', 'f', 'k', 'g', '1', '2'].includes(key))) {
+  if (['delete', 'backspace'].includes(key) || (modifier && ['d', 'z', 'y'].includes(key)) || (!modifier && ['v', 't', 'm', 'l', 'f', 'k', 'g', '1', '2'].includes(key))) {
     e.preventDefault(); e.stopImmediatePropagation();
   }
 }, true);

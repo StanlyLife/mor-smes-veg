@@ -8,7 +8,7 @@ fs.copyFileSync(path.join(__dirname, 'byggeguide.html'), path.join(out, 'byggegu
 fs.copyFileSync(path.join(__dirname, 'gulvguide.html'), path.join(out, 'gulvguide.html'));
 fs.copyFileSync(path.join(__dirname, 'innkjop.html'), path.join(out, 'innkjop.html'));
 fs.mkdirSync(path.join(out, 'src'), { recursive: true });
-for (const name of ['costs.css', 'costs.js']) {
+for (const name of ['costs.css', 'costs.js', 'budget-scenario.js', 'share-site.json']) {
   fs.copyFileSync(path.join(__dirname, 'src', name), path.join(out, 'src', name));
 }
 fs.mkdirSync(path.join(out, 'budget'), { recursive: true });

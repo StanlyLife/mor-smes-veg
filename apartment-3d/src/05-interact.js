@@ -164,7 +164,9 @@ canvas.addEventListener('pointermove', e => {
   }
   if (dr?.kind === 'opening') {
     const w = findWall(dr.wallId), o = dr.opening, f = floorHit(e, 0); if (!f) return;
-    const { L } = wallFrame(w); o.pos = clamp(snapV(projT(f, w.a, w.b) * L, e), o.w / 2 + 0.02, L - o.w / 2 - 0.02); buildWalls(); refreshSelection(true); return;
+    const { L } = wallFrame(w), run = openingRun(w, o, state.walls);
+    o.pos = clamp(snapV(projT(f, w.a, w.b) * L, e), run?.min ?? o.w / 2 + .02, run?.max ?? L - o.w / 2 - .02);
+    buildWalls(); refreshSelection(true); return;
   }
   if (dr?.kind === 'handle') { moveHandle(e); return; }
   if (view.mode === 'walk') return;
@@ -194,6 +196,7 @@ function endPointer(e) {
   controls.enabled = view.mode !== 'walk' && !FILM.on;
   setPanMode(panMode);
   if (dr?.kind === 'item' || dr?.kind === 'opening') {
+    if (dr.kind === 'opening' && ptr.moved) rebuild({ walls: true });
     if (ptr.moved) { commit(); renderInspector(); }
     return;
   }
@@ -420,7 +423,7 @@ const selGroup = new THREE.Group(), toolGroup = new THREE.Group(); groups.helper
 function boxLines(w, h, d) { return new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), lineMat()); }
 
 // ---------- room dimensions: one chain per wall face, split at doors, windows and openings ----------
-const OPN = { door: 'dør', window: 'vindu', opening: 'åpning', balcony: 'balkongdør', front: 'ytterdør' };
+const OPN = { door: 'dør', casedDoor: 'dør inkl. list', window: 'vindu', opening: 'åpning', balcony: 'balkongdør', front: 'ytterdør' };
 function compass(out) { // outward direction of a wall face -> which wall it is (top of the plan is east)
   const a = Math.atan2(out[1], out[0]) / DEG, names = [[0, 'Sør'], [90, 'Vest'], [180, 'Nord'], [-180, 'Nord'], [-90, 'Øst'], [45, 'Sørvest'], [135, 'Nordvest'], [-45, 'Sørøst'], [-135, 'Nordøst']];
   return names.reduce((b, n) => Math.abs(n[0] - a) < Math.abs(b[0] - a) ? n : b)[1];
@@ -448,10 +451,11 @@ function polyEdges(poly) { // poly: counter-clockwise (positive area) inner outl
       }
       for (const o of w.openings || []) {
         const pc = add(w.a, mul(fr.d, o.pos)); if (Math.abs(Math.abs(dot(sub(pc, e.a), inw)) - w.t / 2) > 0.06) continue;
-        let t0 = dot(sub(add(w.a, mul(fr.d, o.pos - o.w / 2)), e.a), d), t1 = dot(sub(add(w.a, mul(fr.d, o.pos + o.w / 2)), e.a), d);
+        const half = o.w / 2 + (o.casingWidth || 0);
+        let t0 = dot(sub(add(w.a, mul(fr.d, o.pos - half)), e.a), d), t1 = dot(sub(add(w.a, mul(fr.d, o.pos + half)), e.a), d);
         if (t0 > t1) [t0, t1] = [t1, t0];
         if (t1 <= 0.01 || t0 >= L - 0.01) continue;
-        cuts.push({ t0: Math.max(0, t0), t1: Math.min(L, t1), type: o.type, sill: o.sill || 0 });
+        cuts.push({ t0: Math.max(0, t0), t1: Math.min(L, t1), type: o.casingWidth ? 'casedDoor' : o.type, sill: o.sill || 0 });
       }
     }
     cuts.sort((x, y) => x.t0 - y.t0);
@@ -472,7 +476,7 @@ function drawEdgeDims(edges) {
       (sg.type === 'wall' ? wallP : openP).push(at(e, sg.t0, off), at(e, sg.t1, off));
       for (const t of [sg.t0, sg.t1]) tickP.push(at(e, t, 0.02), at(e, t, off + 0.07));
       const len = sg.t1 - sg.t0;
-      dimLabels.push({ p: at(e, (sg.t0 + sg.t1) / 2, off), text: sg.type === 'wall' ? `${len.toFixed(2)} m` : `${OPN[sg.type]} ${len.toFixed(2)}`, cls: sg.type === 'wall' ? 'seg' : 'op' });
+      dimLabels.push({ p: at(e, (sg.t0 + sg.t1) / 2, off), text: sg.type === 'wall' ? `${segmentM(len)} m` : `${OPN[sg.type]} ${segmentM(len)}`, cls: sg.type === 'wall' ? 'seg' : 'op' });
     }
     if (e.segs.length > 1) { // overall corner-to-corner length, one step further into the room
       totP.push(at(e, 0, off2), at(e, e.L, off2));
@@ -533,11 +537,14 @@ function refreshSelection(light) {
         hm.position.set(p[0], (view.low ? 1.05 : ceilAt(p[0], p[1])) + 0.18, p[1]); hm.renderOrder = 1000; hm.userData.handle = { wallId: w.id, end }; selGroup.add(hm);
         const st = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p[0], 0, p[1]), hm.position.clone()]), lineMat()); st.renderOrder = 999; selGroup.add(st);
       }
-      dimLabels.push({ p: new THREE.Vector3(mid[0], (w.open ? 0.4 : top + 0.35), mid[1]), text: w.open ? `${fmtM(openClear(w))} · open passage` : `${fmtM(L)} · ${cm(w.t)} cm thick`, hot: true });
+      dimLabels.push({ p: new THREE.Vector3(mid[0], (w.open ? 0.4 : top + 0.35), mid[1]), text: w.open ? `${fmtM(openClear(w))} · åpen passasje` : `${fmtM(L)} · ${cm(w.t)} cm tykk`, hot: true });
     } else {
       const o = w.openings.find(q => q.id === s.opId); if (!o) { view.sel = null; return; }
-      const c = add(w.a, mul(d, o.pos)), l = boxLines(o.w + 0.04, o.h + 0.04, w.t + 0.08); l.position.set(c[0], (o.sill || 0) + o.h / 2, c[1]); l.rotation.y = Math.atan2(-d[1], d[0]); l.renderOrder = 999; selGroup.add(l);
-      dimLabels.push({ p: new THREE.Vector3(c[0], (o.sill || 0) + o.h + 0.2, c[1]), text: `${cm(o.w)} × ${cm(o.h)} cm`, hot: true });
+      const outer = o.w + 2 * (o.frameInset || o.casingWidth || 0);
+      const c = add(w.a, mul(d, o.pos)), l = boxLines(outer + 0.04, o.h + 0.04, w.t + 0.08); l.position.set(c[0], (o.sill || 0) + o.h / 2, c[1]); l.rotation.y = Math.atan2(-d[1], d[0]); l.renderOrder = 999; selGroup.add(l);
+      const size = o.frameInset ? `Karm ${openingCm(outer)} cm · Vindu ${openingCm(o.w)} cm` :
+        o.casingWidth ? `Dør med lister ${openingCm(outer)} cm` : `${openingCm(o.w)} × ${cm(o.h)} cm`;
+      dimLabels.push({ p: new THREE.Vector3(c[0], (o.sill || 0) + o.h + 0.2, c[1]), text: size, hot: true });
     }
   } else if (s.kind === 'room') {
     const f = FACES.find(x => x.room.id === s.id); if (!f) { view.sel = null; return; }
@@ -592,7 +599,7 @@ function makeControls() {
   controls = new OrbitControls(persp, canvas);
   controls.zoomToCursor = true; controls.rotateSpeed = .72;
   controls.target.copy(CENTER); controls.enableDamping = true; controls.dampingFactor = 0.12;
-  controls.maxPolarAngle = 88 * DEG; controls.minDistance = 1.5; controls.maxDistance = 70; controls.screenSpacePanning = true;
+  controls.minPolarAngle = 3 * DEG; controls.maxPolarAngle = 88 * DEG; controls.minDistance = 1.5; controls.maxDistance = 70; controls.screenSpacePanning = false;
 }
 function fitOrtho() {
   const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, a = w / h, bw = 11.5, bh = 12.2;
@@ -605,9 +612,9 @@ class PlanControls {
   constructor(cam, el) {
     el.style.touchAction = 'none';
     this.cam = cam; this.el = el; this.enabled = true; this.target = new THREE.Vector3(4.4, 0, 3.0); this.ptrs = new Map(); this.changed = true; this.pinch = null;
-    this.h = { down: e => this.down(e), move: e => this.move(e), up: e => this.up(e), wheel: e => this.wheel(e) };
+    this.h = { down: e => this.down(e), move: e => this.move(e), up: e => this.up(e) };
     el.addEventListener('pointerdown', this.h.down); el.addEventListener('pointermove', this.h.move);
-    el.addEventListener('pointerup', this.h.up); el.addEventListener('pointercancel', this.h.up); el.addEventListener('lostpointercapture', this.h.up); el.addEventListener('wheel', this.h.wheel, { passive: false });
+    el.addEventListener('pointerup', this.h.up); el.addEventListener('pointercancel', this.h.up); el.addEventListener('lostpointercapture', this.h.up);
     this.apply();
   }
   apply() { const c = this.cam; c.position.set(this.target.x, 60, this.target.z); c.rotation.set(-Math.PI / 2, 0, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.changed = true; }
@@ -632,12 +639,12 @@ class PlanControls {
     if (cx !== undefined) { const r = this.el.getBoundingClientRect(), nx = (cx - r.left) / r.width - 0.5, ny = (cy - r.top) / r.height - 0.5; this.target.x += nx * (c.right - c.left) * (1 / z0 - 1 / z1); this.target.z += ny * (c.top - c.bottom) * (1 / z0 - 1 / z1); }
     c.zoom = z1; this.apply();
   }
-  wheel(e) { if (!this.enabled) return; e.preventDefault(); this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }
   update() { const ch = this.changed; this.changed = false; return ch; }
-  dispose() { const el = this.el, h = this.h; el.removeEventListener('pointerdown', h.down); el.removeEventListener('pointermove', h.move); el.removeEventListener('pointerup', h.up); el.removeEventListener('pointercancel', h.up); el.removeEventListener('lostpointercapture', h.up); el.removeEventListener('wheel', h.wheel); }
+  dispose() { const el = this.el, h = this.h; el.removeEventListener('pointerdown', h.down); el.removeEventListener('pointermove', h.move); el.removeEventListener('pointerup', h.up); el.removeEventListener('pointercancel', h.up); el.removeEventListener('lostpointercapture', h.up); }
 }
 function setView(mode) {
   if (mode === view.mode) return;
+  cameraKeys.clear(); walk.keys.clear(); pinchScale = orbitUntil = 0;
   if (ptr.down) cancelGesture();
   spacePan = false; setPanMode(false);
   const prev = view.mode;
@@ -838,7 +845,7 @@ function drawLabels() {
     const r = f.room; if (!r.id || (focus && (r.id !== focus || EDITOR_UI?.eveningActive))) continue;
     const ip = r.anchor && pip(r.anchor, f.face.inner) ? r.anchor : interiorPoint(f.face.inner);
     const xs = f.face.inner.map(p => p[0]), zs = f.face.inner.map(p => p[1]);
-    const dims = view.mode === 'plan' ? ` · ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)} × ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}`.replaceAll('.', ',') : '';
+    const dims = view.mode === 'plan' && r.id === 'r_entry' ? ' · L-form' : view.mode === 'plan' ? ` · ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)} × ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}`.replaceAll('.', ',') : '';
     list.push({ cls: focus && view.mode === '3d' ? 'room selected' : 'room', room: r.id, p: new THREE.Vector3(ip[0], 0.1, ip[1]), html: `<b>${esc(r.name)}</b><i>${fmtA(f.face.innerArea)}${dims}</i>` });
   }
   if (state.settings.labels && view.mode !== 'walk' && !focus && !sk && view.tool === 'select' && !placing) {
@@ -909,14 +916,12 @@ function orbitMoved() {
   orbitRotation.copy(persp.quaternion);
   return true;
 }
-canvas.addEventListener('wheel', () => {
-  if (!FILM.on && view.mode === '3d') motion.until = performance.now() + 130;
-}, { passive: true });
 canvas.addEventListener('pointerleave', () => { hoverPending = false; });
 function frame(t) {
   if (FILM.rec) { requestAnimationFrame(frame); return; } // the recorder renders frames itself
   const raw = (t - lastT) / 1000, dt = Math.min(0.05, raw); lastT = t;
   let moving = false;
+  if (cameraKeys.size) stepCameraKeys(dt);
   if (FILM.on) filmTick();
   else if (view.mode === 'walk') {
     moving = stepWalk(dt);
@@ -951,20 +956,34 @@ new ResizeObserver(onResize).observe(stage);
 
 // ---------- keyboard ----------
 const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-const textEntry = () => { const a = document.activeElement; return a?.tagName === 'TEXTAREA' || (a?.tagName === 'INPUT' && !/^(range|checkbox|radio|color|button)$/.test(a.type)); };
 addEventListener('keydown', e => {
   if (FILM.on) { if (e.key === 'Escape') filmStop(); return; }
-  // walking keys go by key position (any keyboard layout) and reach the walk unless you are typing in a text field
-  if (view.mode === 'walk' && WALK_CODES.has(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey && !textEntry()) {
-    walk.keys.add(e.code); e.preventDefault(); if (/^(SELECT|BUTTON)$/.test(document.activeElement?.tagName) || document.activeElement?.type === 'range') document.activeElement.blur(); markDirty(); return;
+  if (e.defaultPrevented || e.isComposing || typing() || document.activeElement?.isContentEditable ||
+      !$('#modal').hidden || !$('#welcomeCard').hidden || !$('#lightbox').hidden) return;
+  if (e.key === '?' && !e.ctrlKey && !e.metaKey && !ptr.down) {
+    e.preventDefault(); if (!e.repeat) openControlsGuide(); return;
   }
-  if (typing() || !$('#welcomeCard').hidden || !$('#lightbox').hidden) return;
+  // Use physical key positions across layouts, including Norwegian keyboards.
+  if (view.mode === 'walk' && WALK_CODES.has(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    walk.keys.add(e.code);
+    if (e.shiftKey && !e.code.startsWith('Shift')) walk.keys.add('ShiftLeft');
+    if (!e.code.startsWith('Shift')) e.preventDefault();
+    markDirty(); return;
+  }
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (ptr.down) {
     if (k === 'escape') { cancelGesture(); e.preventDefault(); }
     return;
   }
   if (COMPARE.on && k !== 'escape' && k !== 'b') return;
+  if (useCameraKey(e)) return;
+  if (e.key === 'Shift' && cameraKeys.size) cameraKeys.add('Shift');
+  if (view.mode !== 'walk' && !mod && !e.altKey && ['+','=','-','0'].includes(k)) {
+    e.preventDefault();
+    if (k === '0') $('#zoomFit').click();
+    else editorZoom(k === '-' ? 1/1.18 : 1.18);
+    return;
+  }
   if (e.code === 'Space' && !mod && view.mode !== 'walk' && !e.target.closest('button,a,summary')) {
     e.preventDefault(); spacePan = true; setPanMode(panMode); return;
   }
@@ -989,24 +1008,26 @@ addEventListener('keydown', e => {
   }
   if (k === 'delete' || k === 'backspace') { deleteSelection(); return; }
   if (mod) return;
-  if (k === 'v') setTool('select'); else if (k === 'w') setTool('wall'); else if (k === 'm') setTool('measure');
+  if (k === 'v') setTool('select'); else if (k === 't') setTool('wall'); else if (k === 'm') setTool('measure');
   else if (k === 'l') toggleLow(); else if (k === 'f') setFurniture(!view.furniture); else if (k === 'k') setLock(!view.lock); else if (k === 'g') toggleShadows(); else if (k === 'b') { if (typeof compareKey === 'function') compareKey(e.shiftKey); } else if (k === '1') $('#v3d').click(); else if (k === '2') $('#vplan').click(); else if (k === '3') $('#vwalk').click();
 });
 addEventListener('keyup', e => { walk.keys.delete(e.code); if (e.key === 'Shift') { walk.keys.delete('ShiftLeft'); walk.keys.delete('ShiftRight'); } });
 function resetInputs() {
+  cameraKeys.clear(); pinchScale = orbitUntil = 0;
   walk.keys.clear();
+  if (view.mode === 'walk') walkStop();
   if (ptr.down) cancelGesture();
   contacts.clear();
   if (spacePan) { spacePan = false; setPanMode(panMode); }
 }
 addEventListener('keyup', e => {
+  cameraKeys.delete(e.code);
+  if (e.key === 'Shift' || (cameraKeys.size === 1 && cameraKeys.has('Shift'))) cameraKeys.delete('Shift');
   if (e.code === 'Space' && spacePan) { spacePan = false; setPanMode(panMode); }
 });
 addEventListener('blur', resetInputs);
 document.addEventListener('visibilitychange', () => { if (document.hidden) resetInputs(); });
 $('#cameraPan').onclick = () => { setPanMode(!panMode); canvas.focus({ preventScroll:true }); };
-// scroll (mouse wheel or trackpad) glides forward and back
-canvas.addEventListener('wheel', e => { if (view.mode !== 'walk' || FILM.on) return; e.preventDefault(); walk.goal = null; GOAL_MARK.visible = false; walk.glide = clamp(walk.glide - e.deltaY * (e.deltaMode === 1 ? 0.06 : 0.0022), -2.5, 2.5); markDirty(); }, { passive: false });
 initWalkPad();
 function setLock(on) {
   if (on) clearSwap();

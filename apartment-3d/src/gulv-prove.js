@@ -53,7 +53,7 @@ function kitchenTrial(m) {
 }
 
 const trialZones = ['Prøve på kjøkkenet','Mellom skapene','Komfyr','Oppvaskmaskin','Kjøl og frys','Mot spisestua','Frise'];
-const trialNum = x => x.toLocaleString('nb-NO',{maximumFractionDigits:Math.abs(x-107.95)<.00001?2:1});
+const trialNum = x => x.toLocaleString('nb-NO',{maximumFractionDigits:Math.abs(x-floorPattern.W)<.00001?2:1});
 const trialMM = x => trialNum(x)+' mm';
 function partMemo(p) {
   const {segments,length,width}=p.shape;

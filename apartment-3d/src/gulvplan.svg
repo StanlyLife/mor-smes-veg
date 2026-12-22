@@ -1,28 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 572" width="500" height="572"
      role="img" aria-labelledby="pg-title pg-desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
   <title id="pg-title">Fiskebein med frise langs vegger og skap</title>
-  <desc id="pg-desc">Én rekke V-spisser går fra balkongsiden mot stua gjennom midten av åpningen på ca. 193,5 cm. En sammenhengende frise følger ytterkantene av de tre rommene og de tomme kjøkkennisjene.</desc>
+  <desc id="pg-desc">Én rekke V-spisser går fra balkongsiden mot stua gjennom midten av åpningen på ca. {{wide}} cm. En sammenhengende frise følger ytterkantene av de tre rommene og de tomme kjøkkennisjene.</desc>
   <defs>
-    <!-- At 50 units per metre one plank is 30.48 × 5.3975. Four rows form a tile. -->
-    <g id="pg-pair" stroke="#573a2b" stroke-width=".52" stroke-linejoin="round">
-      <path d="M0 0l21.553-21.553 3.817 3.817L3.817 3.817Z"/>
-      <path d="M21.553-21.553 43.106 0l3.817-3.817-21.553-21.553Z" fill="currentColor"/>
-    </g>
-    <g id="pg-repeat">
-      <use href="#pg-pair" fill="#9c7155" color="#876046"/>
-      <use href="#pg-pair" y="7.633" fill="#8d6146" color="#956d54"/>
-      <use href="#pg-pair" y="15.266" fill="#a5795c" color="#8e624a"/>
-      <use href="#pg-pair" y="22.899" fill="#966a50" color="#805940"/>
-    </g>
-    <g id="pg-row">
-      <use href="#pg-repeat" x="-43.106"/>
-      <use href="#pg-repeat"/>
-    </g>
-    <pattern id="pg-wood" width="43.106" height="30.532" patternUnits="userSpaceOnUse" patternTransform="translate(242.5 0.4) rotate(180) translate(-21.553 21.553)">
-      <rect width="43.106" height="30.532" fill="#75513b"/>
-      <use href="#pg-row"/>
-      <use href="#pg-row" y="30.532"/>
-    </pattern>
     <g id="pg-mid">
       <circle r="10" fill="#fffaf0" stroke="#174f3e" stroke-width="1.8"/>
       <path d="M-5.5 0h11M0-5.5v11" stroke="#174f3e" stroke-width="2.8" stroke-linecap="round"/>
@@ -43,98 +23,6 @@
       <text x="417" y="-62">1 m</text>
       <path d="M392-53v9m0-4.5h50M442-53v9" stroke="#1b211e" stroke-width="1.5"/>
     </g>
-    <rect x="181" y="-110" width="198.5" height="100" fill="#e9e7df" stroke="#85877c" stroke-dasharray="5 4" stroke-width="1.5"/>
-    <path d="M-10-10H451.5V431H53.5V213H-10Z" fill="#eee8dd" stroke="#413e37" stroke-width="1.6"/>
-    <rect y="116" width="103" height="90" fill="#e1e0d7" stroke="#85877c" stroke-width="1.2"/>
-    <g fill="#5b6059" text-anchor="middle" font-weight="600" font-size="17">
-      <text x="280.25" y="-65">Balkong</text>
-      <text x="280.25" y="-44" font-weight="400" font-size="15">Utelatt</text>
-      <text x="47" y="158">Bad</text>
-      <text x="47" y="179" font-weight="400" font-size="15">Utelatt</text>
-    </g>
-    <!-- Window reveals and exterior thresholds. -->
-    <g fill="#fffdf7" stroke="#655d50" stroke-width="1.2">
-      <path d="M92.5-10h75V0h-75ZM240.75-10h47.5V0h-47.5ZM333.25-10h50V0h-50Z"/>
-      <path d="M123.5 421h50v10h-50ZM330 421h100v10H330Z"/>
-      <path d="M92.5-5h75m73.25 0h47.5m45 0h50M123.5 426h50m156.5 0h100"/>
-      <path d="M186.5-10H231V0h-44.5ZM53.5 222.5h10v45h-10Z"/>
-    </g>
-    <!-- Baseline connected floor uses the very same clipping geometry as step 8. -->
-    <path d="M0 0H45V30H30V81H75V111H0ZM75.5 0H177.5V30H75.5ZM105 81H117.5V111H105Z" fill="#ddd8ca" stroke="#888171"/>
-    <g id="pg-connected" transform="translate(30 30) scale(.05)"/>
-    <g fill="#693f2b" stroke="#39281e" stroke-width="1.2">
-      <rect x="305.5" width="136" height="209"/>
-      <path d="M108 116H177.5V267.5H63.5V213H108Z"/>
-      <rect x="63.5" y="272.5" width="114" height="148.5"/>
-    </g>
-    <g fill="url(#pg-wood)" stroke="#e8c4a2" stroke-width="1.1">
-      <rect x="310.9" y="5.4" width="125.2" height="198.2"/>
-      <path d="M113.4 121.4H172.1V262.1H68.9V218.4H113.4Z"/>
-      <rect x="68.9" y="277.9" width="103.2" height="137.7"/>
-    </g>
-    <!-- Ends of the actual openings. The passage between the entrance and living room has no door. -->
-    <g fill="#c4ab8f" stroke="#403329" stroke-width="1">
-      <path d="M299.5 121.5h6v40h-6Z"/>
-      <path d="M94.5 267.5h40v5h-40ZM103 145.5h5v35h-5ZM177.5 214h5v53.5h-5Z"/>
-    </g>
-    <!-- Sightline aligned to the broad opening at x = 4.85 m. Living room centre x = 6.24 m. -->
-    <path d="M242.5 8V413" stroke="#fffaf0" stroke-width="5" opacity=".94"/>
-    <path d="M242.5 8V413" stroke="#174f3e" stroke-width="3.6" stroke-dasharray="10 5"/>
-    <use href="#pg-mid" x="312" y="317.5"/>
-    <path d="M231 395L242.5 410L254 395" fill="none" stroke="#fffaf0" stroke-width="6"/>
-    <path d="M231 395L242.5 410L254 395" fill="none" stroke="#174f3e" stroke-width="3"/>
-    <use href="#pg-mid" x="242.5" y="211.5"/>
-    <g text-anchor="middle" font-size="17" font-weight="600" fill="#1b211e">
-      <g transform="translate(86 55.5)">
-        <rect x="-41" y="-15" width="82" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Kjøkken</text>
-      </g>
-      <g transform="translate(241 102)">
-        <rect x="-49" y="-15" width="98" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Spisestue</text>
-      </g>
-      <g transform="translate(373.5 102)">
-        <rect x="-51" y="-15" width="102" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Soverom 1</text>
-      </g>
-      <g transform="translate(142.75 165)">
-        <rect x="-27" y="-15" width="54" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Gang</text>
-      </g>
-      <g transform="translate(105 240.5)">
-        <rect x="-31" y="-15" width="62" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Entré</text>
-      </g>
-      <g transform="translate(120.5 346.75)">
-        <rect x="-49" y="-15" width="98" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Soverom 2</text>
-      </g>
-      <g transform="translate(312 357.5)">
-        <rect x="-30" y="-15" width="60" height="30" rx="5" fill="#fffaf0"/>
-        <text y="6">Stue</text>
-      </g>
-    </g>
-    <g fill="#fffdf7" text-anchor="middle" font-size="15" font-weight="600">
-      <g transform="translate(155 104)">
-        <rect x="-36" y="-11" width="72" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">89,5 cm</text>
-      </g>
-      <g transform="translate(302.5 141.5)">
-        <rect x="-28" y="-11" width="56" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">80 cm</text>
-      </g>
-      <g transform="translate(325 211.5)">
-        <rect x="-40" y="-11" width="80" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">193,5 cm</text>
-      </g>
-      <g transform="translate(180 240.5)">
-        <rect x="-31" y="-11" width="62" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">1,09 m</text>
-      </g>
-      <g transform="translate(114.5 270)">
-        <rect x="-28" y="-11" width="56" height="22" rx="4" fill="#3c3027"/>
-        <text y="5">80 cm</text>
-      </g>
-    </g>
+    <!-- SURVEY_GEOMETRY -->
   </g>
 </svg>
